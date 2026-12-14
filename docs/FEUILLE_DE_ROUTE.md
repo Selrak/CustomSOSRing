@@ -1,0 +1,33 @@
+# Appels urgents — fork SOS Ring
+
+## Référence et stratégie
+
+Amont : JackRushante/SOSRing ; tag v2.25.1 ; commit f4b962ce25475a81cc7b3dc42059cc0fbee81241.
+Dépôt du fork : https://github.com/Selrak/CustomSOSRing.
+Branche main : conserver la référence amont au démarrage ; branche development : infrastructure puis développements propres. Aucun merge automatique. Respecter GPL-3.0-or-later et conserver les mentions de licence. Ne pas publier de secrets ni de données personnelles dans le fork public. Conserver intact l'ancien dépôt privé Selrak/urgence-sonnerie.
+
+## CDC
+
+- Seuls les numéros VIP explicitement autorisés ont une exception d'urgence : deuxième appel cellulaire dans la fenêtre fixe d'origine (3/5/10 min ; 5 min convient) ; sonnerie et vibration maximales effectives même en mode silencieux intégral ; aucune modification hors alerte. Conserver le moteur de comptabilisation, sa déduplication, son comportement en cas d'appel non décroché/rejeté et ses tests.
+- Coordination ponctuelle : par contact, SMS/RCS et WhatsApp directs au minimum, vibration normale seule (ou son de notification normal selon règle) ; activation immédiate pour une durée ou date/heure de début et fin ; révocation anticipée ; expiration indépendante. Pas d'interférence avec les VIP d'urgence.
+- Modes d'alerte : vibration normale, vibration maximale, sonnerie + vibration maximales. Contrôler amplitude réelle et limites Android/Samsung ; ne pas promettre un maximum non démontré.
+- Maintenir les réglages globaux du téléphone hors événements ; préserver les réglages et restaurer toute modification temporaire.
+- Veille amont : workflow mensuel, écran de releases et pastille de non-lus ; voir docs/SOS_RING_UPSTREAM_WATCH.md.
+
+## Feuille de route
+
+- V0.0 : compilation sans changement de code Android ; tests originaux ; APK installable. Variante fdroidDebug, Java 17, Gradle wrapper d'origine, compileSdk et targetSdk d'origine. Même script local et CI. Ne pas modifier le targetSdk avant validation.
+- V0.1 : valider sur Galaxy S25 SM-S931B / Android 17 / One UI 9.0. Vérifier les deux SIM, téléphone silencieux sans vibration, écran verrouillé, premier appel non décroché ou rejeté, deuxième appel immédiat, appels d'un non-VIP, appel décroché qui réinitialise, événements dupliqués, restauration et redémarrage service. Vérifier SMS/RCS et WhatsApp. Utiliser un appelant réel/Twilio si disponible.
+- V0.2 : mesurer le comportement du vibreur (amplitude par défaut/255, attributs, réglages système, arrière-plan) ; vérifier les restrictions audio Android 17 ; traiter les limites avérées.
+- V0.3 : niveaux d'alerte séparés ; ne pas toucher au moteur de comptage.
+- V0.4 : autorisations temporaires individuelles, édition, révocation, expiration ; tests.
+- V0.5 : intégrer la veille mensuelle et l'écran des nouveautés ; tests.
+- V1.0 : validation complète et absence de régression.
+
+## Build initial et sécurité
+
+Depuis le checkout du fork, exécuter `bash scripts/build-baseline.sh` (JDK 17, SDK Android installé). Le workflow GitHub Actions utilise le même script. Les rapports de tests et l'APK debug sont publiés comme artifacts si les étapes réussissent.
+
+La variante F-Droid n'embarque pas les secrets du backend interne de l'auteur. Son identifiant reste celui d'origine : une installation officielle déjà présente peut refuser l'APK signé avec une clé debug différente. Ne pas désinstaller une application existante sans sauvegarde/accord. Les clés debug de CI ne sont pas stables d'un runner à l'autre ; avant les mises à jour successives, mettre en place une signature de test persistante avec stockage sûr, et décider d'un identifiant de package distinct pour le fork. Aucun secret dans Git.
+
+La compilation et l'installation ne sont validées qu'après réussite effective ; aucun résultat n'est présumé. En cas d'échec, limiter les correctifs à l'infrastructure et documenter les écarts.
