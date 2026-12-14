@@ -18,6 +18,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@v4
       - name: Android SDK
         run: sdkmanager "platforms;android-34"
       - name: Tests and APK
