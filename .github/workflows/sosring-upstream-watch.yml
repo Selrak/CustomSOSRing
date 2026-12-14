@@ -1,0 +1,145 @@
+name: Veille SOS Ring amont
+
+on:
+  schedule:
+    - cron: '17 8 1 * *' # mensuel, UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: sosring-upstream-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET_REPO: ${{ github.repository }}
+      UPSTREAM_REPO: JackRushante/SOSRing
+      UPSTREAM_BRANCH: main
+      UPSTREAM_BASE: v2.25.1
+      NOTIFY_USER: Selrak
+    steps:
+      - name: Comparer et actualiser la veille
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          import subprocess
+          import urllib.parse
+          import urllib.request
+
+          upstream = os.environ["UPSTREAM_REPO"]
+          branch = os.environ["UPSTREAM_BRANCH"]
+          base = os.environ["UPSTREAM_BASE"]
+          target = os.environ["TARGET_REPO"]
+          notify = os.environ.get("NOTIFY_USER", "")
+          title = "SOS Ring — veille amont"
+
+          def q(s):
+              return urllib.parse.quote(s, safe="")
+
+          def public(path):
+              req = urllib.request.Request(
+                  "https://api.github.com/repos/" + upstream + "/" + path,
+                  headers={"Accept": "application/vnd.github+json",
+                           "User-Agent": "sosring-upstream-watch"})
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  return json.load(response)
+
+          def gh(path, method="GET", data=None, paginate=False):
+              cmd = ["gh", "api", "--method", method, path]
+              if paginate:
+                  cmd += ["--paginate", "--slurp"]
+              if data is not None:
+                  cmd += ["--input", "-"]
+              return json.loads(subprocess.check_output(
+                  cmd, input=json.dumps(data) if data is not None else None,
+                  text=True))
+
+          def line(s, limit=180):
+              return re.sub(r"\s+", " ", s or "").strip()[:limit].replace("<", "&lt;").replace(">", "&gt;").replace("@", "@\u200b")
+
+          baseline = public("releases/tags/" + q(base))
+          if not baseline.get("published_at"):
+              raise RuntimeError("La release de référence doit être publiée.")
+          head = public("commits/" + q(branch))["sha"]
+          cmp = public("compare/" + q(base) + "..." + q(head) + "?per_page=100&page=1")
+          if cmp["status"] not in ("ahead", "identical"):
+              raise RuntimeError("Historique amont divergent : vérifier manuellement la référence.")
+          releases = []
+          page = 1
+          while True:
+              batch = public("releases?per_page=100&page=" + str(page))
+              releases += [r for r in batch if not r["draft"] and not r["prerelease"]
+                           and r["published_at"] and r["published_at"] > baseline["published_at"]]
+              if len(batch) < 100:
+                  break
+              page += 1
+              if page > 20:
+                  raise RuntimeError("Pagination des releases incomplète.")
+          releases.sort(key=lambda r: (r["published_at"], r["id"]), reverse=True)
+          ahead = cmp["ahead_by"]
+          if not ahead and not releases:
+              print("Aucun changement depuis " + base)
+              raise SystemExit(0)
+
+          fingerprint = hashlib.sha256(json.dumps(
+              [upstream, base, head, [(r["id"], r.get("updated_at"), r["tag_name"],
+                                      r.get("body"), r.get("name")) for r in releases]],
+              sort_keys=True).encode()).hexdigest()
+          marker = "<!-- sosring-watch:" + fingerprint + " -->"
+          issues = gh("repos/" + target + "/issues?state=all&per_page=100", paginate=True)
+          matches = [i for batch in issues for i in batch
+                     if i["title"] == title and "pull_request" not in i
+                     and "<!-- sosring-watch:" in (i.get("body") or "")]
+          if len(matches) > 1:
+              raise RuntimeError("Plusieurs issues de veille : résoudre manuellement.")
+          old = matches[0] if matches else None
+          if old and marker in (old.get("body") or ""):
+              print("Aucun changement depuis la dernière veille.")
+              raise SystemExit(0)
+
+          lines = [marker, "# Veille du dépôt original", "",
+                   "Référence intégrée : `" + base + "`.",
+                   "Tête amont : `" + head + "`.",
+                   f"**{len(releases)} release(s) stable(s) publiée(s) après la référence ; {ahead} commit(s) d'avance.**",
+                   "", "[Comparaison complète](https://github.com/" + upstream + "/compare/" + q(base) + "..." + head + ")",
+                   "", "## Releases (notes officielles)", ""]
+          for r in releases[:30]:
+              lines += [f"- [{line(r['tag_name'])}]({r['html_url']}) — {r['published_at'][:10]} — {line(r.get('name'))}",
+                        "  " + line(r.get("body"), 500)]
+          if len(releases) > 30:
+              lines += ["Liste abrégée ; consulter les releases amont."]
+          if not releases:
+              lines += ["Aucune release stable nouvelle."]
+          lines += ["", "## Commits", ""]
+          for c in cmp.get("commits", [])[:100]:
+              lines += [f"- [`{c['sha'][:7]}`]({c['html_url']}) {line(c['commit']['message'].splitlines()[0])}"]
+          if ahead > len(cmp.get("commits", [])):
+              lines += ["Liste abrégée ; consulter la comparaison complète."]
+          lines += ["", "## Fichiers modifiés (aperçu)", ""]
+          for f in cmp.get("files", [])[:80]:
+              lines += ["- " + line(f["filename"]) + " (" + f["status"] + ")"]
+          if len(cmp.get("files", [])) > 80:
+              lines += ["Liste abrégée."]
+          lines += ["", "À examiner manuellement : compatibilité Android, appels répétés, double SIM, vibration et restauration audio.",
+                    "Aucun merge ni cherry-pick automatique.", ""]
+          body = "\n".join(lines)
+          prefix = ("@" + notify + " ") if notify else ""
+          if old:
+              number = str(old["number"])
+              path = "repos/" + target + "/issues/" + number
+              gh(path, "PATCH", {"body": body, "state": "open"})
+              gh(path + "/comments", "POST", {"body": prefix + f"Nouveautés amont : {len(releases)} release(s) depuis {base}, {ahead} commit(s) d'avance. Voir le rapport actualisé."})
+          else:
+              gh("repos/" + target + "/issues", "POST", {"title": title, "body": body + "\n" + prefix + "À examiner."})
+          PY
