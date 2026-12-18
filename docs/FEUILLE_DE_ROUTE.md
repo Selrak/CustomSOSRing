@@ -10,6 +10,9 @@ Branche main : conserver la référence amont au démarrage ; branche developmen
 
 - Seuls les numéros VIP explicitement autorisés ont une exception d'urgence : deuxième appel cellulaire dans la fenêtre fixe d'origine (3/5/10 min ; 5 min convient) ; sonnerie et vibration maximales effectives même en mode silencieux intégral ; aucune modification hors alerte. Conserver le moteur de comptabilisation, sa déduplication, son comportement en cas d'appel non décroché/rejeté et ses tests.
 - Coordination ponctuelle : par contact, SMS/RCS et WhatsApp directs au minimum, vibration normale seule (ou son de notification normal selon règle) ; activation immédiate pour une durée ou date/heure de début et fin ; révocation anticipée ; expiration indépendante. Pas d'interférence avec les VIP d'urgence.
+  - Concerne n'importe quel contact (répertoire ou saisie manuelle), pas seulement les VIP : liste distincte de celle des VIP.
+  - Réglage facultatif par contact, « Appels pendant la fenêtre » : désactivé par défaut (la fenêtre ne concerne alors que les messages). Activé, les appels cellulaires de ce contact pendant la même fenêtre temporaire produisent soit sonnerie + vibration normales (pas maximales), soit vibration seule, au choix. Expire avec la fenêtre.
+  - Ces appels ne déclenchent jamais l'alerte d'urgence et n'avancent pas le compteur d'appels répétés. Un contact à la fois VIP et temporaire garde son comportement VIP, que la fenêtre ne peut ni affaiblir ni remplacer.
 - Modes d'alerte : vibration normale, vibration maximale, sonnerie + vibration maximales. Contrôler amplitude réelle et limites Android/Samsung ; ne pas promettre un maximum non démontré.
 - Maintenir les réglages globaux du téléphone hors événements ; préserver les réglages et restaurer toute modification temporaire.
 - Veille amont : workflow mensuel, écran de releases et pastille de non-lus ; voir docs/SOS_RING_UPSTREAM_WATCH.md.
@@ -20,7 +23,7 @@ Branche main : conserver la référence amont au démarrage ; branche developmen
 - V0.1 : valider sur Galaxy S25 SM-S931B / Android 17 / One UI 9.0. Vérifier les deux SIM, téléphone silencieux sans vibration, écran verrouillé, premier appel non décroché ou rejeté, deuxième appel immédiat, appels d'un non-VIP, appel décroché qui réinitialise, événements dupliqués, restauration et redémarrage service. Vérifier SMS/RCS et WhatsApp. Utiliser un appelant réel/Twilio si disponible.
 - V0.2 : mesurer le comportement du vibreur (amplitude par défaut/255, attributs, réglages système, arrière-plan) ; vérifier les restrictions audio Android 17 ; traiter les limites avérées.
 - V0.3 : niveaux d'alerte séparés ; ne pas toucher au moteur de comptage.
-- V0.4 : autorisations temporaires individuelles, édition, révocation, expiration ; tests.
+- V0.4 : autorisations temporaires individuelles (tout contact), édition, révocation, expiration ; option « Appels pendant la fenêtre » (sonnerie + vibration normales ou vibration seule) ; tests, dont l'absence d'effet sur le compteur et l'alerte des VIP.
 - V0.5 : intégrer la veille mensuelle et l'écran des nouveautés ; tests.
 - V1.0 : validation complète et absence de régression.
 
