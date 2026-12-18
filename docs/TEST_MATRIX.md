@@ -1,0 +1,34 @@
+# Matrice de tests sur appareil
+
+Appareil : Galaxy S25 SM-S931B, Android 17, One UI 9.0, deux SIM. APK : variante `customDebug`
+(`fr.selrak.appelsurgents` 2.25.1-custom). Appelant : numéro d'essai Twilio +49 1588 8620 339,
+déclaré VIP. État de départ de tous les tests : sonnerie en silencieux, Ne pas déranger en mode
+prioritaire (`zen_mode=1`, filtre 2), volume d'alarme 11/15, écouteurs Bluetooth connectés.
+
+Outil : `scripts/device-test/devtest.py` (voir son en-tête). « État restauré » signifie que
+`zen_mode`, le filtre Ne pas déranger, le mode de sonnerie et le volume d'alarme sont identiques
+avant et après l'appel.
+
+| ID | Scénario (spec d'origine) | Commande | Attendu | Observé | Date | Statut |
+|----|---------------------------|----------|---------|---------|------|--------|
+| T1 | Mode 1ᵉʳ appel, silencieux + Ne pas déranger | `scenario first-call` (manuel le 18/12) | Sonnerie et vibration, puis état restauré | Alerte 0,2 s après la sonnerie, alarme 12/15, vibration, restauration à l'identique | 18/12/2026 | OK |
+| T2 | A — 2ᵉ appel dans les 5 min | `scenario second-call` | 1ᵉʳ appel silencieux, 2ᵉ alerte, état restauré | Conforme | 18/12/2026 | OK |
+| T3 | Appel décroché remet à zéro | `scenario answered-resets` | 2ᵉ appel silencieux | Conforme (1ᵉʳ décroché 4 s) | 18/12/2026 | OK |
+| T4 | E — 2ᵉ appel après la fenêtre | `scenario window-expired` (fenêtre 3 min, écart 3 min 10) | 2ᵉ appel silencieux | Conforme | 18/12/2026 | OK |
+| T5 | C — numéro non autorisé | `scenario non-vip` | Aucun changement | Conforme, VIP rétabli ensuite | 18/12/2026 | OK |
+| T6 | F — écran éteint et verrouillé | `scenario second-call --lock` | Comme T2 | Conforme | 18/12/2026 | OK |
+| T7 | G — processus tué par le système | `scenario second-call --kill --lock` | Service relancé, comme T2 | Service revenu en 1 s, conforme | 18/12/2026 | OK |
+| T8 | Sortie audio avec écouteurs Bluetooth | relevé ADB pendant T1 | Alerte audible | Haut-parleur + écouteurs (SCO) simultanément ; volume perçu dans les écouteurs non mesuré | 18/12/2026 | Partiel |
+| T9 | Redémarrage du téléphone (avant et après déverrouillage) | — | Service relancé, alerte | — | — | À faire |
+| T10 | H — deux SIM | — | Alerte sur chaque ligne | — | — | À faire (vérifier le numéro DE dans Twilio) |
+| T11 | D — A puis B | — | Pas de déclenchement | — | — | À faire (2ᵉ appelant requis) |
+| T12 | J — changement manuel pendant l'alerte | — | Choix de l'utilisateur conservé | — | — | Lot 2 (restauration prudente) |
+| T13 | WhatsApp d'un VIP | réponse automatique Twilio | Alerte de message | — | — | À faire |
+| T14 | SMS d'un VIP | — | Alerte de message | — | — | À faire |
+
+## Constats
+
+- L'appel Twilio arrive sur la 2ᵉ SIM (« Phone Id 1 ») : l'état d'appel doit être lu sur tous les emplacements.
+- Les appels de test en mode 1ᵉʳ appel comptent dans l'historique : un changement de réglage remet les séquences à zéro (l'outil le fait à chaque `config`).
+- Après un arrêt forcé, Android relance aussitôt le service d'écoute des notifications ; une écriture de réglages concurrente a effacé une fois la liste des VIP. L'outil écrit désormais deux fois, vérifie après relance et garde une sauvegarde (`~/.config/appelsurgents/prefs-backup.xml`).
+- Compte d'essai Twilio : `Timeout` et `Twiml` refusés ; on rejette ou décroche par ADB.
