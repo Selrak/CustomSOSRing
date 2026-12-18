@@ -10,6 +10,12 @@ val localProps = Properties().apply {
     if (f.exists()) load(f.inputStream())
 }
 
+// Fork "Appels urgents": persistent signing key kept outside the repository.
+// Read from the environment (CI) or local.properties (local builds).
+fun forkSigning(name: String): String? =
+    System.getenv("APPELSURGENTS_$name") ?: localProps.getProperty("APPELSURGENTS_$name")
+val forkKeystore = forkSigning("KEYSTORE")?.let { file(it) }?.takeIf { it.isFile }
+
 android {
     namespace = "com.lorenzomarci.sosring"
     compileSdk = 34
@@ -51,6 +57,28 @@ android {
             buildConfigField("String", "NTFY_AUTH_TOKEN", "\"\"")
             buildConfigField("boolean", "CALL_RAMP_DEFAULT", "true")
         }
+        // Fork "Appels urgents": F-Droid sources, own package so it installs beside SOS Ring.
+        create("custom") {
+            dimension = "distribution"
+            applicationId = "fr.selrak.appelsurgents"
+            versionNameSuffix = "-custom"
+            buildConfigField("String", "UPDATE_URL", "\"\"")
+            buildConfigField("String", "APP_SECRET", "\"\"")
+            buildConfigField("String", "NTFY_SERVER", "\"\"")
+            buildConfigField("String", "NTFY_AUTH_TOKEN", "\"\"")
+            buildConfigField("boolean", "CALL_RAMP_DEFAULT", "true")
+        }
+    }
+
+    sourceSets {
+        getByName("custom") {
+            java.srcDir("src/fdroid/java")
+            res.srcDir("src/fdroid/res")
+            manifest.srcFile("src/fdroid/AndroidManifest.xml")
+        }
+        getByName("testCustom") {
+            java.srcDir("src/testFdroid/java")
+        }
     }
 
     signingConfigs {
@@ -59,6 +87,14 @@ android {
             storePassword = localProps.getProperty("STORE_PASSWORD", "")
             keyAlias = "sosring"
             keyPassword = localProps.getProperty("KEY_PASSWORD", "")
+        }
+        if (forkKeystore != null) {
+            create("fork") {
+                storeFile = forkKeystore
+                storePassword = forkSigning("STORE_PASSWORD")
+                keyAlias = forkSigning("KEY_ALIAS") ?: "appelsurgents"
+                keyPassword = forkSigning("KEY_PASSWORD")
+            }
         }
     }
 
@@ -90,6 +126,14 @@ android {
     }
 }
 
+// The debug build type pins the debug key, which wins over a flavor's signingConfig:
+// force the fork key on every "custom" variant (debug included) when it is available.
+androidComponents {
+    onVariants(selector().withFlavor("distribution" to "custom")) { variant ->
+        android.signingConfigs.findByName("fork")?.let { variant.signingConfig.setConfig(it) }
+    }
+}
+
 dependencies {
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
@@ -115,6 +159,7 @@ dependencies {
     implementation("androidx.camera:camera-view:1.3.4")
 
     "fdroidImplementation"("org.unifiedpush.android:connector:3.3.3")
+    "customImplementation"("org.unifiedpush.android:connector:3.3.3")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
