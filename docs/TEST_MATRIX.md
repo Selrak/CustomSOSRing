@@ -19,7 +19,8 @@ avant et après l'appel.
 | T6 | F — écran éteint et verrouillé | `scenario second-call --lock` | Comme T2 | Conforme | 18/12/2026 | OK |
 | T7 | G — processus tué par le système | `scenario second-call --kill --lock` | Service relancé, comme T2 | Service revenu en 1 s, conforme | 18/12/2026 | OK |
 | T8 | Sortie audio avec écouteurs Bluetooth | relevé ADB pendant T1 | Alerte audible | Haut-parleur + écouteurs (SCO) simultanément ; volume perçu dans les écouteurs non mesuré | 18/12/2026 | Partiel |
-| T9 | Redémarrage du téléphone (avant et après déverrouillage) | — | Service relancé, alerte | — | — | À faire |
+| T9a | Redémarrage puis déverrouillage | `adb reboot`, puis `call` | Service relancé seul, alerte | Service relancé, alerte, état restauré | 18/12/2026 | OK |
+| T9b | Redémarrage, avant le premier déverrouillage | `adb reboot`, puis `call` (ADB Wi-Fi) | Alerte souhaitée | Application non démarrée : aucune alerte (le téléphone sonne selon ses propres réglages) | 18/12/2026 | Échec, limite connue |
 | T10 | H — deux SIM | — | Alerte sur chaque ligne | — | — | À faire (vérifier le numéro DE dans Twilio) |
 | T11 | D — A puis B | — | Pas de déclenchement | — | — | À faire (2ᵉ appelant requis) |
 | T12 | J — changement manuel pendant l'alerte | — | Choix de l'utilisateur conservé | — | — | Lot 2 (restauration prudente) |
@@ -36,3 +37,5 @@ avant et après l'appel.
 - Appairage WhatsApp existant : la première réponse sert d'appairage, sans alerte (comportement d'origine, à remplacer pour les contacts temporaires, lot 4).
 - Identifiant WhatsApp observé en clair dans le journal Android : `…@lid`, différent du numéro de l'expéditeur.
 - Les alertes de message VIP ne vibrent pas (à traiter au lot 3).
+- Avant le premier déverrouillage après un redémarrage, l'application ne démarre pas (pas de « direct boot ») : aucune alerte VIP. Cas réel : redémarrage nocturne après mise à jour.
+- Avant le premier déverrouillage, Android coupe les données USB : seul ADB en Wi-Fi répond (port annoncé en mDNS, `adb mdns services`, puis `adb connect`). Le débogage sans fil survit au redémarrage, sur un nouveau port.
