@@ -266,6 +266,49 @@ def one_call(env, then="reject", ring=8, settle=4):
     }
 
 
+# ----------------------------------------------------------------- whatsapp
+
+def whatsapp_message(env, wait=15):
+    """Send a WhatsApp message from the phone to the Twilio sandbox and observe its auto-reply.
+
+    Sending from the phone (not from a desktop WhatsApp) matters: a reply read on the desktop
+    makes WhatsApp withdraw the phone notification before the app can see it. The phone must be
+    unlocked; the script leaves the chat and turns the screen off before the reply arrives.
+    Each reply uses one free sandbox message.
+    """
+    if "isKeyguardShowing=true" in shell("dumpsys window | grep isKeyguardShowing"):
+        return {"error": "unlock the phone first"}
+    before = snapshot()
+    sender = env["TWILIO_FROM"].lstrip("+")
+    adb("shell", f"am start -a android.intent.action.VIEW -d "
+                 f"'https://wa.me/{sender}?text=Test%20Appels%20urgents' -p com.whatsapp")
+    time.sleep(3)
+    ui = adb("exec-out", "uiautomator dump /dev/tty", check=False)
+    m = re.search(r'resource-id="com\.whatsapp:id/send"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', ui)
+    if not m:
+        adb("shell", "input keyevent KEYCODE_HOME")
+        return {"error": "WhatsApp send button not found"}
+    x1, y1, x2, y2 = map(int, m.groups())
+    adb("logcat", "-c")
+    adb("shell", f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+    time.sleep(0.4)
+    adb("shell", "input keyevent KEYCODE_HOME")
+    time.sleep(0.5)
+    adb("shell", "input keyevent KEYCODE_SLEEP")
+    time.sleep(wait)
+    out = adb("logcat", "-d", "-s", "SOSRingMessages:*", f"{LOG_TAG}:*", check=False)
+    after = snapshot()
+    return {
+        "alert": "New message from paired VIP" in out,
+        "override": "Override playback" in out,
+        "restored": "DND restored" in out or "Alarm volume restored" in out,
+        "paired_now": "conversation paired with VIP" in out,
+        "state_unchanged": {k: before[k] == after[k] for k in
+                            ("zen_mode", "interruption_filter", "ringer_mode", "alarm_volume")},
+        "app_log": [l for l in out.splitlines() if "callback=" not in l][-10:],
+    }
+
+
 # ---------------------------------------------------------------- scenarios
 
 def prepare(**settings):
@@ -330,6 +373,7 @@ def main():
     k = sub.add_parser("call")
     k.add_argument("--then", choices=["reject", "answer", "ignore"], default="reject")
     k.add_argument("--ring", type=int, default=8)
+    sub.add_parser("whatsapp", help="send to the Twilio sandbox from the phone, check the alert")
     s = sub.add_parser("scenario")
     s.add_argument("name", choices=["first-call", "second-call", "answered-resets", "window-expired", "non-vip"])
     s.add_argument("--gap", type=int, default=20, help="seconds between calls")
@@ -341,6 +385,8 @@ def main():
         out = snapshot()
     elif a.cmd == "config":
         out = configure(a.mode, a.window)
+    elif a.cmd == "whatsapp":
+        out = whatsapp_message(twilio_env())
     elif a.cmd == "call":
         out = one_call(twilio_env(), a.then, a.ring)
     else:

@@ -23,7 +23,7 @@ avant et après l'appel.
 | T10 | H — deux SIM | — | Alerte sur chaque ligne | — | — | À faire (vérifier le numéro DE dans Twilio) |
 | T11 | D — A puis B | — | Pas de déclenchement | — | — | À faire (2ᵉ appelant requis) |
 | T12 | J — changement manuel pendant l'alerte | — | Choix de l'utilisateur conservé | — | — | Lot 2 (restauration prudente) |
-| T13 | WhatsApp d'un VIP | réponse automatique Twilio | Alerte de message | — | — | À faire |
+| T13 | WhatsApp d'un VIP (conversation appairée), téléphone verrouillé | `whatsapp` (envoi depuis le S25, réponse automatique Twilio) | Alerte de message, état restauré | Son de notification sur le canal d'alarme à 15/15 pendant 2,4 s, Ne pas déranger levé puis restauré ; pas de vibration | 18/12/2026 | OK |
 | T14 | SMS d'un VIP | — | Alerte de message | — | — | À faire |
 
 ## Constats
@@ -32,3 +32,7 @@ avant et après l'appel.
 - Les appels de test en mode 1ᵉʳ appel comptent dans l'historique : un changement de réglage remet les séquences à zéro (l'outil le fait à chaque `config`).
 - Après un arrêt forcé, Android relance aussitôt le service d'écoute des notifications ; une écriture de réglages concurrente a effacé une fois la liste des VIP. L'outil écrit désormais deux fois, vérifie après relance et garde une sauvegarde (`~/.config/appelsurgents/prefs-backup.xml`).
 - Compte d'essai Twilio : `Timeout` et `Twiml` refusés ; on rejette ou décroche par ADB.
+- WhatsApp : envoyer depuis WhatsApp sur le Mac, conversation ouverte, fait lire la réponse sur le Mac et WhatsApp retire aussitôt la notification du téléphone : rien n'arrive à l'application. Envoyer depuis le S25 (commande `whatsapp`), puis quitter la conversation.
+- Appairage WhatsApp existant : la première réponse sert d'appairage, sans alerte (comportement d'origine, à remplacer pour les contacts temporaires, lot 4).
+- Identifiant WhatsApp observé en clair dans le journal Android : `…@lid`, différent du numéro de l'expéditeur.
+- Les alertes de message VIP ne vibrent pas (à traiter au lot 3).
