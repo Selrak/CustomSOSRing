@@ -34,7 +34,7 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 
 - Vibration à l'amplitude maximale (255) avec un usage sonnerie/alarme au lieu de média. Mesure `dumpsys vibrator_manager` et ressenti, avant/après.
 - Volume de l'alerte dans les écouteurs Bluetooth (le haut-parleur et les écouteurs sonnent déjà tous les deux). Test réel écouteurs connectés.
-- Son avant le premier déverrouillage : remplacer les bips provisoires (jugés horribles le 20/12/2026). De préférence, copier la sonnerie de l'utilisateur dans le stockage lisible avant déverrouillage (à chaque changement de sonnerie et au démarrage du service) ; à défaut, un son intégré plus agréable. Test : redémarrage sans déverrouiller, appel VIP, son habituel entendu.
+- Son avant le premier déverrouillage : remplacer les bips provisoires (jugés horribles le 20/12/2026). Copie dynamique dans le stockage lisible avant déverrouillage : la sonnerie par défaut de l'utilisateur et les sonneries propres aux VIP (décision du 20/12/2026), recopiées à chaque changement (surveillance du réglage) et à chaque démarrage du service normal, donc aussi au premier déverrouillage après un redémarrage. Les bips intégrés ne servent plus que de secours, remplacés par un son plus agréable. À vérifier sur le S25 : lecture des sonneries issues de la bibliothèque musicale sans autorisation supplémentaire. Test courant : redémarrage sans déverrouiller, appel VIP, son habituel entendu (sonnerie par défaut, puis sonnerie propre à un VIP).
 - Optimisation de batterie Samsung : plusieurs heures au repos, puis appel VIP.
 - Avant le premier déverrouillage (T9b en échec) : étudier le « direct boot » (service et récepteur de démarrage `directBootAware`, liste des VIP et réglages dans le stockage protégé de l'appareil), comme le prévoyait la spec d'origine (§12.1). Test : redémarrage sans déverrouiller, appel VIP.
 
@@ -70,3 +70,4 @@ Jusqu'ici, les tests portent sur le cœur (appels, messages, restauration) ; auc
 ## Lot 6 — V1.0
 
 - Toute la matrice de tests sur le S25, puis un usage réel sur plusieurs jours.
+- Test long, fait une seule fois ici (décision du 20/12/2026) : changer la sonnerie, redémarrer aussitôt, appel VIP avant déverrouillage (ancienne sonnerie) ; déverrouiller, redémarrer, appel VIP avant déverrouillage (nouvelle sonnerie).
