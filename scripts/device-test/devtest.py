@@ -355,6 +355,42 @@ def one_call(env, then="reject", ring=8, settle=4):
     }
 
 
+# ------------------------------------------------- temporary authorizations
+
+TEMP_PREFS = "shared_prefs/temporary_authorizations.xml"
+
+
+def write_temp_authorizations(items):
+    """Replace the app's temporary authorizations (lot 4) while it is stopped, then restart it."""
+    payload = json.dumps(items, ensure_ascii=False).replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+    xml = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n"
+           f'    <string name="list">{payload}</string>\n</map>\n')
+    tmp = "/data/local/tmp/appelsurgents_temp.xml"
+    for _ in range(2):
+        adb("shell", f"am force-stop {PKG}")
+        adb("shell", f"cat > {tmp} && chmod 644 {tmp}", input_text=xml)
+        adb("shell", f"run-as {PKG} cp {tmp} {TEMP_PREFS}; rm -f {tmp}")
+    adb("shell", f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+    time.sleep(4)
+    adb("shell", "input keyevent KEYCODE_HOME")
+    back = adb("exec-out", f"run-as {PKG} cat {TEMP_PREFS}", check=False)
+    return {"written": len(items), "verified": all(i["id"] in back for i in items)}
+
+
+def temp_add(name, number, apps, minutes, calls, message, escalation):
+    now = int(time.time() * 1000)
+    item = {"id": f"test-{now}", "name": name, "apps": apps, "start": now - 1000,
+            "message": message, "calls": calls, "revoked": False}
+    if number:
+        item["number"] = number
+    if minutes:
+        item["end"] = now + minutes * 60_000
+    if escalation:
+        duration, frequency = (int(x) for x in escalation.split(","))
+        item["escalation"] = {"duration": duration, "frequency": frequency}
+    return write_temp_authorizations([item]) | {"authorization": item}
+
+
 # ----------------------------------------------------------------- whatsapp
 
 def whatsapp_message(env, wait=15):
@@ -504,6 +540,15 @@ def main():
     r = sub.add_parser("ring-only", help="one Twilio call, no ADB, cancelled after N seconds")
     r.add_argument("--cancel-after", type=int, default=30)
     sub.add_parser("attempts", help="the app's repeated-call history (what it saw)")
+    t = sub.add_parser("temp-add", help="replace the temporary authorizations with one (lot 4)")
+    t.add_argument("--name", required=True, help="contact name as WhatsApp shows it")
+    t.add_argument("--number")
+    t.add_argument("--apps", default="whatsapp", help="comma list: whatsapp,google_messages")
+    t.add_argument("--minutes", type=int, default=15, help="window length; 0 = no end")
+    t.add_argument("--calls", choices=["NONE", "RING_AND_VIBRATE", "VIBRATE_ONLY"], default="NONE")
+    t.add_argument("--message", choices=["SOUND_AND_VIBRATE", "VIBRATE_ONLY"], default="SOUND_AND_VIBRATE")
+    t.add_argument("--escalation", help="duration,frequency in minutes, e.g. 4,2")
+    sub.add_parser("temp-clear", help="remove all temporary authorizations")
     sub.add_parser("whatsapp", help="send to the Twilio sandbox from the phone, check the alert")
     s = sub.add_parser("scenario")
     s.add_argument("name", choices=["first-call", "second-call", "answered-resets", "a-then-b", "de-redelivery", "window-edge", "window-expired", "non-vip"])
@@ -522,6 +567,10 @@ def main():
         out = ring_only(twilio_env(), a.cancel_after)
     elif a.cmd == "attempts":
         out = attempts()
+    elif a.cmd == "temp-add":
+        out = temp_add(a.name, a.number, a.apps.split(","), a.minutes, a.calls, a.message, a.escalation)
+    elif a.cmd == "temp-clear":
+        out = write_temp_authorizations([])
     elif a.cmd == "whatsapp":
         out = whatsapp_message(twilio_env())
     elif a.cmd == "call":
