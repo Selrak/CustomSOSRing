@@ -26,13 +26,16 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 
 1. Un 2ᵉ appel à exactement 5 min déclenche. Tests unitaires 4:59, 5:00, 5:01 ; test réel à environ 4:50.
 2. Numéros français : tests unitaires `06…`, `+336…`, `0033…`, espaces, tirets, points.
-3. Restauration prudente : ne restaurer que si le téléphone est encore dans l'état imposé ; sinon garder le choix de l'utilisateur et le signaler. Tests unitaires ; test réel : modifier Ne pas déranger pendant une alerte.
+3. Appels re-présentés par le réseau (ligne DE, O2 en itinérance) : un appel refusé ou resté sans réponse revient ~1 s après et compte comme un 2ᵉ appel. Ignorer un nouvel appel du même numéro arrivé dans les ~2 s suivant la fin du précédent. Tests unitaires (0,5 s, 1,9 s, 2,1 s) ; test réel : T10 et T11 sur la ligne DE.
+4. Messages des VIP : ne plus déclencher d'alerte pour un SMS ou un WhatsApp d'un VIP (seules les autorisations temporaires alertent sur les messages). Tests unitaires ; test réel : SMS et WhatsApp du VIP Twilio, aucune alerte (T13 et T14 deviennent « pas d'alerte »).
+5. Restauration prudente : ne restaurer que si le téléphone est encore dans l'état imposé ; sinon garder le choix de l'utilisateur et le signaler. Tests unitaires ; test réel : modifier Ne pas déranger pendant une alerte.
 
 ## Lot 3 — V0.2, vibration et sortie audio
 
 - Vibration à l'amplitude maximale (255) avec un usage sonnerie/alarme au lieu de média. Mesure `dumpsys vibrator_manager` et ressenti, avant/après.
 - Volume de l'alerte dans les écouteurs Bluetooth (le haut-parleur et les écouteurs sonnent déjà tous les deux). Test réel écouteurs connectés.
 - Optimisation de batterie Samsung : plusieurs heures au repos, puis appel VIP.
+- Avant le premier déverrouillage (T9b en échec) : étudier le « direct boot » (service et récepteur de démarrage `directBootAware`, liste des VIP et réglages dans le stockage protégé de l'appareil), comme le prévoyait la spec d'origine (§12.1). Test : redémarrage sans déverrouiller, appel VIP.
 
 ## Lot 4 — V0.4, autorisations temporaires
 
@@ -40,7 +43,8 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 2. Reconnaissance WhatsApp par le nom affiché, puis mémorisation de l'identifiant `@lid`. Tests : accents, casse, homonymes (pas d'alerte), contact inconnu, groupes ignorés.
 3. Alerte modérée : son de notification et vibration normaux. Tests : un contact VIP et temporaire garde le comportement VIP ; aucun effet sur le compteur d'appels.
 4. Option « Appels pendant la fenêtre » : sonnerie + vibration normales, ou vibration seule.
-5. Écran : liste, création (durée, dates, sans fin), révocation.
+5. Relance croissante jusqu'à lecture (option par autorisation) : 1ʳᵉ alerte normale puis alertes de plus en plus fortes jusqu'à 100 % ; réglages durée jusqu'à 100 % et fréquence, nombre d'alertes affiché ; arrêt à la lecture (notification retirée), à l'ouverture de la conversation, par « Arrêter » ou à la fin de la fenêtre ; option après 100 % (continuer au maximum ou s'arrêter, défaut : continuer pour un contact aussi VIP, s'arrêter sinon) ; option balayage = lecture si le texte était visible ; réveils programmés (autorisation d'alarmes exactes, repli si refusée). Tests unitaires : calendrier et volumes, nombre d'alertes, comportement après 100 % et ses valeurs par défaut, chaque condition d'arrêt, fenêtre expirée pendant la relance, redémarrage pendant une relance. Test réel : réponse WhatsApp Twilio non lue, durée 6 min et fréquence 2 min, puis lecture qui arrête la relance.
+6. Écran : liste, création (durée, dates, sans fin), révocation.
 - Tests réels : +49 Twilio enregistré dans le répertoire (nom de test) et retiré des VIP, fenêtre de 10 min ; la première réponse WhatsApp alerte ; après expiration, plus rien ; appel Twilio pendant la fenêtre, option activée puis désactivée ; fenêtre sans fin puis révocation.
 
 ## Lot 5 — V0.5, veille des versions de SOS Ring
