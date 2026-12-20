@@ -2,7 +2,10 @@
 """Device tests for "Appels urgents" on a phone reached by ADB, with Twilio as the caller.
 
 Credentials and numbers are read from ~/.config/twilio.env (never from the repository):
-    TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM (caller), TEST_TO (phone under test)
+    TWILIO_ACCOUNT_SID (AC…), and either TWILIO_API_KEY_SID (SK…) + TWILIO_API_KEY_SECRET
+    or TWILIO_AUTH_TOKEN; TWILIO_FROM (caller), TEST_TO (phone line under test).
+A second account (e.g. German trial, which can only call German numbers) goes in
+~/.config/twilio-de.env and is selected with `--account de`.
 
 Usage (run from anywhere; needs adb on PATH or in ~/Library/Android/sdk/platform-tools):
     python3 -I scripts/device-test/devtest.py status
@@ -27,7 +30,8 @@ import urllib.request
 
 PKG = "fr.selrak.appelsurgents"
 PREFS = "shared_prefs/sosring_prefs.xml"
-ENV_FILE = os.path.expanduser("~/.config/twilio.env")
+ENV_FILES = {"fr": "~/.config/twilio.env", "de": "~/.config/twilio-de.env"}
+ENV_FILE = os.path.expanduser(ENV_FILES["fr"])
 LOG_TAG = "SOSRing"
 
 
@@ -121,7 +125,7 @@ def set_pref(xml, kind, name, value):
     return xml.replace("</map>", f"    {new}\n</map>", 1)
 
 
-def configure(mode=None, window=None, vip_number=None):
+def configure(mode=None, window=None, vip_number=None, extra_vip=None):
     """Stop the app, edit its preferences, then restart it (the service follows)."""
     xml = read_prefs()
     missing = [k for k in REQUIRED if k not in xml]
@@ -140,6 +144,14 @@ def configure(mode=None, window=None, vip_number=None):
         xml, n = re.subn(r"(&quot;number&quot;:&quot;)[^&]*(&quot;)", rf"\g<1>{vip_number}\g<2>", xml, count=1)
         if n != 1:
             sys.exit("no VIP number found to replace")
+    if extra_vip and f"&quot;number&quot;:&quot;{extra_vip}&quot;" not in xml:
+        # Add a second test VIP (e.g. the caller of another Twilio account) after the first one.
+        entry = ("{&quot;name&quot;:&quot;Twilio B&quot;,&quot;number&quot;:&quot;" + extra_vip +
+                 "&quot;,&quot;locationEnabled&quot;:false,&quot;ringtoneEnabled&quot;:true,"
+                 "&quot;callAlertMode&quot;:&quot;INHERIT&quot;}")
+        xml, n = re.subn(r'(<string name="vip_contacts">\[.*?)(\]</string>)', rf"\g<1>,{entry}\g<2>", xml, count=1)
+        if n != 1:
+            sys.exit("could not add the extra VIP")
     # The system rebinds the notification listener right after a force-stop, which restarts the
     # process and can race with the write: stop, write, stop again, then verify after restart.
     # Like a settings change in the app, also drop pending repeated-call sequences.
@@ -160,6 +172,8 @@ def configure(mode=None, window=None, vip_number=None):
         problems.append("call_alert_mode")
     if window and f'name="repeat_call_window_minutes" value="{window}"' not in after:
         problems.append("repeat_call_window_minutes")
+    if extra_vip and f"&quot;number&quot;:&quot;{extra_vip}&quot;" not in after:
+        problems.append("extra_vip")
     if vip_number and f"&quot;number&quot;:&quot;{vip_number}&quot;" not in after:
         problems.append("vip_number")
     if problems:
@@ -183,16 +197,20 @@ def twilio_env():
 
 
 def twilio_call(env, to=None):
-    sid, token = env["TWILIO_ACCOUNT_SID"], env["TWILIO_AUTH_TOKEN"]
+    sid = env["TWILIO_ACCOUNT_SID"]
+    if env.get("TWILIO_API_KEY_SID"):
+        user, token = env["TWILIO_API_KEY_SID"], env["TWILIO_API_KEY_SECRET"]
+    else:
+        user, token = sid, env["TWILIO_AUTH_TOKEN"]
     data = urllib.parse.urlencode({
-        "To": to or env["TEST_TO"],
-        "From": env["TWILIO_FROM"],
+        "To": (to or env["TEST_TO"]).replace(" ", ""),
+        "From": env["TWILIO_FROM"].replace(" ", ""),
         # Trial accounts refuse Twiml/Timeout: use Twilio's public voice template.
         "Url": "https://webhooks.twilio.com/v1/Voice/Template/voice_speech_recognition",
     }).encode()
     req = urllib.request.Request(
         f"https://api.twilio.com/2010-04-01/Accounts/{sid}/Calls.json", data=data)
-    req.add_header("Authorization", "Basic " + base64.b64encode(f"{sid}:{token}".encode()).decode())
+    req.add_header("Authorization", "Basic " + base64.b64encode(f"{user}:{token}".encode()).decode())
     try:
         with urllib.request.urlopen(req, timeout=20) as r:
             return json.load(r)["sid"]
@@ -224,8 +242,33 @@ def kill_app():
     return {"killed_pid": pid, "new_pid": None, "service_back_after_s": None}
 
 
+def end_and_wait_quiet(quiet=6, limit=90):
+    """Hang up until the phone stays idle for `quiet` seconds.
+
+    Some networks re-present a rejected call a second later (seen on the S25 German line):
+    each re-presentation is rejected too, so a test never leaves a phone ringing.
+    Returns how many extra presentations had to be rejected.
+    """
+    extra, idle_since, end = 0, None, time.time() + limit
+    while time.time() < end:
+        state = call_state()
+        if state == 0:
+            idle_since = idle_since or time.time()
+            if time.time() - idle_since >= quiet:
+                return extra
+        else:
+            if idle_since is not None and state == 1:
+                extra += 1
+            idle_since = None
+            adb("shell", "input keyevent KEYCODE_ENDCALL")
+        time.sleep(0.5)
+    adb("shell", "input keyevent KEYCODE_ENDCALL")
+    return extra
+
+
 def one_call(env, then="reject", ring=8, settle=4):
     """Place a call, act on it, and report what the app did."""
+    end_and_wait_quiet(quiet=3)
     if LOCK and screen_on():
         adb("shell", "input keyevent KEYCODE_SLEEP")
         time.sleep(2)
@@ -245,8 +288,7 @@ def one_call(env, then="reject", ring=8, settle=4):
         wait_call_state(2, 10)
         time.sleep(3)
         adb("shell", "input keyevent KEYCODE_ENDCALL")
-    wait_call_state(0, 60)
-    time.sleep(settle)
+    represented = end_and_wait_quiet(quiet=max(settle, 6))
     after = snapshot()
     logs = app_logs()
     joined = "\n".join(logs)
@@ -254,6 +296,7 @@ def one_call(env, then="reject", ring=8, settle=4):
         "then": then,
         "screen_on_at_call": screen_was_on,
         "rang_after_s": rang_after,
+        "re_presented": represented,
         "override": "Override playback" in joined,
         "vibration": "Vibration started" in joined,
         "skipped_audible": "override skipped" in joined,
@@ -357,7 +400,7 @@ def scenario(name, env, gap):
             expect(checks, "non-VIP call does nothing", not c.get("override"))
             expect(checks, "state unchanged", all(c.get("state_unchanged", {}).values()))
         finally:
-            configure(mode="SECOND", window=5, vip_number=env["TWILIO_FROM"])
+            configure(mode="SECOND", window=5, vip_number=env["TWILIO_FROM"].replace(" ", ""))
     else:
         sys.exit(f"unknown scenario {name}")
     return {"scenario": name, "checks": checks, "calls": calls}
@@ -365,11 +408,14 @@ def scenario(name, env, gap):
 
 def main():
     p = argparse.ArgumentParser()
+    p.add_argument("--account", choices=sorted(ENV_FILES), default="fr",
+                   help="Twilio account (credentials file) used to call")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status")
     c = sub.add_parser("config")
     c.add_argument("--mode", choices=["FIRST", "SECOND"])
     c.add_argument("--window", type=int, choices=[3, 5, 10])
+    c.add_argument("--add-vip", help="add a second test VIP number (+…)")
     k = sub.add_parser("call")
     k.add_argument("--then", choices=["reject", "answer", "ignore"], default="reject")
     k.add_argument("--ring", type=int, default=8)
@@ -380,11 +426,13 @@ def main():
     s.add_argument("--lock", action="store_true", help="turn the screen off before each call")
     s.add_argument("--kill", action="store_true", help="kill the app process before the scenario")
     a = p.parse_args()
+    global ENV_FILE
+    ENV_FILE = os.path.expanduser(ENV_FILES[a.account])
 
     if a.cmd == "status":
         out = snapshot()
     elif a.cmd == "config":
-        out = configure(a.mode, a.window)
+        out = configure(a.mode, a.window, extra_vip=a.add_vip)
     elif a.cmd == "whatsapp":
         out = whatsapp_message(twilio_env())
     elif a.cmd == "call":

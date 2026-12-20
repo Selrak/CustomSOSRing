@@ -21,7 +21,7 @@ avant et après l'appel.
 | T8 | Sortie audio avec écouteurs Bluetooth | relevé ADB pendant T1 | Alerte audible | Haut-parleur + écouteurs (SCO) simultanément ; volume perçu dans les écouteurs non mesuré | 18/12/2026 | Partiel |
 | T9a | Redémarrage puis déverrouillage | `adb reboot`, puis `call` | Service relancé seul, alerte | Service relancé, alerte, état restauré | 18/12/2026 | OK |
 | T9b | Redémarrage, avant le premier déverrouillage | `adb reboot`, puis `call` (ADB Wi-Fi) | Alerte souhaitée | Application non démarrée : aucune alerte (le téléphone sonne selon ses propres réglages) | 18/12/2026 | Échec, limite connue |
-| T10 | H — deux SIM | — | Alerte sur chaque ligne | — | — | À faire (vérifier le numéro DE dans Twilio) |
+| T10 | H — deux SIM : 2ᵉ appel sur la ligne DE | `--account de scenario second-call` (appelant « Twilio B » …3971, 2ᵉ VIP) | 1ᵉʳ silencieux, 2ᵉ alerte | L'appel DE est bien vu et déclenche l'alerte ; mais le réseau DE re-présente un appel rejeté 1 s après : le 1ᵉʳ appel compte double et alerte tout de suite. Outil corrigé (rejet des re-présentations) | 20/12/2026 | Partiel, à refaire |
 | T11 | D — A puis B | — | Pas de déclenchement | — | — | À faire (2ᵉ appelant requis) |
 | T12 | J — changement manuel pendant l'alerte | — | Choix de l'utilisateur conservé | — | — | Lot 2 (restauration prudente) |
 | T13 | WhatsApp d'un VIP (conversation appairée), téléphone verrouillé | `whatsapp` (envoi depuis le S25, réponse automatique Twilio) | Alerte de message, état restauré | Son de notification sur le canal d'alarme à 15/15 pendant 2,4 s, Ne pas déranger levé puis restauré ; pas de vibration | 18/12/2026 | OK |
@@ -37,5 +37,7 @@ avant et après l'appel.
 - Appairage WhatsApp existant : la première réponse sert d'appairage, sans alerte (comportement d'origine, à remplacer pour les contacts temporaires, lot 4).
 - Identifiant WhatsApp observé en clair dans le journal Android : `…@lid`, différent du numéro de l'expéditeur.
 - Les alertes de message VIP ne vibrent pas (à traiter au lot 3).
+- Ligne DE (2ᵉ SIM) : un appel rejeté est re-présenté par le réseau environ 1 s plus tard, comme un nouvel appel (2 entrées « rejeté » au journal, un seul appel côté Twilio). En mode 2ᵉ appel, rejeter une fois un VIP sur cette ligne suffit donc à déclencher l'alerte. Non observé sur la ligne FR.
+- Twilio en essai attribue un numéro appelant par destinataire vérifié : compte FR → ligne FR depuis …0339 ; compte DE → ligne DE depuis …3971. Un couple numéro d'essai + destinataire semble ne pouvoir exister que dans un seul compte.
 - Avant le premier déverrouillage après un redémarrage, l'application ne démarre pas (pas de « direct boot ») : aucune alerte VIP. Cas réel : redémarrage nocturne après mise à jour.
 - Avant le premier déverrouillage, Android coupe les données USB : seul ADB en Wi-Fi répond (port annoncé en mDNS, `adb mdns services`, puis `adb connect`). Le débogage sans fil survit au redémarrage, sur un nouveau port.
