@@ -34,6 +34,7 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 
 - Vibration à l'amplitude maximale (255) avec un usage sonnerie/alarme au lieu de média. Mesure `dumpsys vibrator_manager` et ressenti, avant/après.
 - Volume de l'alerte dans les écouteurs Bluetooth (le haut-parleur et les écouteurs sonnent déjà tous les deux). Test réel écouteurs connectés.
+- Son avant le premier déverrouillage : remplacer les bips provisoires (jugés horribles le 20/12/2026). De préférence, copier la sonnerie de l'utilisateur dans le stockage lisible avant déverrouillage (à chaque changement de sonnerie et au démarrage du service) ; à défaut, un son intégré plus agréable. Test : redémarrage sans déverrouiller, appel VIP, son habituel entendu.
 - Optimisation de batterie Samsung : plusieurs heures au repos, puis appel VIP.
 - Avant le premier déverrouillage (T9b en échec) : étudier le « direct boot » (service et récepteur de démarrage `directBootAware`, liste des VIP et réglages dans le stockage protégé de l'appareil), comme le prévoyait la spec d'origine (§12.1). Test : redémarrage sans déverrouiller, appel VIP.
 
