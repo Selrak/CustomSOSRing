@@ -408,6 +408,15 @@ def scenario(name, env, gap):
         env_b = twilio_env(os.path.expanduser(ENV_FILES["de"]))
         c2 = one_call(env_b, then="ignore"); calls.append(c2)
         expect(checks, "B's 1st call after A stays silent", not c2.get("override"))
+    elif name == "de-redelivery":
+        # Recurring check (start of each device session): one unanswered call on the DE line. If the
+        # network re-delivers it, the app must stay silent (re-delivery guard, lot 2).
+        prepare(mode="SECOND", window=5)
+        env_de = twilio_env(os.path.expanduser(ENV_FILES["de"]))
+        c = one_call(env_de, then="ignore"); calls.append(c)
+        redelivered = bool(c.get("re_presented"))
+        checks.append({"check": "network re-delivered the call", "ok": True, "observed": redelivered})
+        expect(checks, "no alert (1st call, and its re-delivery if any)", not c.get("override"))
     elif name == "window-edge":
         # 2nd call ringing about 4:50 after the 1st one started ringing: inside a 5-min window.
         prepare(mode="SECOND", window=5)
@@ -453,7 +462,7 @@ def main():
     k.add_argument("--ring", type=int, default=8)
     sub.add_parser("whatsapp", help="send to the Twilio sandbox from the phone, check the alert")
     s = sub.add_parser("scenario")
-    s.add_argument("name", choices=["first-call", "second-call", "answered-resets", "a-then-b", "window-edge", "window-expired", "non-vip"])
+    s.add_argument("name", choices=["first-call", "second-call", "answered-resets", "a-then-b", "de-redelivery", "window-edge", "window-expired", "non-vip"])
     s.add_argument("--gap", type=int, default=20, help="seconds between calls")
     s.add_argument("--lock", action="store_true", help="turn the screen off before each call")
     s.add_argument("--kill", action="store_true", help="kill the app process before the scenario")
