@@ -141,6 +141,14 @@ object EscalationPlan {
         }
     }
 
+    /** Volume of the alert due at [elapsedMinutes] after the message, or null when the reminder is over. */
+    fun volumeAt(s: EscalationSettings, contactIsVip: Boolean, elapsedMinutes: Int): Int? {
+        val steps = steps(s)
+        steps.lastOrNull { it.afterMinutes <= elapsedMinutes && elapsedMinutes <= steps.last().afterMinutes }
+            ?.let { return it.volumePercent }
+        return if (TemporaryAuthorizationPolicy.afterMaximum(s, contactIsVip) == AfterMaximum.CONTINUE) 100 else null
+    }
+
     /** The next step after [elapsedMinutes], or the repeat at 100 % when continuing, or null to stop. */
     fun next(s: EscalationSettings, contactIsVip: Boolean, elapsedMinutes: Int): EscalationStep? {
         steps(s).firstOrNull { it.afterMinutes > elapsedMinutes }?.let { return it }

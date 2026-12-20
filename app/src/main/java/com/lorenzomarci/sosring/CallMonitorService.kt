@@ -65,6 +65,28 @@ class CallMonitorService : Service() {
             context.startForegroundService(intent)
         }
 
+        /**
+         * Moderate alert for a temporary authorization's message (lot 4): one notification sound at
+         * [volumePercent] with a short vibration, or the vibration alone. Never the emergency maximum.
+         */
+        fun playTemporaryMessageAlert(context: Context, volumePercent: Int, vibrateOnly: Boolean) {
+            instance?.let {
+                it.overrideTemporaryMessageAlert(volumePercent, vibrateOnly)
+                return
+            }
+            context.startForegroundService(Intent(context, CallMonitorService::class.java).apply {
+                action = ACTION_TEMPORARY_MESSAGE_ALERT
+                putExtra(EXTRA_VOLUME_PERCENT, volumePercent)
+                putExtra(EXTRA_VIBRATE_ONLY, vibrateOnly)
+            })
+        }
+
+        /** Normal (not maximum) ringing for calls under a temporary authorization. */
+        private const val TEMPORARY_CALL_VOLUME_PERCENT = 50
+        private const val ACTION_TEMPORARY_MESSAGE_ALERT = "fr.selrak.appelsurgents.TEMPORARY_MESSAGE_ALERT"
+        private const val EXTRA_VOLUME_PERCENT = "volume_percent"
+        private const val EXTRA_VIBRATE_ONLY = "vibrate_only"
+
         private var instance: CallMonitorService? = null
         fun getInstance(): CallMonitorService? = instance
     }
@@ -138,9 +160,13 @@ class CallMonitorService : Service() {
                     val decision = repeatCalls.onRinging(vipContact)
                     if (decision?.shouldRing == true && vipContact != null) {
                         overrideAudio(vipContact.number, decision)
+                    } else if (number != null) {
+                        // Lot 4: a temporary authorization may let this call through, moderately.
+                        startTemporaryCallAlert(number)
                     }
                 }
                 TelephonyManager.EXTRA_STATE_IDLE -> {
+                    stopTemporaryCallVibration()
                     repeatCalls.onIdle()
                     if (isOverriding && overrideKind == OverrideKind.CALL) {
                         Log.i(TAG, "Call ended. Restoring audio.")
@@ -148,6 +174,7 @@ class CallMonitorService : Service() {
                     }
                 }
                 TelephonyManager.EXTRA_STATE_OFFHOOK -> {
+                    stopTemporaryCallVibration()
                     repeatCalls.onAnswered()
                     if (isOverriding && overrideKind == OverrideKind.MESSAGE) restoreAudio()
                     // Call answered — stop ringtone/vibration, restore audio on IDLE
@@ -211,6 +238,10 @@ class CallMonitorService : Service() {
             ACTION_MESSAGE_ALERT ->
                 intent.getStringExtra(EXTRA_VIP_NUMBER)?.let(::overrideMessageAlert)
             ACTION_TOGGLE_OVERRIDE_SILENCE -> toggleOverrideSilence()
+            ACTION_TEMPORARY_MESSAGE_ALERT -> overrideTemporaryMessageAlert(
+                intent.getIntExtra(EXTRA_VOLUME_PERCENT, EscalationPlan.FIRST_VOLUME_PERCENT),
+                intent.getBooleanExtra(EXTRA_VIBRATE_ONLY, false)
+            )
         }
         return START_STICKY
     }
@@ -333,6 +364,71 @@ class CallMonitorService : Service() {
         // Start vibration
         startVibration()
         notificationManager.notify(OVERRIDE_NOTIFICATION_ID, buildOverrideNotification())
+    }
+
+    private var temporaryCallVibration = false
+
+    /** Ring and vibrate normally, or vibrate only, for a call covered by a temporary authorization. */
+    private fun startTemporaryCallAlert(number: String) {
+        if (!AlertGatePolicy.allowsCall(prefs.isServiceEnabled, prefs.isMuted, prefs.isInQuietPeriod())) return
+        when (TemporaryAuthorizationPolicy.callMode(TemporaryAuthorizationStore(this).all(), System.currentTimeMillis(), number)) {
+            TemporaryCallMode.RING_AND_VIBRATE -> {
+                if (!beginAudioOverride(number, OverrideKind.CALL, TEMPORARY_CALL_VOLUME_PERCENT)) return
+                startOverrideSound(null)
+                startOverrideVolumeMonitor()
+                startVibration(strong = false)
+                notificationManager.notify(OVERRIDE_NOTIFICATION_ID, buildOverrideNotification())
+                Log.i(TAG, "Temporary authorization call: ring and vibrate at $TEMPORARY_CALL_VOLUME_PERCENT%")
+            }
+            TemporaryCallMode.VIBRATE_ONLY -> {
+                startVibration(strong = false)
+                temporaryCallVibration = true
+                Log.i(TAG, "Temporary authorization call: vibrate only")
+            }
+            TemporaryCallMode.NONE -> Unit
+        }
+    }
+
+    private fun stopTemporaryCallVibration() {
+        if (!temporaryCallVibration) return
+        temporaryCallVibration = false
+        stopVibrationOnly()
+    }
+
+    private fun overrideTemporaryMessageAlert(volumePercent: Int, vibrateOnly: Boolean) {
+        if (repeatCalls.busy || !isCallStateIdle()) return
+        if (!AlertGatePolicy.allowsCall(prefs.isServiceEnabled, prefs.isMuted, prefs.isInQuietPeriod())) return
+        vibrateBriefly()
+        if (vibrateOnly) return
+        if (!beginAudioOverride("", OverrideKind.MESSAGE, volumePercent.coerceIn(5, 100))) return
+        val candidates = listOfNotNull(
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)?.let { it to "default notification" },
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.let { it to "alarm" }
+        )
+        val finish = { if (isOverriding && overrideKind == OverrideKind.MESSAGE) restoreAudio() }
+        playCandidate(candidates, 0, looping = false, onCompletion = finish, onAllFailed = finish)
+        overrideHandler.postDelayed(finish, MESSAGE_ALERT_TIMEOUT_MS)
+        Log.i(TAG, "Temporary authorization message alert at $volumePercent%")
+    }
+
+    /** A short, normal-strength vibration that still works in silent mode (alarm usage). */
+    private fun vibrateBriefly() {
+        try {
+            val v = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+            } else {
+                @Suppress("DEPRECATION") getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            }
+            val effect = VibrationEffect.createWaveform(longArrayOf(0, 300, 200, 300), -1)
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                v.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_ALARM))
+            } else {
+                @Suppress("DEPRECATION")
+                v.vibrate(effect, android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Brief vibration failed: ${e.message}")
+        }
     }
 
     private fun overrideMessageAlert(number: String) {
@@ -651,7 +747,7 @@ class CallMonitorService : Service() {
         }
     }
 
-    private fun startVibration() {
+    private fun startVibration(strong: Boolean = true) {
         try {
             vibrator = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                 val vm = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
@@ -664,7 +760,10 @@ class CallMonitorService : Service() {
             // Strongest amplitude when the motor supports it, with the alarm usage so the system
             // treats it like an alarm (not media, which Samsung settings can attenuate or mute).
             val v = vibrator ?: return
-            val effect = if (v.hasAmplitudeControl()) {
+            val effect = if (!strong) {
+                // Normal strength for temporary authorizations: default amplitude, plain rhythm.
+                VibrationEffect.createWaveform(longArrayOf(0, 500, 500), 0)
+            } else if (v.hasAmplitudeControl()) {
                 VibrationEffect.createWaveform(
                     AlertVibrationPolicy.timings, AlertVibrationPolicy.amplitudes, AlertVibrationPolicy.REPEAT_FROM
                 )

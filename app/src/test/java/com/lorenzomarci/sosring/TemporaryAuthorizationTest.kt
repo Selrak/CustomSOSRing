@@ -123,4 +123,13 @@ class TemporaryAuthorizationTest {
         assertEquals(list, TemporaryAuthorizationCodec.decode(TemporaryAuthorizationCodec.encode(list)))
         assertEquals(emptyList<TemporaryAuthorization>(), TemporaryAuthorizationCodec.decode("broken"))
     }
+
+    @Test fun volumeAtFollowsTheStepsThenContinuesOrStops() {
+        val s = EscalationSettings(6, 2)
+        assertEquals(EscalationPlan.FIRST_VOLUME_PERCENT, EscalationPlan.volumeAt(s, false, 0))
+        assertEquals(80, EscalationPlan.volumeAt(s, false, 4))
+        assertEquals(100, EscalationPlan.volumeAt(s, false, 6))
+        assertNull(EscalationPlan.volumeAt(s, false, 8))
+        assertEquals(100, EscalationPlan.volumeAt(s, true, 8))
+    }
 }
