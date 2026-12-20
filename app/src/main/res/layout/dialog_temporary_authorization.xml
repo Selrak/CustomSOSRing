@@ -47,7 +47,23 @@
                 android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/temp_4h" />
             <com.google.android.material.chip.Chip android:id="@+id/tempEndless" style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/temp_endless" />
+            <com.google.android.material.chip.Chip android:id="@+id/tempCustom" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/temp_custom" />
         </com.google.android.material.chip.ChipGroup>
+
+        <LinearLayout
+            android:id="@+id/tempCustomBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+            <com.google.android.material.button.MaterialButton android:id="@+id/tempStart"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/tempEnd"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content" />
+        </LinearLayout>
 
         <TextView style="@style/TempSection" android:text="@string/temp_message_label" />
         <RadioGroup android:id="@+id/tempMessage" android:layout_width="match_parent" android:layout_height="wrap_content">

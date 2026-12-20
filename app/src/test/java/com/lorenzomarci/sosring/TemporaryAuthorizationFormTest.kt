@@ -68,4 +68,28 @@ class TemporaryAuthorizationFormTest {
         val a = TemporaryAuthorizationForm.build(base.copy(number = "06 11 03 31 16, +49 176 78999881 ;"), 0, "x")
         assertEquals(listOf("06 11 03 31 16", "+49 176 78999881"), a.numbers)
     }
+
+    @Test fun customDatesMustEndAfterTheStartAndInTheFuture() {
+        val custom = base.copy(duration = TemporaryDuration.CUSTOM)
+        assertEquals(listOf(DraftError.DATES), TemporaryAuthorizationForm.validate(custom, now = 1_000))
+        assertEquals(listOf(DraftError.DATES), TemporaryAuthorizationForm.validate(custom.copy(customEndMillis = 900), now = 1_000))
+        assertEquals(listOf(DraftError.DATES),
+            TemporaryAuthorizationForm.validate(custom.copy(customStartMillis = 5_000, customEndMillis = 4_000), now = 1_000))
+        assertTrue(TemporaryAuthorizationForm.validate(custom.copy(customEndMillis = 2_000), now = 1_000).isEmpty())
+    }
+
+    @Test fun customDatesBuildAFutureWindow() {
+        val a = TemporaryAuthorizationForm.build(
+            base.copy(duration = TemporaryDuration.CUSTOM, customStartMillis = 5_000, customEndMillis = 9_000), 1_000, "x")
+        assertEquals(5_000, a.startMillis)
+        assertEquals(9_000L, a.endMillis)
+        assertTrue(!TemporaryAuthorizationPolicy.isActive(a, 1_000) && TemporaryAuthorizationPolicy.isActive(a, 6_000))
+    }
+
+    @Test fun upcomingAuthorizationIsListedWithTheCurrentOnes() {
+        val upcoming = TemporaryAuthorization("up", "U", emptyList(), setOf(MessageApp.WHATSAPP), 500, 900)
+        val ended = TemporaryAuthorization("old", "O", emptyList(), setOf(MessageApp.WHATSAPP), 0, 50)
+        assertTrue(TemporaryAuthorizationForm.isCurrent(upcoming, 100))
+        assertEquals(listOf("up", "old"), TemporaryAuthorizationForm.sortForDisplay(listOf(ended, upcoming), 100).map { it.id })
+    }
 }

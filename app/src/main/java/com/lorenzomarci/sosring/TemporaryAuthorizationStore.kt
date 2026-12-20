@@ -45,6 +45,11 @@ class TemporaryAuthorizationStore(context: Context) {
         return true
     }
 
+    /** Option (default on): a swipe counts as reading the message, if its text was visible. */
+    var swipeCountsAsRead: Boolean
+        get() = prefs.getBoolean(KEY_SWIPE_READ, true)
+        set(value) = prefs.edit().putBoolean(KEY_SWIPE_READ, value).apply()
+
     var pendingEscalation: PendingEscalation?
         get() = prefs.getString(KEY_ESCALATION, null)?.let {
             runCatching {
@@ -69,6 +74,7 @@ class TemporaryAuthorizationStore(context: Context) {
         private const val KEY_BINDINGS = "bindings"
         private const val KEY_EVENTS = "last_events"
         private const val KEY_ESCALATION = "escalation"
+        private const val KEY_SWIPE_READ = "swipe_counts_as_read"
     }
 }
 

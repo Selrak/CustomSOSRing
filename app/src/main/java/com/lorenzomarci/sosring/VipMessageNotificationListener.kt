@@ -27,9 +27,23 @@ class VipMessageNotificationListener : NotificationListenerService() {
         requestRebind(this)
     }
 
-    override fun onNotificationRemoved(sbn: StatusBarNotification) {
-        // A message read (or dismissed) withdraws its notification: stop its escalating reminder.
-        TemporaryEscalation.stopFor(this, sbn.key)
+    override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
+        // Opening the conversation stops the escalating reminder; a swipe only if the text was visible.
+        val ranking = Ranking()
+        val override = if (rankingMap.getRanking(sbn.key, ranking)) ranking.lockscreenVisibilityOverride
+            else NotificationListenerService.Ranking.VISIBILITY_NO_OVERRIDE
+        val visibility = if (override != NotificationListenerService.Ranking.VISIBILITY_NO_OVERRIDE) override
+            else sbn.notification.visibility
+        val read = SwipeReadPolicy.countsAsRead(
+            reason = reason,
+            swipeCountsAsRead = TemporaryAuthorizationStore(this).swipeCountsAsRead,
+            keyguardLocked = (getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager).isKeyguardLocked,
+            lockScreenShowsContent = android.provider.Settings.Secure.getInt(
+                contentResolver, "lock_screen_allow_private_notifications", 1) == 1,
+            notificationVisibility = visibility
+        )
+        if (read) TemporaryEscalation.stopFor(this, sbn.key)
+        else Log.i(TAG, "Notification swiped while its text was hidden: the reminder goes on")
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {

@@ -267,6 +267,13 @@
     <string name="temp_2h">2 h</string>
     <string name="temp_4h">4 h</string>
     <string name="temp_endless">No end</string>
+    <string name="temp_custom">Custom</string>
+    <string name="temp_start_button">Start: %1$s</string>
+    <string name="temp_end_button">End: %1$s</string>
+    <string name="temp_now">now</string>
+    <string name="temp_choose">choose…</string>
+    <string name="temp_from_until">From %1$s until %2$s</string>
+    <string name="temp_error_dates">The end must come after the start and in the future.</string>
     <string name="temp_message_label">Message alert</string>
     <string name="temp_message_sound">Normal sound and vibration</string>
     <string name="temp_vibrate_only">Vibration only</string>

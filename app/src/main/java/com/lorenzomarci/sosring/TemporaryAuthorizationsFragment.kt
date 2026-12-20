@@ -74,7 +74,8 @@ class TemporaryAuthorizationsFragment : Fragment() {
 
     private fun card(a: TemporaryAuthorization, now: Long): View {
         val ctx = requireContext()
-        val active = TemporaryAuthorizationPolicy.isActive(a, now)
+        // Active or not started yet: revocable. Ended or revoked: trash icon.
+        val active = TemporaryAuthorizationForm.isCurrent(a, now)
         val box = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 24, 32, 24)
@@ -105,9 +106,11 @@ class TemporaryAuthorizationsFragment : Fragment() {
         box.addView(header)
         val status = when {
             a.revoked -> getString(R.string.temp_revoked)
+            now < a.startMillis -> getString(R.string.temp_from_until, when_(a.startMillis),
+                a.endMillis?.let(::when_) ?: getString(R.string.temp_no_end))
             !active -> getString(R.string.temp_ended)
             a.endMillis == null -> getString(R.string.temp_no_end)
-            else -> getString(R.string.temp_until, DateFormat.getTimeFormat(ctx).format(Date(a.endMillis)))
+            else -> getString(R.string.temp_until, when_(a.endMillis))
         }
         val details = buildList {
             add(status)
@@ -135,6 +138,42 @@ class TemporaryAuthorizationsFragment : Fragment() {
             alpha = if (active) 1f else 0.6f
             addView(box)
         }
+    }
+
+    /** Time only for today, date and time otherwise. */
+    private fun when_(millis: Long): String {
+        val ctx = requireContext()
+        val time = DateFormat.getTimeFormat(ctx).format(Date(millis))
+        return if (android.text.format.DateUtils.isToday(millis)) time
+            else DateFormat.getMediumDateFormat(ctx).format(Date(millis)) + " " + time
+    }
+
+    private var customStart: Long? = null
+    private var customEnd: Long? = null
+
+    /** Date picker then time picker; [onPicked] gets the chosen moment in local time. */
+    private fun pickDateTime(initial: Long, onPicked: (Long) -> Unit) {
+        val zone = java.util.TimeZone.getDefault()
+        val date = com.google.android.material.datepicker.MaterialDatePicker.Builder.datePicker()
+            .setSelection(initial + zone.getOffset(initial)).build()
+        date.addOnPositiveButtonClickListener { utcDay ->
+            val cal = java.util.Calendar.getInstance().apply { timeInMillis = initial }
+            val time = com.google.android.material.timepicker.MaterialTimePicker.Builder()
+                .setTimeFormat(if (DateFormat.is24HourFormat(requireContext()))
+                    com.google.android.material.timepicker.TimeFormat.CLOCK_24H else com.google.android.material.timepicker.TimeFormat.CLOCK_12H)
+                .setHour(cal.get(java.util.Calendar.HOUR_OF_DAY)).setMinute(cal.get(java.util.Calendar.MINUTE)).build()
+            time.addOnPositiveButtonClickListener {
+                val day = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcDay }
+                val chosen = java.util.Calendar.getInstance().apply {
+                    clear()
+                    set(day.get(java.util.Calendar.YEAR), day.get(java.util.Calendar.MONTH), day.get(java.util.Calendar.DAY_OF_MONTH),
+                        time.hour, time.minute)
+                }
+                onPicked(chosen.timeInMillis)
+            }
+            time.show(childFragmentManager, "time")
+        }
+        date.show(childFragmentManager, "date")
     }
 
     private fun appLabel(app: MessageApp) = when (app) {
@@ -194,6 +233,22 @@ class TemporaryAuthorizationsFragment : Fragment() {
         dialogView = v
         prefillName?.let { v.findViewById<EditText>(R.id.tempName).setText(it) }
         prefillNumber?.let { v.findViewById<EditText>(R.id.tempNumber).setText(it) }
+        customStart = null
+        customEnd = null
+        val startButton = v.findViewById<MaterialButton>(R.id.tempStart)
+        val endButton = v.findViewById<MaterialButton>(R.id.tempEnd)
+        fun updateDates() {
+            startButton.text = getString(R.string.temp_start_button, customStart?.let(::when_) ?: getString(R.string.temp_now))
+            endButton.text = getString(R.string.temp_end_button, customEnd?.let(::when_) ?: getString(R.string.temp_choose))
+        }
+        updateDates()
+        startButton.setOnClickListener { pickDateTime(customStart ?: System.currentTimeMillis()) { customStart = it; updateDates() } }
+        endButton.setOnClickListener {
+            pickDateTime(customEnd ?: ((customStart ?: System.currentTimeMillis()) + 3_600_000L)) { customEnd = it; updateDates() }
+        }
+        v.findViewById<ChipGroup>(R.id.tempDuration).setOnCheckedStateChangeListener { _, ids ->
+            v.findViewById<View>(R.id.tempCustomBox).visibility = if (R.id.tempCustom in ids) View.VISIBLE else View.GONE
+        }
         val escalation = v.findViewById<MaterialSwitch>(R.id.tempEscalation)
         val box = v.findViewById<View>(R.id.tempEscalationBox)
         val duration = v.findViewById<EditText>(R.id.tempEscalationDuration)
@@ -246,6 +301,7 @@ class TemporaryAuthorizationsFragment : Fragment() {
             R.id.tempH2 -> TemporaryDuration.H2
             R.id.tempH4 -> TemporaryDuration.H4
             R.id.tempEndless -> TemporaryDuration.ENDLESS
+            R.id.tempCustom -> TemporaryDuration.CUSTOM
             else -> TemporaryDuration.M30
         }
         val calls = when (v.findViewById<RadioGroup>(R.id.tempCalls).checkedRadioButtonId) {
@@ -269,7 +325,9 @@ class TemporaryAuthorizationsFragment : Fragment() {
             escalationOn = v.findViewById<MaterialSwitch>(R.id.tempEscalation).isChecked,
             escalationDurationMinutes = v.findViewById<EditText>(R.id.tempEscalationDuration).text.toString().toIntOrNull(),
             escalationFrequencyMinutes = v.findViewById<EditText>(R.id.tempEscalationFrequency).text.toString().toIntOrNull(),
-            afterMaximum = after
+            afterMaximum = after,
+            customStartMillis = customStart,
+            customEndMillis = customEnd
         )
     }
 
@@ -278,6 +336,7 @@ class TemporaryAuthorizationsFragment : Fragment() {
         DraftError.NO_APP -> R.string.temp_error_no_app
         DraftError.NUMBER_FOR_SMS_OR_CALLS -> R.string.temp_error_number
         DraftError.ESCALATION_VALUES -> R.string.temp_escalation_invalid
+        DraftError.DATES -> R.string.temp_error_dates
     })
 
     companion object {
