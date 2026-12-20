@@ -279,7 +279,8 @@ def one_call(env, then="reject", ring=8, settle=4):
     twilio_call(env)
     if not wait_call_state(1, 60):
         return {"error": "phone never rang", "before": before}
-    rang_after = round(time.time() - started, 1)
+    rang_at = time.time()
+    rang_after = round(rang_at - started, 1)
     time.sleep(ring)
     if then == "reject":
         adb("shell", "input keyevent KEYCODE_ENDCALL")
@@ -299,6 +300,7 @@ def one_call(env, then="reject", ring=8, settle=4):
         "then": then,
         "screen_on_at_call": screen_was_on,
         "rang_after_s": rang_after,
+        "rang_at": rang_at,
         "re_presented": represented,
         "override": "Override playback" in joined,
         "vibration": "Vibration started" in joined,
@@ -335,6 +337,14 @@ def whatsapp_message(env, wait=15):
         adb("shell", "input keyevent KEYCODE_HOME")
         return {"error": "WhatsApp send button not found"}
     x1, y1, x2, y2 = map(int, m.groups())
+    # WhatsApp can hold several accounts: only the one linked to the sandbox has its auto-reply
+    # in this chat. Never send from another account.
+    if "Standard auto-reply" not in ui:
+        adb("shell", "input keyevent KEYCODE_MOVE_END")
+        for _ in range(40):
+            adb("shell", "input keyevent KEYCODE_DEL")
+        adb("shell", "input keyevent KEYCODE_HOME")
+        return {"error": "this WhatsApp account is not the one linked to the Twilio sandbox: switch account"}
     adb("logcat", "-c")
     adb("shell", f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
     time.sleep(0.4)
@@ -398,6 +408,16 @@ def scenario(name, env, gap):
         env_b = twilio_env(os.path.expanduser(ENV_FILES["de"]))
         c2 = one_call(env_b, then="ignore"); calls.append(c2)
         expect(checks, "B's 1st call after A stays silent", not c2.get("override"))
+    elif name == "window-edge":
+        # 2nd call ringing about 4:50 after the 1st one started ringing: inside a 5-min window.
+        prepare(mode="SECOND", window=5)
+        c1 = one_call(env); calls.append(c1)
+        setup = c1.get("rang_after_s") or 3
+        target = c1["rang_at"] + 290 - setup
+        time.sleep(max(0, target - time.time()))
+        c2 = one_call(env); calls.append(c2)
+        c2["seconds_after_first"] = round(c2["rang_at"] - c1["rang_at"], 1) if c2.get("rang_at") else None
+        expect(checks, "2nd call ~4:50 after the 1st alerts", c2.get("override"))
     elif name == "window-expired":
         configure(mode="SECOND", window=3)
         c1 = one_call(env); calls.append(c1)
@@ -433,7 +453,7 @@ def main():
     k.add_argument("--ring", type=int, default=8)
     sub.add_parser("whatsapp", help="send to the Twilio sandbox from the phone, check the alert")
     s = sub.add_parser("scenario")
-    s.add_argument("name", choices=["first-call", "second-call", "answered-resets", "a-then-b", "window-expired", "non-vip"])
+    s.add_argument("name", choices=["first-call", "second-call", "answered-resets", "a-then-b", "window-edge", "window-expired", "non-vip"])
     s.add_argument("--gap", type=int, default=20, help="seconds between calls")
     s.add_argument("--lock", action="store_true", help="turn the screen off before each call")
     s.add_argument("--kill", action="store_true", help="kill the app process before the scenario")
