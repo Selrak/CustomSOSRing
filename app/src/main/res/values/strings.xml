@@ -252,6 +252,7 @@
     <string name="backup_import_confirm_title">Confirm import</string>
     <string name="backup_no_pairings_note">Note: this backup includes your settings and contacts, but NOT your paired contacts. After restoring you will need to pair your contacts again.</string>
     <string name="nav_temporary">Temporary access</string>
+    <string name="temp_share_label">Temporary access (Appels urgents)</string>
     <string name="temp_intro">Let a contact reach you for a while: their messages (and, if you want, their calls) make the phone vibrate or ring normally, even in silent mode. VIPs still get the emergency alert by calling twice.</string>
     <string name="temp_empty">No temporary access yet.</string>
     <string name="temp_add">Add</string>

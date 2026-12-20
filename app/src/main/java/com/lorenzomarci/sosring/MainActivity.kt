@@ -63,6 +63,7 @@ class MainActivity : BaseActivity() {
         }
 
         handleUpdateIntent(intent)
+        handleTemporaryIntent(intent)
         if (prefs.callRampPromptPending) showCallRampPrompt()
     }
 
@@ -104,6 +105,23 @@ class MainActivity : BaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleUpdateIntent(intent)
+        handleTemporaryIntent(intent)
+    }
+
+    /** Lot 4: opened from a share, show the temporary access form prefilled. Saving stays a user action. */
+    private fun handleTemporaryIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(EXTRA_OPEN_TEMPORARY, false) != true) return
+        val name = intent.getStringExtra(EXTRA_PREFILL_NAME)
+        val number = intent.getStringExtra(EXTRA_PREFILL_NUMBER)
+        intent.removeExtra(EXTRA_OPEN_TEMPORARY)
+        loadFragment(TemporaryAuthorizationsFragment.withPrefill(name ?: "", number ?: ""), getString(R.string.nav_temporary))
+        binding.navigationView.setCheckedItem(R.id.nav_temporary)
+    }
+
+    companion object {
+        const val EXTRA_OPEN_TEMPORARY = "fr.selrak.appelsurgents.OPEN_TEMPORARY"
+        const val EXTRA_PREFILL_NAME = "fr.selrak.appelsurgents.PREFILL_NAME"
+        const val EXTRA_PREFILL_NUMBER = "fr.selrak.appelsurgents.PREFILL_NUMBER"
     }
 
     private fun handleUpdateIntent(intent: Intent?) {

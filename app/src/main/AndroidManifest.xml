@@ -61,6 +61,27 @@
             android:exported="false"
             android:screenOrientation="portrait" />
 
+        <!-- Lot 4: share a contact or a WhatsApp chat to create a temporary access. -->
+        <activity
+            android:name=".ShareToTemporaryActivity"
+            android:exported="true"
+            android:label="@string/temp_share_label"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/x-vcard" />
+                <data android:mimeType="text/vcard" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- WhatsApp exports a chat as a zip (seen on the S25, 20/12/2026); only its subject is read. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/zip" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".LiveMapActivity"
             android:exported="false"
