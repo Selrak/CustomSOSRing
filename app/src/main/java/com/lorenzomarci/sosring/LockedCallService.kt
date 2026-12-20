@@ -45,6 +45,16 @@ class LockedCallService : Service() {
         override fun onReceive(context: Context, intent: Intent) {
             if (!intent.hasExtra(TelephonyManager.EXTRA_INCOMING_NUMBER)) return
             val cfg = config ?: return
+            if (intent.getStringExtra(TelephonyManager.EXTRA_STATE) == TelephonyManager.EXTRA_STATE_RINGING) {
+                val cal = java.util.Calendar.getInstance()
+                val allowed = DirectBootSnapshot.allowsCall(cfg, System.currentTimeMillis(),
+                    cal.get(java.util.Calendar.DAY_OF_WEEK),
+                    cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE))
+                if (!allowed) {
+                    Log.d(TAG, "Locked boot: RINGING ignored (monitoring off, paused or quiet hours)")
+                    return
+                }
+            }
             when (intent.getStringExtra(TelephonyManager.EXTRA_STATE)) {
                 TelephonyManager.EXTRA_STATE_RINGING -> {
                     val match = DirectBootSnapshot.match(cfg, intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER))
@@ -95,7 +105,16 @@ class LockedCallService : Service() {
         Log.i(TAG, "Locked boot service started: VIPs=${config?.vips?.size ?: 0}, mode=${config?.mode}")
     }
 
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // The unlock broadcast may have come before this service listened for it (PIN typed right
+        // after boot, or a sticky restart): the normal service then takes over.
+        if (getSystemService(android.os.UserManager::class.java).isUserUnlocked && !overriding) {
+            Log.i(TAG, "Locked boot: already unlocked, stopping.")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        return START_STICKY
+    }
 
     override fun onDestroy() {
         restore()

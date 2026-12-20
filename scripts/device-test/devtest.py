@@ -111,7 +111,8 @@ def write_prefs(xml):
     adb("shell", f"run-as {PKG} cp {tmp} {PREFS}; rm -f {tmp}")
 
 
-BACKUP = os.path.expanduser("~/.config/appelsurgents/prefs-backup.xml")
+BACKUP_DIR = os.path.expanduser("~/.config/appelsurgents/prefs-backups")
+BACKUP = BACKUP_DIR
 REQUIRED = ('name="vip_contacts"', 'name="service_enabled"')
 
 
@@ -126,31 +127,49 @@ def set_pref(xml, kind, name, value):
     return xml.replace("</map>", f"    {new}\n</map>", 1)
 
 
-def configure(mode=None, window=None, vip_number=None, extra_vip=None):
+def save_backup(xml, keep=20):
+    """Keep timestamped copies; an empty VIP list is never saved, so it cannot replace a good one."""
+    if '<string name="vip_contacts">[]</string>' in xml:
+        return
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    path = os.path.join(BACKUP_DIR, time.strftime("prefs-%Y%m%d-%H%M%S.xml"))
+    with open(path, "w") as f:
+        f.write(xml)
+    os.chmod(path, 0o600)
+    for old in sorted(os.listdir(BACKUP_DIR))[:-keep]:
+        os.remove(os.path.join(BACKUP_DIR, old))
+
+
+def configure(mode=None, window=None, vip_number=None, extra_vip=None, replace_number=None, raw=None):
     """Stop the app, edit its preferences, then restart it (the service follows)."""
     xml = read_prefs()
     missing = [k for k in REQUIRED if k not in xml]
     if missing:
         sys.exit(f"current settings lack {missing}: refusing to edit them (backup: {BACKUP})")
-    os.makedirs(os.path.dirname(BACKUP), exist_ok=True)
-    with open(BACKUP, "w") as f:
-        f.write(xml)
-    os.chmod(BACKUP, 0o600)
+    save_backup(xml)
     if mode:
         xml = set_pref(xml, "string", "call_alert_mode", mode)
     if window:
         xml = set_pref(xml, "int", "repeat_call_window_minutes", window)
+    if raw is not None:
+        # Put back settings read earlier (end of a scenario that changed them).
+        xml = raw
     if vip_number:
-        # Replace the number of the (single) test VIP, e.g. with a dummy one for the non-VIP case.
-        xml, n = re.subn(r"(&quot;number&quot;:&quot;)[^&]*(&quot;)", rf"\g<1>{vip_number}\g<2>", xml, count=1)
-        if n != 1:
-            sys.exit("no VIP number found to replace")
+        # Replace the test VIP's number only (never another VIP), e.g. with a dummy for the non-VIP case.
+        old = f"&quot;number&quot;:&quot;{replace_number}&quot;"
+        if not replace_number or xml.count(old) != 1:
+            sys.exit(f"test VIP {replace_number} not found exactly once: refusing to replace a number")
+        xml = xml.replace(old, f"&quot;number&quot;:&quot;{vip_number}&quot;")
     if extra_vip and f"&quot;number&quot;:&quot;{extra_vip}&quot;" not in xml:
         # Add a second test VIP (e.g. the caller of another Twilio account) after the first one.
         entry = ("{&quot;name&quot;:&quot;Twilio B&quot;,&quot;number&quot;:&quot;" + extra_vip +
                  "&quot;,&quot;locationEnabled&quot;:false,&quot;ringtoneEnabled&quot;:true,"
                  "&quot;callAlertMode&quot;:&quot;INHERIT&quot;}")
-        xml, n = re.subn(r'(<string name="vip_contacts">\[.*?)(\]</string>)', rf"\g<1>,{entry}\g<2>", xml, count=1)
+        if '<string name="vip_contacts">[]</string>' in xml:
+            xml, n = xml.replace('<string name="vip_contacts">[]</string>',
+                                 f'<string name="vip_contacts">[{entry}]</string>', 1), 1
+        else:
+            xml, n = re.subn(r'(<string name="vip_contacts">\[.*?)(\]</string>)', rf"\g<1>,{entry}\g<2>", xml, count=1)
         if n != 1:
             sys.exit("could not add the extra VIP")
     # The system rebinds the notification listener right after a force-stop, which restarts the
@@ -177,6 +196,9 @@ def configure(mode=None, window=None, vip_number=None, extra_vip=None):
         problems.append("extra_vip")
     if vip_number and f"&quot;number&quot;:&quot;{vip_number}&quot;" not in after:
         problems.append("vip_number")
+    vips = lambda x: re.search(r'<string name="vip_contacts">.*?</string>', x, re.S)
+    if raw is not None and (vips(after) and vips(after).group()) != (vips(raw) and vips(raw).group()):
+        problems.append("restored VIP list differs")
     if problems:
         sys.exit(f"settings not applied or damaged ({problems}); restore from {BACKUP}")
     running = "CallMonitorService" in shell(f"dumpsys activity services {PKG}")
@@ -310,7 +332,9 @@ def end_and_wait_quiet(quiet=6, limit=90):
 
 def one_call(env, then="reject", ring=8, settle=4):
     """Place a call, act on it, and report what the app did."""
-    end_and_wait_quiet(quiet=3)
+    # Never hang up a call that is not ours: start only from an idle phone.
+    if not wait_call_state(0, 15):
+        sys.exit("the phone is in a call or ringing: test not started")
     if LOCK and screen_on():
         adb("shell", "input keyevent KEYCODE_SLEEP")
         time.sleep(2)
@@ -510,20 +534,21 @@ def scenario(name, env, gap):
         c2["seconds_after_first"] = round(c2["rang_at"] - c1["rang_at"], 1) if c2.get("rang_at") else None
         expect(checks, "2nd call ~4:50 after the 1st alerts", c2.get("override"))
     elif name == "window-expired":
-        configure(mode="SECOND", window=3)
+        prepare(mode="SECOND", window=3)
         c1 = one_call(env); calls.append(c1)
         time.sleep(max(gap, 190))
         c2 = one_call(env); calls.append(c2)
         expect(checks, "2nd call after the 3-min window stays silent", not c2.get("override"))
         configure(mode="SECOND", window=5)
     elif name == "non-vip":
-        configure(mode="FIRST", vip_number="+33100000000")
+        original = read_prefs()
+        prepare(mode="FIRST", vip_number="+33100000000", replace_number=env["TWILIO_FROM"].replace(" ", ""))
         try:
             c = one_call(env); calls.append(c)
             expect(checks, "non-VIP call does nothing", not c.get("override"))
             expect(checks, "state unchanged", all(c.get("state_unchanged", {}).values()))
         finally:
-            configure(mode="SECOND", window=5, vip_number=env["TWILIO_FROM"].replace(" ", ""))
+            configure(raw=original)
     else:
         sys.exit(f"unknown scenario {name}")
     return {"scenario": name, "checks": checks, "calls": calls}

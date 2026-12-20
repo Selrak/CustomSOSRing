@@ -65,8 +65,8 @@ class TemporaryAuthorizationFormTest {
     }
 
     @Test fun severalNumbersSeparatedByCommas() {
-        val a = TemporaryAuthorizationForm.build(base.copy(number = "06 11 03 31 16, +49 176 78999881 ;"), 0, "x")
-        assertEquals(listOf("06 11 03 31 16", "+49 176 78999881"), a.numbers)
+        val a = TemporaryAuthorizationForm.build(base.copy(number = "06 12 34 56 78, +49 151 23456789 ;"), 0, "x")
+        assertEquals(listOf("06 12 34 56 78", "+49 151 23456789"), a.numbers)
     }
 
     @Test fun customDatesMustEndAfterTheStartAndInTheFuture() {

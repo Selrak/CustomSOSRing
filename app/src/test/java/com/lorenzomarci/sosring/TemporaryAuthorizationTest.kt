@@ -69,22 +69,22 @@ class TemporaryAuthorizationTest {
     }
 
     @Test fun smsMatchesBySenderNumberInAnyFormat() {
-        val list = listOf(auth("a", "Marie", number = "+33611033116", apps = setOf(MessageApp.SMS)))
-        assertEquals(Match.Found(list[0]), TemporaryAuthorizationPolicy.matchMessage(list, 10, MessageApp.SMS, null, "06 11 03 31 16", null))
+        val list = listOf(auth("a", "Marie", number = "+33612345678", apps = setOf(MessageApp.SMS)))
+        assertEquals(Match.Found(list[0]), TemporaryAuthorizationPolicy.matchMessage(list, 10, MessageApp.SMS, null, "06 12 34 56 78", null))
     }
 
     // --- calls during the window
     @Test fun callsPassOnlyWhenTheOptionIsOnAndTheWindowActive() {
-        val list = listOf(auth("a", "Paul", number = "+33611033116", calls = TemporaryCallMode.VIBRATE_ONLY, end = 100))
-        assertEquals(TemporaryCallMode.VIBRATE_ONLY, TemporaryAuthorizationPolicy.callMode(list, 50, "0611033116"))
-        assertEquals(TemporaryCallMode.NONE, TemporaryAuthorizationPolicy.callMode(list, 150, "0611033116"))
-        assertEquals(TemporaryCallMode.NONE, TemporaryAuthorizationPolicy.callMode(listOf(auth("b", "X", number = "+33611033116")), 50, "0611033116"))
+        val list = listOf(auth("a", "Paul", number = "+33612345678", calls = TemporaryCallMode.VIBRATE_ONLY, end = 100))
+        assertEquals(TemporaryCallMode.VIBRATE_ONLY, TemporaryAuthorizationPolicy.callMode(list, 50, "0612345678"))
+        assertEquals(TemporaryCallMode.NONE, TemporaryAuthorizationPolicy.callMode(list, 150, "0612345678"))
+        assertEquals(TemporaryCallMode.NONE, TemporaryAuthorizationPolicy.callMode(listOf(auth("b", "X", number = "+33612345678")), 50, "0612345678"))
     }
 
     @Test fun mostAudibleCallModeWins() {
-        val list = listOf(auth("a", "P", number = "+33611033116", calls = TemporaryCallMode.VIBRATE_ONLY),
-            auth("b", "P", number = "+33611033116", calls = TemporaryCallMode.RING_AND_VIBRATE))
-        assertEquals(TemporaryCallMode.RING_AND_VIBRATE, TemporaryAuthorizationPolicy.callMode(list, 10, "+33611033116"))
+        val list = listOf(auth("a", "P", number = "+33612345678", calls = TemporaryCallMode.VIBRATE_ONLY),
+            auth("b", "P", number = "+33612345678", calls = TemporaryCallMode.RING_AND_VIBRATE))
+        assertEquals(TemporaryCallMode.RING_AND_VIBRATE, TemporaryAuthorizationPolicy.callMode(list, 10, "+33612345678"))
     }
 
     // --- escalating reminder
@@ -116,7 +116,7 @@ class TemporaryAuthorizationTest {
     // --- storage
     @Test fun codecRoundTrip() {
         val list = listOf(
-            auth("a", "Hélène", number = "+33611033116", end = null, apps = setOf(MessageApp.WHATSAPP, MessageApp.SMS),
+            auth("a", "Hélène", number = "+33612345678", end = null, apps = setOf(MessageApp.WHATSAPP, MessageApp.SMS),
                 calls = TemporaryCallMode.RING_AND_VIBRATE).copy(escalation = EscalationSettings(30, 5, AfterMaximum.STOP)),
             auth("b", "Paul", revoked = true)
         )
@@ -134,14 +134,14 @@ class TemporaryAuthorizationTest {
     }
 
     @Test fun oneAuthorizationCoversSeveralNumbers() {
-        val a = auth("a", "Marie").copy(numbers = listOf("+33611033116", "+4917678999881"),
+        val a = auth("a", "Marie").copy(numbers = listOf("+33612345678", "+4915123456789"),
             apps = setOf(MessageApp.SMS), callMode = TemporaryCallMode.VIBRATE_ONLY)
-        assertEquals(TemporaryCallMode.VIBRATE_ONLY, TemporaryAuthorizationPolicy.callMode(listOf(a), 10, "0176 78999881"))
-        assertEquals(Match.Found(a), TemporaryAuthorizationPolicy.matchMessage(listOf(a), 10, MessageApp.SMS, null, "06 11 03 31 16", null))
+        assertEquals(TemporaryCallMode.VIBRATE_ONLY, TemporaryAuthorizationPolicy.callMode(listOf(a), 10, "0151 23456789"))
+        assertEquals(Match.Found(a), TemporaryAuthorizationPolicy.matchMessage(listOf(a), 10, MessageApp.SMS, null, "06 12 34 56 78", null))
     }
 
     @Test fun legacySingleNumberIsRead() {
-        val list = TemporaryAuthorizationCodec.decode("""[{"id":"x","name":"M","number":"+33611033116","apps":["whatsapp"],"start":0}]""")
-        assertEquals(listOf("+33611033116"), list.single().numbers)
+        val list = TemporaryAuthorizationCodec.decode("""[{"id":"x","name":"M","number":"+33612345678","apps":["whatsapp"],"start":0}]""")
+        assertEquals(listOf("+33612345678"), list.single().numbers)
     }
 }

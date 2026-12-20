@@ -12,9 +12,10 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 
 ## Outillage de test
 
-- Appels : compte d'essai Twilio, appelant +49 1588 8620 339 (numéro Twilio). Le compte d'essai refuse `Timeout` et `Twiml` : rejeter ou décrocher par ADB (`input keyevent ENDCALL` / `CALL`).
-- WhatsApp : bac à sable Twilio relié au WhatsApp FR. L'API refuse tout envoi (modèle exigé, API des modèles fermée en essai). On écrit au +49 Twilio depuis WhatsApp sur le Mac ; sa réponse automatique arrive sur le S25 comme message reçu (1 message gratuit consommé par réponse). Ne pas laisser la conversation ouverte sur le S25.
-- Non couvert par Twilio : second appelant (« A puis B »), RCS, WhatsApp d'un particulier. Utiliser l'A40 ou un proche.
+- Appels : compte d'essai Twilio, un numéro d'appel Twilio par compte (dans `~/.config/twilio*.env`, hors du dépôt). Le compte d'essai refuse `Timeout` et `Twiml` : rejeter ou décrocher par ADB (`input keyevent ENDCALL` / `CALL`).
+- WhatsApp : bac à sable Twilio relié au WhatsApp FR. L'API refuse tout envoi (modèle exigé, API des modèles fermée en essai). On écrit au numéro Twilio depuis WhatsApp sur le S25 (commande `whatsapp`), puis on quitte la conversation ; sa réponse automatique arrive comme message reçu (1 message gratuit consommé par réponse). Depuis WhatsApp sur le Mac, la réponse est lue sur le Mac et la notification du téléphone disparaît.
+- Deux appelants : un compte Twilio par ligne (FR, DE), d'où « A puis B » sur deux lignes (T11) ; sur une même ligne (T11b), il faut un 2ᵉ téléphone.
+- Non couvert par Twilio : RCS, WhatsApp d'un particulier. Utiliser l'A40 ou un proche.
 
 ## Lot 1 — Outil de test et V0.1 (sans code applicatif)
 
@@ -76,6 +77,13 @@ Jusqu'ici, les tests portent sur le cœur (appels, messages, restauration) ; auc
 ## À traiter avant une diffusion (constaté le 20/12/2026)
 
 - Alignement 16 Ko : Android signale que `libmaplibre.so` (carte du partage de position) et `libimage_processing_util_jni.so` (appareil photo, lecture des QR codes) ne sont pas alignées sur des pages de 16 Ko, exigence des Android récents. Mettre à jour ces bibliothèques, ou les retirer de la variante « Appels urgents » si le partage de position y est masqué.
+
+## Points relevés à la relecture des lots 1 à 4 (20/12/2026)
+
+- Ne pas déranger : la restauration suit la règle « seulement si le filtre vaut encore TOUT ». Deux cas rares se trompent : un horaire de Ne pas déranger qui commence pendant l'alerte est bien gardé, mais la notification dit que l'utilisateur l'a changé ; un Ne pas déranger qui finit seul pendant l'alerte est remis à tort. Cette notification d'information passe aussi par le canal d'alerte (importance haute) : la déplacer sur un canal discret.
+- Avant déverrouillage, sonnerie : la copie lit le fichier de la sonnerie sans `READ_MEDIA_AUDIO`. Les sonneries du téléphone se copient ; une sonnerie ajoutée par l'utilisateur ou propre à un contact peut échouer, et seul le journal le dit (le son intégré joue alors). À vérifier sur le S25, puis avertir l'utilisateur si la copie échoue.
+- Avant déverrouillage, sonnerie d'un contact changée dans Contacts : la copie n'est refaite qu'au changement de la liste des VIP, de la sonnerie par défaut, ou au redémarrage du service.
+- Test manquant : rien ne vérifie que `RepeatCallStore.onIdle` transmet l'heure de fin au moteur, dont dépend la garde contre les appels renvoyés.
 
 ## Lot 6 — V1.0
 

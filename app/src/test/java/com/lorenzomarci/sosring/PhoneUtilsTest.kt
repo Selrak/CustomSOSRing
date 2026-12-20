@@ -111,10 +111,10 @@ class PhoneUtilsTest {
     // French formats (spec: 06…, 07…, +336…, +337…, 0033…, spaces, dots, dashes, parentheses).
     @Test
     fun matches_frenchMobileInEveryCommonFormat_returnsTrue() {
-        val stored = "+33611033116"
+        val stored = "+33612345678"
         for (incoming in listOf(
-            "0611033116", "06 11 03 31 16", "06.11.03.31.16", "06-11-03-31-16",
-            "+33 6 11 03 31 16", "+33 (0)6 11 03 31 16", "0033611033116", "+33611033116"
+            "0612345678", "06 12 34 56 78", "06.12.34.56.78", "06-12-34-56-78",
+            "+33 6 12 34 56 78", "+33 (0)6 12 34 56 78", "0033612345678", "+33612345678"
         )) {
             assertTrue("$incoming should match $stored", PhoneUtils.matches(incoming, stored))
             assertTrue("$stored should match $incoming", PhoneUtils.matches(stored, incoming))
@@ -128,13 +128,19 @@ class PhoneUtilsTest {
 
     @Test
     fun matches_differentFrenchMobiles_returnsFalse() {
-        assertFalse(PhoneUtils.matches("0611033116", "+33611033117"))
-        assertFalse(PhoneUtils.matches("0611033116", "+33711033116"))
+        assertFalse(PhoneUtils.matches("0612345678", "+33612345679"))
+        assertFalse(PhoneUtils.matches("0612345678", "+33712345678"))
     }
 
     @Test
     fun matches_germanMobileFormats_returnsTrue() {
-        assertTrue(PhoneUtils.matches("0176 78999881", "+4917678999881"))
-        assertTrue(PhoneUtils.matches("004917678999881", "+4917678999881"))
+        assertTrue(PhoneUtils.matches("0151 23456789", "+4915123456789"))
+        assertTrue(PhoneUtils.matches("004915123456789", "+4915123456789"))
+    }
+
+    @Test fun bracketedZeroIsKeptForItalianNumbers() {
+        assertEquals("+39061234567", PhoneUtils.normalize("+39 (0)6 1234567"))
+        assertEquals("+33612345678", PhoneUtils.normalize("+33 (0)6 12 34 56 78"))
+        assertEquals("+33612345678", PhoneUtils.normalize("0033 (0)6 12 34 56 78"))
     }
 }
