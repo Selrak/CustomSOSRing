@@ -43,7 +43,8 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 2. Reconnaissance WhatsApp par le nom affiché, puis mémorisation de l'identifiant `@lid`. Tests : accents, casse, homonymes (pas d'alerte), contact inconnu, groupes ignorés.
 3. Alerte modérée : son de notification et vibration normaux. Tests : un contact VIP et temporaire garde le comportement VIP ; aucun effet sur le compteur d'appels.
 4. Option « Appels pendant la fenêtre » : sonnerie + vibration normales, ou vibration seule.
-5. Écran : liste, création (durée, dates, sans fin), révocation.
+5. Relance croissante jusqu'à lecture (option par autorisation) : 1ʳᵉ alerte normale puis alertes de plus en plus fortes jusqu'à 100 % ; réglages durée jusqu'à 100 % et fréquence, nombre d'alertes affiché ; arrêt à la lecture (notification retirée), à l'ouverture de la conversation, par « Arrêter » ou à la fin de la fenêtre ; option balayage = lecture si le texte était visible ; réveils programmés (autorisation d'alarmes exactes, repli si refusée). Tests unitaires : calendrier et volumes, nombre d'alertes, chaque condition d'arrêt, fenêtre expirée pendant la relance, redémarrage pendant une relance. Test réel : réponse WhatsApp Twilio non lue, durée 6 min et fréquence 2 min, puis lecture qui arrête la relance.
+6. Écran : liste, création (durée, dates, sans fin), révocation.
 - Tests réels : +49 Twilio enregistré dans le répertoire (nom de test) et retiré des VIP, fenêtre de 10 min ; la première réponse WhatsApp alerte ; après expiration, plus rien ; appel Twilio pendant la fenêtre, option activée puis désactivée ; fenêtre sans fin puis révocation.
 
 ## Lot 5 — V0.5, veille des versions de SOS Ring
