@@ -132,6 +132,13 @@ class TemporaryAuthorizationsFragment : Fragment() {
         val v = layoutInflater.inflate(R.layout.dialog_temporary_authorization, null)
         dialogView = v
         prefillName?.let { v.findViewById<EditText>(R.id.tempName).setText(it) }
+        // A name typed by hand: once the field is left, fill the number from the phone book if empty.
+        v.findViewById<EditText>(R.id.tempName).setOnFocusChangeListener { field, hasFocus ->
+            val numberField = v.findViewById<EditText>(R.id.tempNumber)
+            if (!hasFocus && numberField.text.isNullOrBlank()) {
+                PhoneBookLookup.numberForName(ctx, (field as EditText).text.toString())?.let(numberField::setText)
+            }
+        }
         prefillNumber?.let { v.findViewById<EditText>(R.id.tempNumber).setText(it) }
         v.findViewById<View>(R.id.tempPickContact).setOnClickListener {
             pickContact.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))

@@ -35,4 +35,24 @@ class SharedContactParserTest {
         assertEquals("+33 6 11 03 31 16", SharedContactParser.fromText(" +33 6 11 03 31 16 ")!!.number)
         assertNull(SharedContactParser.fromText("Rendez-vous à 18 h"))
     }
+
+    @Test fun unsavedContactSubjectGivesTheNumberToo() {
+        assertEquals(SharedContact("+49 1588 8620339", "+49 1588 8620339"),
+            SharedContactParser.fromSubject("Discussion WhatsApp avec +49 1588 8620339"))
+        assertNull(SharedContactParser.fromSubject("Discussion WhatsApp avec Marie")!!.number)
+    }
+
+    @Test fun phoneBookNumberIsChosenOnlyWhenUnambiguous() {
+        val one = PhoneBookEntry(1, "06 11 03 31 16", true)
+        assertEquals("06 11 03 31 16", SharedContactParser.chooseNumber(listOf(one)))
+        // the same number stored twice in different formats is still one number
+        assertEquals("06 11 03 31 16", SharedContactParser.chooseNumber(listOf(one, PhoneBookEntry(1, "+33611033116", true))))
+        // a mobile and a landline: the mobile
+        assertEquals("06 11 03 31 16", SharedContactParser.chooseNumber(listOf(one, PhoneBookEntry(1, "01 45 67 89 00", false))))
+        // two mobiles: the user picks
+        assertNull(SharedContactParser.chooseNumber(listOf(one, PhoneBookEntry(1, "07 81 22 33 44", true))))
+        // two contacts with the same name: no guess
+        assertNull(SharedContactParser.chooseNumber(listOf(one, PhoneBookEntry(2, "07 81 22 33 44", true))))
+        assertNull(SharedContactParser.chooseNumber(emptyList()))
+    }
 }

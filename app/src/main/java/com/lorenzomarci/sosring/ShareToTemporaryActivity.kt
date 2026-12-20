@@ -16,7 +16,10 @@ class ShareToTemporaryActivity : Activity() {
         super.onCreate(savedInstanceState)
         Log.i("SOSRing", "Share received: type=${intent.type}")
         val contact = runCatching { extract(intent) }.onFailure { Log.w("SOSRing", "Share not understood: ${it.message}") }
-            .getOrNull()
+            .getOrNull()?.let { c ->
+                // WhatsApp gives only the name: look its number up in the phone book.
+                if (c.number == null) c.copy(number = PhoneBookLookup.numberForName(this, c.name)) else c
+            }
         startActivity(Intent(this, MainActivity::class.java).apply {
             putExtra(MainActivity.EXTRA_OPEN_TEMPORARY, true)
             contact?.name?.let { putExtra(MainActivity.EXTRA_PREFILL_NAME, it) }
