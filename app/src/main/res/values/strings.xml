@@ -284,6 +284,7 @@
     <string name="temp_after_stop">Stop</string>
     <string name="temp_save">Save</string>
     <string name="temp_revoke">Revoke</string>
+    <string name="temp_delete">Delete</string>
     <string name="temp_until">Until %1$s</string>
     <string name="temp_no_end">No end</string>
     <string name="temp_ended">Ended</string>

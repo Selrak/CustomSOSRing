@@ -79,11 +79,30 @@ class TemporaryAuthorizationsFragment : Fragment() {
             orientation = LinearLayout.VERTICAL
             setPadding(32, 24, 32, 24)
         }
-        box.addView(TextView(ctx).apply {
+        val title = TextView(ctx).apply {
             text = (listOfNotNull(a.name.ifBlank { null }) + a.numbers).joinToString(" · ")
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-        })
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val header = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            addView(title)
+        }
+        if (!active) {
+            // Ended or revoked: a small trash icon removes the card at once (else it goes after 24 h).
+            header.addView(MaterialButton(ctx, null, com.google.android.material.R.attr.materialIconButtonStyle).apply {
+                setIconResource(R.drawable.ic_trash)
+                contentDescription = getString(R.string.temp_delete)
+                setOnClickListener {
+                    store.delete(a.id)
+                    refresh()
+                }
+            })
+        }
+        box.addView(header)
         val status = when {
             a.revoked -> getString(R.string.temp_revoked)
             !active -> getString(R.string.temp_ended)

@@ -29,6 +29,9 @@ class TemporaryAuthorizationStore(context: Context) {
 
     fun revoke(id: String) = save(all().map { if (it.id == id) it.copy(revoked = true) else it })
 
+    /** Removes an ended or revoked authorization from the list (the trash icon). */
+    fun delete(id: String) = save(all().filterNot { it.id == id })
+
     fun boundAuthorization(conversationHash: String): String? = obj(KEY_BINDINGS).optString(conversationHash).ifBlank { null }
 
     fun bind(conversationHash: String, authorizationId: String) =
