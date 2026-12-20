@@ -41,7 +41,16 @@ class RepeatCallTrackerTest {
         ring(t, 0); t.onIdle()
         assertTrue(ring(t, 299_999)!!.shouldRing)
         t.onIdle()
-        assertFalse(ring(t, 300_000)!!.shouldRing)
+        assertFalse(ring(t, 300_001)!!.shouldRing)
+    }
+
+    // Spec: a second call at 4:59 and at exactly 5:00 triggers; at 5:01 it does not.
+    @Test fun windowBoundaryIsInclusive() {
+        for ((at, expected) in listOf(299_000L to true, 300_000L to true, 301_000L to false)) {
+            val t = RepeatCallTracker()
+            ring(t, 0); t.onIdle()
+            assertEquals("second call at $at ms", expected, ring(t, at)!!.shouldRing)
+        }
     }
 
     @Test fun answeringResetsOnlyThatCallersHistory() {
@@ -119,7 +128,7 @@ class RepeatCallTrackerTest {
     @Test fun expiredOrFutureHistoryIsDiscardedOnRestore() {
         val t = RepeatCallTracker()
         ring(t, 100); t.onIdle()
-        for (now in listOf(50L, 300_100L)) {
+        for (now in listOf(50L, 300_101L)) { // window is inclusive: expired 1 ms after it ends
             val restored = RepeatCallTracker()
             restored.restore(t.snapshot(), now, window, false)
             assertFalse(ring(restored, now)!!.shouldRing)
@@ -141,5 +150,47 @@ class RepeatCallTrackerTest {
             assertEquals(CallAlertDecision(true, base), RepeatCallPolicy.decide(CallAlertMode.FIRST, 4, base, true))
         }
         assertEquals(CallAlertDecision(true, 25), RepeatCallPolicy.decide(CallAlertMode.FIRST, 4, 25, false))
+    }
+
+    // Network re-delivery (O2 roaming): a ring from the same caller within 2 s of the end is the same call.
+    @Test fun reDeliveredCallDoesNotCountAsSecondAttempt() {
+        val t = RepeatCallTracker()
+        assertFalse(ring(t, 0)!!.shouldRing)
+        t.onIdle(46_000)
+        assertFalse(ring(t, 47_000)!!.shouldRing)   // re-delivery 1 s later: still the 1st call
+        t.onIdle(47_400)
+        assertTrue(ring(t, 80_000)!!.shouldRing)    // a real redial is the 2nd call
+    }
+
+    @Test fun reDeliveryBoundaryIsTwoSeconds() {
+        for ((gap, secondCountsAsNewCall) in listOf(500L to false, 1_900L to false, 2_000L to false, 2_100L to true)) {
+            val t = RepeatCallTracker()
+            ring(t, 0); t.onIdle(10_000)
+            assertEquals("ring $gap ms after the end", secondCountsAsNewCall, ring(t, 10_000 + gap)!!.shouldRing)
+        }
+    }
+
+    @Test fun reDeliveryOfAnAlertingCallAlertsAgainAtTheSameLevel() {
+        val t = RepeatCallTracker()
+        ring(t, 0); t.onIdle(5_000)
+        val alert = ring(t, 30_000)!!
+        assertEquals(CallAlertDecision(true, 25), alert)
+        t.onIdle(70_000)
+        assertEquals(alert, ring(t, 71_000))        // same call re-delivered: same alert, no escalation
+        t.onIdle(72_000)
+        assertEquals(CallAlertDecision(true, 50), ring(t, 90_000))
+    }
+
+    @Test fun reDeliveryGuardOnlyAppliesToTheSameCaller() {
+        val t = RepeatCallTracker()
+        ring(t, 0); t.onIdle(1_000)
+        ring(t, 2_000, b); t.onIdle(3_000)          // other caller, 1 s later: its own 1st call
+        assertTrue(ring(t, 3_500)!!.shouldRing)     // a's 2nd call (b ended last, so not a re-delivery)
+    }
+
+    @Test fun answeredCallIsNotTreatedAsReDelivered() {
+        val t = RepeatCallTracker()
+        ring(t, 0); t.onAnswered(); t.onIdle(20_000)
+        assertFalse(ring(t, 20_500)!!.shouldRing)   // answering reset the sequence: a fresh 1st call
     }
 }

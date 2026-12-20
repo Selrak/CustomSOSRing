@@ -175,6 +175,11 @@ class VipMessageNotificationListener : NotificationListenerService() {
             Log.i(TAG, "VIP message alert skipped by monitoring state; app=${app.storageId}")
             return
         }
+        // Temporary authorizations arrive with lot 4; until then no message has one.
+        if (!MessageAlertPolicy.shouldAlert(senderIsVip = true, hasActiveTemporaryAuthorization = false)) {
+            Log.i(TAG, "Message from paired VIP: no alert (VIPs get through by calling); app=${app.storageId}")
+            return
+        }
         Log.i(TAG, "New message from paired VIP; app=${app.storageId}")
         CallMonitorService.playMessageAlert(this, contact.number)
     }
