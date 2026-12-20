@@ -3,6 +3,9 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Escalating reminders (lot 4) must fire on time, even in Doze. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
@@ -58,6 +61,27 @@
             android:exported="false"
             android:screenOrientation="portrait" />
 
+        <!-- Lot 4: share a contact or a WhatsApp chat to create a temporary access. -->
+        <activity
+            android:name=".ShareToTemporaryActivity"
+            android:exported="true"
+            android:label="@string/temp_share_label"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/x-vcard" />
+                <data android:mimeType="text/vcard" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+            <!-- WhatsApp exports a chat as a zip (seen on the S25, 20/12/2026); only its subject is read. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/zip" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name=".LiveMapActivity"
             android:exported="false"
@@ -103,6 +127,10 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <receiver
+            android:name=".TemporaryEscalationReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".MuteTimerReceiver"

@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="24dp">
+
+        <EditText
+            android:id="@+id/tempName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/temp_name_hint"
+            android:inputType="textPersonName" />
+
+        <EditText
+            android:id="@+id/tempNumber"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="@string/temp_number_hint"
+            android:inputType="phone" />
+
+        <TextView style="@style/TempSection" android:text="@string/temp_apps_label" />
+        <CheckBox android:id="@+id/tempWhatsApp" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/message_app_whatsapp" android:checked="true" />
+        <CheckBox android:id="@+id/tempSms" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:text="@string/temp_sms" />
+
+        <TextView style="@style/TempSection" android:text="@string/temp_duration_label" />
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/tempDuration"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:singleSelection="true"
+            app:selectionRequired="true">
+            <com.google.android.material.chip.Chip android:id="@+id/tempM30" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/temp_30min" android:checked="true" />
+            <com.google.android.material.chip.Chip android:id="@+id/tempH1" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/temp_1h" />
+            <com.google.android.material.chip.Chip android:id="@+id/tempH2" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/temp_2h" />
+            <com.google.android.material.chip.Chip android:id="@+id/tempH4" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/temp_4h" />
+            <com.google.android.material.chip.Chip android:id="@+id/tempEndless" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/temp_endless" />
+            <com.google.android.material.chip.Chip android:id="@+id/tempCustom" style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/temp_custom" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <LinearLayout
+            android:id="@+id/tempCustomBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+            <com.google.android.material.button.MaterialButton android:id="@+id/tempStart"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/tempEnd"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <TextView style="@style/TempSection" android:text="@string/temp_message_label" />
+        <RadioGroup android:id="@+id/tempMessage" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <RadioButton android:id="@+id/tempMessageSound" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/temp_message_sound" android:checked="true" />
+            <RadioButton android:id="@+id/tempMessageVibrate" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/temp_vibrate_only" />
+        </RadioGroup>
+
+        <TextView style="@style/TempSection" android:text="@string/temp_calls_label" />
+        <RadioGroup android:id="@+id/tempCalls" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <RadioButton android:id="@+id/tempCallsNone" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/temp_calls_none" android:checked="true" />
+            <RadioButton android:id="@+id/tempCallsRing" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/temp_calls_ring" />
+            <RadioButton android:id="@+id/tempCallsVibrate" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/temp_vibrate_only" />
+        </RadioGroup>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/tempEscalation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/temp_escalation" />
+
+        <LinearLayout
+            android:id="@+id/tempEscalationBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <EditText android:id="@+id/tempEscalationDuration" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="@string/temp_escalation_duration" android:inputType="number" android:text="30" />
+            <EditText android:id="@+id/tempEscalationFrequency" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="@string/temp_escalation_frequency" android:inputType="number" android:text="5" />
+            <TextView android:id="@+id/tempEscalationCount" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:textStyle="bold" android:layout_marginBottom="8dp" />
+
+            <TextView style="@style/TempSection" android:text="@string/temp_after_label" />
+            <RadioGroup android:id="@+id/tempAfter" android:layout_width="match_parent" android:layout_height="wrap_content">
+                <RadioButton android:id="@+id/tempAfterDefault" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/temp_after_default" android:checked="true" />
+                <RadioButton android:id="@+id/tempAfterContinue" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/temp_after_continue" />
+                <RadioButton android:id="@+id/tempAfterStop" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="@string/temp_after_stop" />
+            </RadioGroup>
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

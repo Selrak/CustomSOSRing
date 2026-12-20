@@ -18,6 +18,11 @@ class VipMessageNotificationListener : NotificationListenerService() {
         super.onListenerConnected()
         connected = true
         Log.i(TAG, "Notification listener connected")
+        // The message may have been read (or the phone restarted) while the listener was unbound.
+        TemporaryAuthorizationStore(this).pendingEscalation?.let { pending ->
+            val keys = runCatching { activeNotifications.map { it.key }.toSet() }.getOrNull() ?: return@let
+            if (pending.notificationKey !in keys) TemporaryEscalation.cancel(this, "message no longer shown")
+        }
     }
 
     override fun onListenerDisconnected() {
@@ -25,6 +30,28 @@ class VipMessageNotificationListener : NotificationListenerService() {
         connected = false
         Log.w(TAG, "Notification listener disconnected, asking for a rebind")
         requestRebind(this)
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
+        // Opening the conversation stops the escalating reminder; a swipe only if the text was visible.
+        // Only the notification carrying the reminder matters (not WhatsApp's group summary, etc.).
+        if (TemporaryAuthorizationStore(this).pendingEscalation?.notificationKey != sbn.key) return
+        val ranking = Ranking()
+        val override = if (rankingMap.getRanking(sbn.key, ranking)) ranking.lockscreenVisibilityOverride
+            else NotificationListenerService.Ranking.VISIBILITY_NO_OVERRIDE
+        val visibility = if (override != NotificationListenerService.Ranking.VISIBILITY_NO_OVERRIDE) override
+            else sbn.notification.visibility
+        val read = SwipeReadPolicy.countsAsRead(
+            reason = reason,
+            swipeCountsAsRead = TemporaryAuthorizationStore(this).swipeCountsAsRead,
+            keyguardLocked = (getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager).isKeyguardLocked,
+            // Hidden setting: if it cannot be read, assume the text was hidden (the reminder goes on).
+            lockScreenShowsContent = runCatching { android.provider.Settings.Secure.getInt(
+                contentResolver, "lock_screen_allow_private_notifications", 1) == 1 }.getOrDefault(false),
+            notificationVisibility = visibility
+        )
+        if (read) TemporaryEscalation.stopFor(this, sbn.key)
+        else Log.i(TAG, "Notification swiped while its text was hidden: the reminder goes on")
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
@@ -104,6 +131,8 @@ class VipMessageNotificationListener : NotificationListenerService() {
             Log.i(TAG, "SMS candidate phone numbers=${smsNumbers.size}")
         }
 
+        handleTemporaryAuthorization(sbn, notification, bundles, app, smsNumbers, conversationHash, eventFingerprint, contacts)
+
         val pending = store.pending
         if (pending?.app == app) {
             val contact = contacts.firstOrNull { PhoneUtils.normalize(it.number) == pending.number }
@@ -162,6 +191,44 @@ class VipMessageNotificationListener : NotificationListenerService() {
             defaultSmsCheckedAt = now
         }
         return cachedDefaultSms
+    }
+
+    /**
+     * Lot 4: a message from a contact with an active temporary authorization gets a moderate alert
+     * (once per new message), and starts the escalating reminder when it is configured.
+     */
+    private fun handleTemporaryAuthorization(
+        sbn: StatusBarNotification, notification: Notification, bundles: List<Bundle>, app: MessageApp,
+        smsNumbers: Set<String>, conversationHash: String, eventFingerprint: String, contacts: List<VipContact>
+    ) {
+        val tempStore = TemporaryAuthorizationStore(this)
+        val authorizations = tempStore.all()
+        if (authorizations.isEmpty()) return
+        val last = bundles.lastOrNull()
+        @Suppress("DEPRECATION")
+        val person = last?.getParcelable<android.app.Person>("sender_person")
+        val senderName = MessageSender.name(
+            last?.getCharSequence("sender"), person?.name,
+            notification.extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE),
+            notification.extras.getCharSequence(Notification.EXTRA_TITLE)
+        )
+        val now = System.currentTimeMillis()
+        val match = TemporaryAuthorizationPolicy.matchMessage(
+            authorizations, now, app, senderName, smsNumbers.firstOrNull(), tempStore.boundAuthorization(conversationHash)
+        )
+        if (match !is TemporaryAuthorizationPolicy.Match.Found) return
+        val auth = match.authorization
+        tempStore.bind(conversationHash, auth.id)
+        if (!tempStore.isNewEvent(conversationHash, eventFingerprint)) return
+        val contactIsVip = auth.numbers.takeIf { it.isNotEmpty() }?.let { ns -> contacts.any { c -> ns.any { PhoneUtils.matches(it, c.number) } } }
+            ?: contacts.any { TemporaryAuthorizationPolicy.normalizeName(it.name) == TemporaryAuthorizationPolicy.normalizeName(auth.name) }
+        Log.i(TAG, "Message under a temporary authorization (candidates=${match.candidates.size}); app=${app.storageId}")
+        CallMonitorService.playTemporaryMessageAlert(
+            this, EscalationPlan.FIRST_VOLUME_PERCENT, auth.messageAlert == TemporaryMessageAlert.VIBRATE_ONLY
+        )
+        auth.escalation?.let { settings ->
+            TemporaryEscalation.start(this, PendingEscalation(sbn.key, auth.id, now, contactIsVip), settings)
+        }
     }
 
     private fun playAlertIfAllowed(prefs: PrefsManager, contact: VipContact, app: MessageApp) {

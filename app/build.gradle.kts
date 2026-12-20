@@ -14,7 +14,10 @@ val localProps = Properties().apply {
 // Read from the environment (CI) or local.properties (local builds).
 fun forkSigning(name: String): String? =
     System.getenv("APPELSURGENTS_$name") ?: localProps.getProperty("APPELSURGENTS_$name")
-val forkKeystore = forkSigning("KEYSTORE")?.let { file(it) }?.takeIf { it.isFile }
+val forkKeystore = forkSigning("KEYSTORE")?.let { file(it) }?.also {
+    // A wrong path would silently sign with the debug key, and the APK could not update the installed one.
+    require(it.isFile) { "APPELSURGENTS_KEYSTORE points to a missing file: $it" }
+}
 
 android {
     namespace = "com.lorenzomarci.sosring"

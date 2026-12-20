@@ -1,6 +1,9 @@
 package com.lorenzomarci.sosring
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import java.util.Calendar
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -8,8 +11,8 @@ class DirectBootSnapshotTest {
     private val config = LockedBootConfig(
         enabled = true, mode = CallAlertMode.SECOND, windowMinutes = 5, volumePercent = 80,
         vips = listOf(
-            LockedBootVip("+33611033116", CallAlertMode.INHERIT),
-            LockedBootVip("+4915888620339", CallAlertMode.FIRST)
+            LockedBootVip("+33612345678", CallAlertMode.INHERIT),
+            LockedBootVip("+4915550000339", CallAlertMode.FIRST)
         )
     )
 
@@ -23,8 +26,8 @@ class DirectBootSnapshotTest {
     }
 
     @Test fun matchUsesPhoneFormatsAndPerVipMode() {
-        assertEquals(CallAlertMode.SECOND, DirectBootSnapshot.match(config, "06 11 03 31 16")!!.second)
-        assertEquals(CallAlertMode.FIRST, DirectBootSnapshot.match(config, "+4915888620339")!!.second)
+        assertEquals(CallAlertMode.SECOND, DirectBootSnapshot.match(config, "06 12 34 56 78")!!.second)
+        assertEquals(CallAlertMode.FIRST, DirectBootSnapshot.match(config, "+4915550000339")!!.second)
         assertNull(DirectBootSnapshot.match(config, "+33100000000"))
         assertNull(DirectBootSnapshot.match(config, null))
     }
@@ -35,5 +38,24 @@ class DirectBootSnapshotTest {
         assertEquals(5, c.windowMinutes)
         assertEquals(25, c.volumePercent)
         assertEquals(0, c.vips.size)
+    }
+
+    @Test fun pauseAndQuietHoursSurviveTheRoundTrip() {
+        val c = config.copy(muteUntil = 1_000L, quietRules = listOf(QuietRule(setOf(Calendar.MONDAY), 22, 0, 7, 30)))
+        assertEquals(c, DirectBootSnapshot.decode(DirectBootSnapshot.encode(c)))
+    }
+
+    @Test fun oldSnapshotWithoutGateFieldsAllowsCalls() {
+        val c = DirectBootSnapshot.decode("""{"enabled":true,"mode":"SECOND","window":5,"volume":80,"vips":[]}""")!!
+        assertTrue(DirectBootSnapshot.allowsCall(c, 5_000L, Calendar.MONDAY, 23 * 60))
+    }
+
+    @Test fun lockedBootAlertsRespectPauseQuietHoursAndSwitch() {
+        val quiet = listOf(QuietRule(setOf(Calendar.MONDAY), 22, 0, 7, 30))
+        assertFalse(DirectBootSnapshot.allowsCall(config.copy(muteUntil = 10_000L), 5_000L, Calendar.MONDAY, 600))
+        assertTrue(DirectBootSnapshot.allowsCall(config.copy(muteUntil = 4_000L), 5_000L, Calendar.MONDAY, 600))
+        assertFalse(DirectBootSnapshot.allowsCall(config.copy(quietRules = quiet), 0L, Calendar.MONDAY, 23 * 60))
+        assertTrue(DirectBootSnapshot.allowsCall(config.copy(quietRules = quiet), 0L, Calendar.MONDAY, 12 * 60))
+        assertFalse(DirectBootSnapshot.allowsCall(config.copy(enabled = false), 0L, Calendar.MONDAY, 600))
     }
 }

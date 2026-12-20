@@ -12,9 +12,10 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 
 ## Outillage de test
 
-- Appels : compte d'essai Twilio, appelant +49 1588 8620 339 (numéro Twilio). Le compte d'essai refuse `Timeout` et `Twiml` : rejeter ou décrocher par ADB (`input keyevent ENDCALL` / `CALL`).
-- WhatsApp : bac à sable Twilio relié au WhatsApp FR. L'API refuse tout envoi (modèle exigé, API des modèles fermée en essai). On écrit au +49 Twilio depuis WhatsApp sur le Mac ; sa réponse automatique arrive sur le S25 comme message reçu (1 message gratuit consommé par réponse). Ne pas laisser la conversation ouverte sur le S25.
-- Non couvert par Twilio : second appelant (« A puis B »), RCS, WhatsApp d'un particulier. Utiliser l'A40 ou un proche.
+- Appels : compte d'essai Twilio, un numéro d'appel Twilio par compte (dans `~/.config/twilio*.env`, hors du dépôt). Le compte d'essai refuse `Timeout` et `Twiml` : rejeter ou décrocher par ADB (`input keyevent ENDCALL` / `CALL`).
+- WhatsApp : bac à sable Twilio relié au WhatsApp FR. L'API refuse tout envoi (modèle exigé, API des modèles fermée en essai). On écrit au numéro Twilio depuis WhatsApp sur le S25 (commande `whatsapp`), puis on quitte la conversation ; sa réponse automatique arrive comme message reçu (1 message gratuit consommé par réponse). Depuis WhatsApp sur le Mac, la réponse est lue sur le Mac et la notification du téléphone disparaît.
+- Deux appelants : un compte Twilio par ligne (FR, DE), d'où « A puis B » sur deux lignes (T11) ; sur une même ligne (T11b), il faut un 2ᵉ téléphone.
+- Non couvert par Twilio : RCS, WhatsApp d'un particulier. Utiliser l'A40 ou un proche.
 
 ## Lot 1 — Outil de test et V0.1 (sans code applicatif)
 
@@ -41,13 +42,13 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 ## Lot 4 — V0.4, autorisations temporaires
 
 1. Modèle et stockage : contact, applications (SMS, WhatsApp), début/fin ou sans fin, option appels, révocation. Tests : bornes, expiration, sans fin, révocation, redémarrage pendant une fenêtre.
-2. Reconnaissance WhatsApp par le nom affiché, puis mémorisation de l'identifiant `@lid`. Tests : accents, casse, homonymes (pas d'alerte), contact inconnu, groupes ignorés.
+2. Reconnaissance WhatsApp par le nom affiché, puis mémorisation de l'identifiant `@lid`. Tests : accents, casse, homonymes autorisés (alerte avec les réglages les plus insistants), contact inconnu, groupes ignorés.
 3. Alerte modérée : son de notification et vibration normaux. Tests : un contact VIP et temporaire garde le comportement VIP ; aucun effet sur le compteur d'appels.
 4. Option « Appels pendant la fenêtre » : sonnerie + vibration normales, ou vibration seule.
-5. Relance croissante jusqu'à lecture (option par autorisation) : 1ʳᵉ alerte normale puis alertes de plus en plus fortes jusqu'à 100 % ; réglages durée jusqu'à 100 % et fréquence, nombre d'alertes affiché ; arrêt à la lecture (notification retirée), à l'ouverture de la conversation, par « Arrêter » ou à la fin de la fenêtre ; option après 100 % (continuer au maximum ou s'arrêter, défaut : continuer pour un contact aussi VIP, s'arrêter sinon) ; option balayage = lecture si le texte était visible ; réveils programmés (autorisation d'alarmes exactes, repli si refusée). Tests unitaires : calendrier et volumes, nombre d'alertes, comportement après 100 % et ses valeurs par défaut, chaque condition d'arrêt, fenêtre expirée pendant la relance, redémarrage pendant une relance. Test réel : réponse WhatsApp Twilio non lue, durée 6 min et fréquence 2 min, puis lecture qui arrête la relance.
-6. Écran : liste, création (durée, dates, sans fin), révocation.
+5. Relance croissante jusqu'à lecture (option par autorisation) : 1ʳᵉ alerte normale puis alertes de plus en plus fortes jusqu'à 100 % ; réglages durée jusqu'à 100 % et fréquence, nombre d'alertes affiché ; arrêt à la lecture (notification retirée), à l'ouverture de la conversation, par « Arrêter » ou à la fin de la fenêtre ; option après 100 % (continuer au maximum ou s'arrêter, défaut : continuer pour un contact aussi VIP, s'arrêter sinon) ; option balayage = lecture si le texte était visible (téléphone déverrouillé, ou écran de verrouillage qui montre le contenu et notification non masquée ; option active par défaut, réglage à exposer au lot 7) ; réveils programmés (autorisation d'alarmes exactes, repli si refusée). Tests unitaires : calendrier et volumes, nombre d'alertes, comportement après 100 % et ses valeurs par défaut, chaque condition d'arrêt, fenêtre expirée pendant la relance, redémarrage pendant une relance. Test réel : réponse WhatsApp Twilio non lue, durée 6 min et fréquence 2 min, puis lecture qui arrête la relance.
+6. Écran : liste, création (30 min à 4 h, sans fin, ou « Custom » avec date et heure de début et de fin ; une autorisation à venir s'affiche « From … until … » et reste révocable), révocation ; les cartes révoquées ou terminées ont une petite icône poubelle pour les supprimer (décision du 20/12/2026), sinon elles disparaissent seules après 24 h. Ajout : même parcours que l'ajout d'un VIP de SOS Ring (« depuis les contacts » ou « saisie manuelle », numéros à cocher s'il y en a plusieurs ; une autorisation couvre tous les numéros cochés). Test réel : ajout depuis un contact à un numéro, puis à plusieurs numéros.
 7. Créer une autorisation depuis WhatsApp sans modifier WhatsApp (patcher l'application est exclu : conditions d'utilisation, mises à jour, risque de blocage du compte) :
-   - menu de partage Android (validé le 20/12/2026) : « Partager » une conversation ou un contact WhatsApp vers « Appels urgents » ouvre la création d'une autorisation pré-remplie (même mécanisme que le partage prévu pour les noms ambigus) ;
+   - menu de partage Android (validé et réalisé le 20/12/2026) : depuis WhatsApp, « Exporter la discussion » (archive zip ; seul le sujet est lu, jamais la discussion) donne le nom, le numéro étant retrouvé dans le répertoire ; depuis Contacts, une fiche (vCard) donne nom et numéro. « Partager le contact » dans WhatsApp reste interne à WhatsApp ;
    - à évaluer à l'usage avant d'en faire une fonctionnalité définitive : notification propre à l'application quand un message arrive d'un contact non autorisé, avec une action « Faire vibrer pour ce contact pendant 30 min » (les notifications de WhatsApp elles-mêmes ne peuvent pas recevoir de bouton). À cadrer : ne pas notifier chaque message (fréquence, option désactivable).
    Tests : réception d'un partage WhatsApp (texte, contact) ; action de la notification qui crée l'autorisation ; aucune notification pour un contact déjà autorisé.
 - Tests réels : +49 Twilio enregistré dans le répertoire (nom de test) et retiré des VIP, fenêtre de 10 min ; la première réponse WhatsApp alerte ; après expiration, plus rien ; appel Twilio pendant la fenêtre, option activée puis désactivée ; fenêtre sans fin puis révocation.
@@ -61,14 +62,34 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 
 Jusqu'ici, les tests portent sur le cœur (appels, messages, restauration) ; aucun ne vérifie les écrans.
 
+- Concision (règle de la feuille de route) : passer tous les écrans en revue, hérités de SOS Ring compris, et retirer ce que le contexte immédiat dit déjà ; appliquer la règle aussi à la traduction française.
 - Traduction française (l'application n'existe qu'en anglais et en italien ; le S25 affiche l'anglais).
 - Revue des écrans hérités de SOS Ring pour l'usage « Appels urgents » : accueil, liste des VIP, réglages ; retirer ou masquer ce qui ne sert pas (partage de position, Telegram, etc.) après décision.
 - Réglages exposés : mode 2ᵉ appel et fenêtre, autorisations temporaires (lot 4) avec la relance croissante (durée, fréquence, nombre d'alertes affiché, comportement après 100 %), indication « messages des VIP : pas d'alerte ».
 - État visible : surveillance active, autorisations manquantes, fonctionnement avant déverrouillage, optimisation de batterie.
+- Barre du haut : l'écran des autorisations ouvert depuis un partage affiche « Appels urgents » au lieu de « Temporary access » (constaté le 20/12/2026).
+- Exposer l'option « balayer la notification compte comme une lecture (si le texte était visible) », active par défaut.
+- Formulaire des autorisations, après essai réel du partage depuis WhatsApp (20/12/2026) : le texte d'aide « Phone number (for SMS and calls) » est coupé et pris pour une valeur ; dire clairement que le numéro est facultatif pour WhatsApp ; montrer qu'il y a une suite à faire défiler.
+- Formulaire des autorisations : étiquettes visibles sur les champs de relance (durée, fréquence), aujourd'hui seulement des textes d'aide qui disparaissent une fois remplis.
 - Corriger la fausse alerte héritée « Android may pause SOS Ring… » : elle s'affiche dès que l'application n'est pas explicitement exclue (`isAutoRevokeWhitelisted`), alors que sur le S25 l'option « Gérer l'appli si inutilisée » est désactivée et grisée (application exemptée d'office, accès aux notifications et à Ne pas déranger). N'avertir que si l'option est réellement active.
 - Tests d'interface : tests instrumentés (Espresso) sur les écrans principaux, et un parcours ADB/uiautomator scripté sur le S25 (ajouter un VIP, changer le mode, créer et révoquer une autorisation).
+
+## À traiter avant une diffusion (constaté le 20/12/2026)
+
+- Alignement 16 Ko : Android signale que `libmaplibre.so` (carte du partage de position) et `libimage_processing_util_jni.so` (appareil photo, lecture des QR codes) ne sont pas alignées sur des pages de 16 Ko, exigence des Android récents. Mettre à jour ces bibliothèques, ou les retirer de la variante « Appels urgents » si le partage de position y est masqué.
+
+## Points relevés à la relecture des lots 1 à 4 (20/12/2026)
+
+- Ne pas déranger : la restauration suit la règle « seulement si le filtre vaut encore TOUT ». Deux cas rares se trompent : un horaire de Ne pas déranger qui commence pendant l'alerte est bien gardé, mais la notification dit que l'utilisateur l'a changé ; un Ne pas déranger qui finit seul pendant l'alerte est remis à tort. Cette notification d'information passe aussi par le canal d'alerte (importance haute) : la déplacer sur un canal discret.
+- Avant déverrouillage, sonnerie : la copie lit le fichier de la sonnerie sans `READ_MEDIA_AUDIO`. Les sonneries du téléphone se copient ; une sonnerie ajoutée par l'utilisateur ou propre à un contact peut échouer, et seul le journal le dit (le son intégré joue alors). À vérifier sur le S25, puis avertir l'utilisateur si la copie échoue.
+- Avant déverrouillage, sonnerie d'un contact changée dans Contacts : la copie n'est refaite qu'au changement de la liste des VIP, de la sonnerie par défaut, ou au redémarrage du service.
+- Relance : une seule à la fois. Un message de B remplace la relance du message de A, même non lu (choix assumé, à revoir à l'usage).
+- Relance d'un contact en « vibration seule » : elle sonne quand même (40 à 100 %). Le mode « vibration seule » ne concerne que les appels ; à confirmer.
+- Partage : la recherche du numéro dans le répertoire se fait sur le fil principal ; l'écran rouvre le formulaire prérempli si Android a tué l'application entre-temps.
+- Test manquant : rien ne vérifie que `RepeatCallStore.onIdle` transmet l'heure de fin au moteur, dont dépend la garde contre les appels renvoyés.
 
 ## Lot 6 — V1.0
 
 - Toute la matrice de tests sur le S25, puis un usage réel sur plusieurs jours.
+- T20, homonymes autorisés : deux autorisations actives au même nom, une réponse WhatsApp, alerte avec les réglages les plus insistants.
 - Test long, fait une seule fois ici (décision du 20/12/2026) : changer la sonnerie, redémarrer aussitôt, appel VIP avant déverrouillage (ancienne sonnerie) ; déverrouiller, redémarrer, appel VIP avant déverrouillage (nouvelle sonnerie).
