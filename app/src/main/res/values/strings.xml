@@ -257,9 +257,8 @@
     <string name="temp_empty">No temporary access yet.</string>
     <string name="temp_add">Add</string>
     <string name="temp_new_title">New temporary access</string>
-    <string name="temp_pick_contact">Pick a contact</string>
     <string name="temp_name_hint">Name as shown in WhatsApp</string>
-    <string name="temp_number_hint">Phone number (for SMS and calls)</string>
+    <string name="temp_number_hint">Numbers, comma separated (for SMS and calls)</string>
     <string name="temp_apps_label">Messages</string>
     <string name="temp_sms">SMS / RCS</string>
     <string name="temp_duration_label">For</string>

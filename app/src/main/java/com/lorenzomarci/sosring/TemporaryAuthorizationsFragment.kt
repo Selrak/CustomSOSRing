@@ -32,17 +32,14 @@ class TemporaryAuthorizationsFragment : Fragment() {
     private lateinit var store: TemporaryAuthorizationStore
     private var dialogView: View? = null
 
-    private val pickContact = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val uri = result.data?.data ?: return@registerForActivityResult
-        if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
-        requireContext().contentResolver.query(
-            uri, arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
-            null, null, null
-        )?.use { c ->
-            if (c.moveToFirst()) {
-                dialogView?.findViewById<EditText>(R.id.tempName)?.setText(c.getString(0))
-                dialogView?.findViewById<EditText>(R.id.tempNumber)?.setText(c.getString(1))
-            }
+    // Same flow as SOS Ring's VIP import: pick a contact, then all its numbers or a choice of them.
+    private val pickContact = registerForActivityResult(ActivityResultContracts.PickContact()) { uri ->
+        uri ?: return@registerForActivityResult
+        val (name, options) = PickedContactReader.read(requireContext(), uri)
+        when (options.size) {
+            0 -> showCreateDialog(name, null)   // WhatsApp needs only the name
+            1 -> showCreateDialog(name, options.single().number)
+            else -> chooseNumbers(name, options)
         }
     }
 
@@ -51,7 +48,7 @@ class TemporaryAuthorizationsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         store = TemporaryAuthorizationStore(requireContext())
-        view.findViewById<View>(R.id.tempAdd).setOnClickListener { showCreateDialog() }
+        view.findViewById<View>(R.id.tempAdd).setOnClickListener { showAddChoice() }
         arguments?.let { args ->
             if (args.containsKey(ARG_NAME) || args.containsKey(ARG_NUMBER)) {
                 showCreateDialog(args.getString(ARG_NAME), args.getString(ARG_NUMBER))
@@ -83,7 +80,7 @@ class TemporaryAuthorizationsFragment : Fragment() {
             setPadding(32, 24, 32, 24)
         }
         box.addView(TextView(ctx).apply {
-            text = listOfNotNull(a.name.ifBlank { null }, a.number).joinToString(" · ")
+            text = (listOfNotNull(a.name.ifBlank { null }) + a.numbers).joinToString(" · ")
             textSize = 16f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
@@ -127,22 +124,57 @@ class TemporaryAuthorizationsFragment : Fragment() {
         MessageApp.TELEGRAM -> getString(R.string.message_app_telegram)
     }
 
+    private fun showAddChoice() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.temp_new_title)
+            .setItems(arrayOf(getString(R.string.choice_from_contacts), getString(R.string.choice_manual))) { _, which ->
+                if (which == 0) pickFromContacts() else showCreateDialog()
+            }
+            .show()
+    }
+
+    private fun pickFromContacts() {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(requireContext(), android.Manifest.permission.READ_CONTACTS)
+            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestContacts.launch(android.Manifest.permission.READ_CONTACTS)
+            return
+        }
+        pickContact.launch(null)
+    }
+
+    private val requestContacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) pickContact.launch(null)
+    }
+
+    /** Several numbers: all checked, like SOS Ring's VIP import; the authorization covers those kept. */
+    private fun chooseNumbers(name: String, options: List<ContactPhoneOption>) {
+        val checked = BooleanArray(options.size) { true }
+        val labels = options.map {
+            if (it.label.isBlank()) it.number else getString(R.string.contact_number_option, it.label, it.number)
+        }.toTypedArray()
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(getString(R.string.contact_numbers_title, name))
+            .setMultiChoiceItems(labels, checked) { _, which, selected -> checked[which] = selected }
+            .setPositiveButton(R.string.btn_add, null)
+            .setNegativeButton(R.string.btn_cancel, null)
+            .show()
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+            val selected = options.filterIndexed { i, _ -> checked[i] }
+            if (selected.isEmpty()) {
+                Toast.makeText(requireContext(), R.string.contact_numbers_none_selected, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            showCreateDialog(name, selected.joinToString(", ") { it.number })
+        }
+    }
+
     private fun showCreateDialog(prefillName: String? = null, prefillNumber: String? = null) {
         val ctx = requireContext()
         val v = layoutInflater.inflate(R.layout.dialog_temporary_authorization, null)
         dialogView = v
         prefillName?.let { v.findViewById<EditText>(R.id.tempName).setText(it) }
-        // A name typed by hand: once the field is left, fill the number from the phone book if empty.
-        v.findViewById<EditText>(R.id.tempName).setOnFocusChangeListener { field, hasFocus ->
-            val numberField = v.findViewById<EditText>(R.id.tempNumber)
-            if (!hasFocus && numberField.text.isNullOrBlank()) {
-                PhoneBookLookup.numberForName(ctx, (field as EditText).text.toString())?.let(numberField::setText)
-            }
-        }
         prefillNumber?.let { v.findViewById<EditText>(R.id.tempNumber).setText(it) }
-        v.findViewById<View>(R.id.tempPickContact).setOnClickListener {
-            pickContact.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
-        }
         val escalation = v.findViewById<MaterialSwitch>(R.id.tempEscalation)
         val box = v.findViewById<View>(R.id.tempEscalationBox)
         val duration = v.findViewById<EditText>(R.id.tempEscalationDuration)

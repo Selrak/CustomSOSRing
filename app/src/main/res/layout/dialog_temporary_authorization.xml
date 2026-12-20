@@ -10,13 +10,6 @@
         android:orientation="vertical"
         android:padding="24dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/tempPickContact"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/temp_pick_contact" />
-
         <EditText
             android:id="@+id/tempName"
             android:layout_width="match_parent"

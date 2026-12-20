@@ -11,7 +11,7 @@ class TemporaryAuthorizationTest {
     private val wa = setOf(MessageApp.WHATSAPP)
     private fun auth(id: String, name: String, number: String? = null, start: Long = 0, end: Long? = 1_000,
                      apps: Set<MessageApp> = wa, calls: TemporaryCallMode = TemporaryCallMode.NONE, revoked: Boolean = false) =
-        TemporaryAuthorization(id, name, number, apps, start, end, callMode = calls, revoked = revoked)
+        TemporaryAuthorization(id, name, listOfNotNull(number), apps, start, end, callMode = calls, revoked = revoked)
 
     // --- activity window
     @Test fun windowIsStartInclusiveEndExclusive() {
@@ -131,5 +131,17 @@ class TemporaryAuthorizationTest {
         assertEquals(100, EscalationPlan.volumeAt(s, false, 6))
         assertNull(EscalationPlan.volumeAt(s, false, 8))
         assertEquals(100, EscalationPlan.volumeAt(s, true, 8))
+    }
+
+    @Test fun oneAuthorizationCoversSeveralNumbers() {
+        val a = auth("a", "Marie").copy(numbers = listOf("+33611033116", "+4917678999881"),
+            apps = setOf(MessageApp.SMS), callMode = TemporaryCallMode.VIBRATE_ONLY)
+        assertEquals(TemporaryCallMode.VIBRATE_ONLY, TemporaryAuthorizationPolicy.callMode(listOf(a), 10, "0176 78999881"))
+        assertEquals(Match.Found(a), TemporaryAuthorizationPolicy.matchMessage(listOf(a), 10, MessageApp.SMS, null, "06 11 03 31 16", null))
+    }
+
+    @Test fun legacySingleNumberIsRead() {
+        val list = TemporaryAuthorizationCodec.decode("""[{"id":"x","name":"M","number":"+33611033116","apps":["whatsapp"],"start":0}]""")
+        assertEquals(listOf("+33611033116"), list.single().numbers)
     }
 }

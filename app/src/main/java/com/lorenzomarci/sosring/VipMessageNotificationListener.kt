@@ -198,7 +198,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
         val auth = match.authorization
         tempStore.bind(conversationHash, auth.id)
         if (!tempStore.isNewEvent(conversationHash, eventFingerprint)) return
-        val contactIsVip = auth.number?.let { n -> contacts.any { PhoneUtils.matches(n, it.number) } }
+        val contactIsVip = auth.numbers.takeIf { it.isNotEmpty() }?.let { ns -> contacts.any { c -> ns.any { PhoneUtils.matches(it, c.number) } } }
             ?: contacts.any { TemporaryAuthorizationPolicy.normalizeName(it.name) == TemporaryAuthorizationPolicy.normalizeName(auth.name) }
         Log.i(TAG, "Message under a temporary authorization (candidates=${match.candidates.size}); app=${app.storageId}")
         CallMonitorService.playTemporaryMessageAlert(

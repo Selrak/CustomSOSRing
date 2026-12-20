@@ -6,6 +6,7 @@ enum class TemporaryDuration(val minutes: Int?) { M30(30), H1(60), H2(120), H4(2
 /** What the creation form collected, before it becomes a [TemporaryAuthorization]. */
 data class TemporaryAuthorizationDraft(
     val name: String,
+    /** One or several numbers, separated by commas, semicolons or new lines. */
     val number: String,
     val apps: Set<MessageApp>,
     val duration: TemporaryDuration,
@@ -22,9 +23,10 @@ enum class DraftError { NAME_OR_NUMBER, NO_APP, NUMBER_FOR_SMS_OR_CALLS, ESCALAT
 object TemporaryAuthorizationForm {
 
     fun validate(d: TemporaryAuthorizationDraft): List<DraftError> = buildList {
-        if (d.name.isBlank() && d.number.isBlank()) add(DraftError.NAME_OR_NUMBER)
+        val numbers = numbers(d.number)
+        if (d.name.isBlank() && numbers.isEmpty()) add(DraftError.NAME_OR_NUMBER)
         if (d.apps.isEmpty() && d.callMode == TemporaryCallMode.NONE) add(DraftError.NO_APP)
-        if (d.number.isBlank() && (MessageApp.SMS in d.apps || d.callMode != TemporaryCallMode.NONE)) {
+        if (numbers.isEmpty() && (MessageApp.SMS in d.apps || d.callMode != TemporaryCallMode.NONE)) {
             add(DraftError.NUMBER_FOR_SMS_OR_CALLS)
         }
         if (d.escalationOn) {
@@ -37,7 +39,7 @@ object TemporaryAuthorizationForm {
     fun build(d: TemporaryAuthorizationDraft, now: Long, id: String): TemporaryAuthorization = TemporaryAuthorization(
         id = id,
         name = d.name.trim(),
-        number = d.number.trim().ifBlank { null },
+        numbers = numbers(d.number),
         apps = d.apps,
         startMillis = now,
         endMillis = d.duration.minutes?.let { now + it * 60_000L },
@@ -47,6 +49,8 @@ object TemporaryAuthorizationForm {
             d.escalationDurationMinutes ?: 0, d.escalationFrequencyMinutes ?: 0, d.afterMaximum
         ) else null
     )
+
+    fun numbers(text: String): List<String> = text.split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }
 
     /** Number of alerts the escalation will produce, shown live in the form; null if not computable. */
     fun alertCount(durationMinutes: Int?, frequencyMinutes: Int?): Int? {

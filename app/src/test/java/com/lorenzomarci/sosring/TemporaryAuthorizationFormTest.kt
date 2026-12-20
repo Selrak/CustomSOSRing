@@ -39,7 +39,7 @@ class TemporaryAuthorizationFormTest {
         val a = TemporaryAuthorizationForm.build(base.copy(duration = TemporaryDuration.H2), 1_000, "x")
         assertEquals(1_000 + 120 * 60_000L, a.endMillis)
         assertNull(TemporaryAuthorizationForm.build(base.copy(duration = TemporaryDuration.ENDLESS), 1_000, "x").endMillis)
-        assertNull(a.number)
+        assertEquals(emptyList<String>(), a.numbers)
     }
 
     @Test fun buildKeepsEscalationOnlyWhenOn() {
@@ -57,10 +57,15 @@ class TemporaryAuthorizationFormTest {
 
     @Test fun activeFirstSoonestEndFirst() {
         val list = listOf(
-            TemporaryAuthorization("ended", "A", null, setOf(MessageApp.WHATSAPP), 0, 10),
-            TemporaryAuthorization("endless", "B", null, setOf(MessageApp.WHATSAPP), 0, null),
-            TemporaryAuthorization("soon", "C", null, setOf(MessageApp.WHATSAPP), 0, 200)
+            TemporaryAuthorization("ended", "A", emptyList(), setOf(MessageApp.WHATSAPP), 0, 10),
+            TemporaryAuthorization("endless", "B", emptyList(), setOf(MessageApp.WHATSAPP), 0, null),
+            TemporaryAuthorization("soon", "C", emptyList(), setOf(MessageApp.WHATSAPP), 0, 200)
         )
         assertEquals(listOf("soon", "endless", "ended"), TemporaryAuthorizationForm.sortForDisplay(list, 100).map { it.id })
+    }
+
+    @Test fun severalNumbersSeparatedByCommas() {
+        val a = TemporaryAuthorizationForm.build(base.copy(number = "06 11 03 31 16, +49 176 78999881 ;"), 0, "x")
+        assertEquals(listOf("06 11 03 31 16", "+49 176 78999881"), a.numbers)
     }
 }

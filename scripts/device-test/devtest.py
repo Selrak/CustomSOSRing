@@ -382,7 +382,7 @@ def temp_add(name, number, apps, minutes, calls, message, escalation):
     item = {"id": f"test-{now}", "name": name, "apps": apps, "start": now - 1000,
             "message": message, "calls": calls, "revoked": False}
     if number:
-        item["number"] = number
+        item["numbers"] = [n.strip() for n in number.split(",") if n.strip()]
     if minutes:
         item["end"] = now + minutes * 60_000
     if escalation:

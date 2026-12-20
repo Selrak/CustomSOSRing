@@ -38,7 +38,7 @@ data class EscalationSettings(
 data class TemporaryAuthorization(
     val id: String,
     val name: String,
-    val number: String?,
+    val numbers: List<String>,
     val apps: Set<MessageApp>,
     val startMillis: Long,
     val endMillis: Long?,
@@ -46,7 +46,10 @@ data class TemporaryAuthorization(
     val callMode: TemporaryCallMode = TemporaryCallMode.NONE,
     val escalation: EscalationSettings? = null,
     val revoked: Boolean = false
-)
+) {
+    /** One authorization can cover several numbers of the same contact, with the same settings. */
+    fun covers(number: String?): Boolean = !number.isNullOrBlank() && numbers.any { PhoneUtils.matches(number, it) }
+}
 
 object TemporaryAuthorizationPolicy {
 
@@ -100,7 +103,7 @@ object TemporaryAuthorizationPolicy {
         val active = authorizations.filter { isActive(it, now) && app in it.apps }
         boundId?.let { id -> active.firstOrNull { it.id == id }?.let { return Match.Found(it) } }
         if (!senderNumber.isNullOrBlank()) {
-            val byNumber = active.filter { it.number != null && PhoneUtils.matches(senderNumber, it.number) }
+            val byNumber = active.filter { it.covers(senderNumber) }
             if (byNumber.isNotEmpty()) return found(byNumber)
         }
         val wanted = normalizeName(senderName)
@@ -111,7 +114,7 @@ object TemporaryAuthorizationPolicy {
     /** The active authorization covering a call from [incoming], if it lets calls through. */
     fun callMode(authorizations: List<TemporaryAuthorization>, now: Long, incoming: String?): TemporaryCallMode {
         if (incoming.isNullOrBlank()) return TemporaryCallMode.NONE
-        val modes = authorizations.filter { isActive(it, now) && it.number != null && PhoneUtils.matches(incoming, it.number) }
+        val modes = authorizations.filter { isActive(it, now) && it.covers(incoming) }
             .map { it.callMode }.toSet()
         // The most audible option wins when several authorizations cover the same number.
         return listOf(TemporaryCallMode.RING_AND_VIBRATE, TemporaryCallMode.VIBRATE_ONLY)
@@ -164,7 +167,7 @@ object TemporaryAuthorizationCodec {
     fun encode(list: List<TemporaryAuthorization>): String = JSONArray().apply {
         list.forEach { a ->
             put(JSONObject().apply {
-                put("id", a.id); put("name", a.name); a.number?.let { put("number", it) }
+                put("id", a.id); put("name", a.name); put("numbers", JSONArray(a.numbers))
                 put("apps", JSONArray(a.apps.map { it.storageId }))
                 put("start", a.startMillis); a.endMillis?.let { put("end", it) }
                 put("message", a.messageAlert.name); put("calls", a.callMode.name); put("revoked", a.revoked)
@@ -186,7 +189,9 @@ object TemporaryAuthorizationCodec {
             TemporaryAuthorization(
                 id = id,
                 name = o.optString("name"),
-                number = o.optString("number").takeIf { it.isNotBlank() },
+                // "number" is the single-number format written before 20/12/2026.
+                numbers = o.optJSONArray("numbers")?.let { n -> (0 until n.length()).map { n.optString(it) } }
+                    ?.filter { it.isNotBlank() } ?: listOfNotNull(o.optString("number").takeIf { it.isNotBlank() }),
                 apps = apps,
                 startMillis = o.optLong("start"),
                 endMillis = if (o.has("end")) o.optLong("end") else null,
