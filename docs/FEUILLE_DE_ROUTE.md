@@ -15,6 +15,7 @@ Branche main : conserver la référence amont au démarrage ; branche developmen
   - Le premier et seul message d'une fenêtre doit alerter, même pour un contact qu'Appels urgents n'a encore jamais associé à une conversation WhatsApp (il peut s'agir d'une personne avec qui l'on échange depuis longtemps) : pas de message consommé par un appairage. WhatsApp n'expose pas le numéro (identifiant de conversation `…@lid` anonyme, constaté sur le S25 le 18/12/2026) : pour un contact temporaire, reconnaître la conversation par le nom affiché, comparé à celui du contact choisi dans le répertoire, puis mémoriser l'empreinte de son identifiant pour les fois suivantes. Ambiguïté (homonymes) ou contact absent du répertoire : pas d'alerte, et proposer de désigner la conversation par un partage vers l'application. Les VIP d'urgence gardent l'appairage strict existant.
   - Ces appels ne déclenchent jamais l'alerte d'urgence et n'avancent pas le compteur d'appels répétés. Un contact à la fois VIP et temporaire garde son comportement VIP, que la fenêtre ne peut ni affaiblir ni remplacer.
 - Modes d'alerte (décision du 18/12/2026) : un VIP déclenche toujours le maximum, sonnerie + vibration maximales, sans réglage de niveau par VIP. Les niveaux modérés (sonnerie + vibration normales, vibration seule) sont portés par les autorisations temporaires, dont la fenêtre peut être sans fin. Contrôler amplitude réelle et limites Android/Samsung ; ne pas promettre un maximum non démontré.
+- Messages des VIP (décision du 20/12/2026) : un VIP ne passe que par ses appels. Ses SMS et messages WhatsApp ne déclenchent plus d'alerte (comportement hérité de SOS Ring, qui sonnait au maximum dès le premier SMS). Pour laisser passer ses messages, créer une autorisation temporaire, éventuellement sans fin, avec son alerte modérée.
 - Maintenir les réglages globaux du téléphone hors événements ; préserver les réglages et restaurer toute modification temporaire.
 - Veille amont : workflow mensuel, écran de releases et pastille de non-lus ; voir docs/SOS_RING_UPSTREAM_WATCH.md.
 
@@ -27,6 +28,7 @@ Branche main : conserver la référence amont au démarrage ; branche developmen
 - V0.4 : autorisations temporaires individuelles (tout contact, fenêtre éventuellement sans fin), édition, révocation, expiration ; option « Appels pendant la fenêtre » (sonnerie + vibration normales ou vibration seule) ; tests, dont l'absence d'effet sur le compteur et l'alerte des VIP.
 - V0.5 : intégrer la veille mensuelle et l'écran des nouveautés ; tests.
 - V1.0 : validation complète et absence de régression.
+- Après V1 (idée, non planifiée) : analyse sur l'appareil (LLM embarqué) du contenu des messages des contacts autorisés pour décider d'une alerte selon l'urgence. Complément seulement, jamais seul moyen de joindre en urgence ; risques à traiter : faux négatifs, manipulation par le texte, comportement imprévisible.
 
 Détail des lots et des tests : docs/PLAN_IMPLEMENTATION.md.
 
