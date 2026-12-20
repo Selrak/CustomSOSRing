@@ -65,8 +65,13 @@ Jusqu'ici, les tests portent sur le cœur (appels, messages, restauration) ; auc
 - Revue des écrans hérités de SOS Ring pour l'usage « Appels urgents » : accueil, liste des VIP, réglages ; retirer ou masquer ce qui ne sert pas (partage de position, Telegram, etc.) après décision.
 - Réglages exposés : mode 2ᵉ appel et fenêtre, autorisations temporaires (lot 4) avec la relance croissante (durée, fréquence, nombre d'alertes affiché, comportement après 100 %), indication « messages des VIP : pas d'alerte ».
 - État visible : surveillance active, autorisations manquantes, fonctionnement avant déverrouillage, optimisation de batterie.
+- Formulaire des autorisations : étiquettes visibles sur les champs de relance (durée, fréquence), aujourd'hui seulement des textes d'aide qui disparaissent une fois remplis.
 - Corriger la fausse alerte héritée « Android may pause SOS Ring… » : elle s'affiche dès que l'application n'est pas explicitement exclue (`isAutoRevokeWhitelisted`), alors que sur le S25 l'option « Gérer l'appli si inutilisée » est désactivée et grisée (application exemptée d'office, accès aux notifications et à Ne pas déranger). N'avertir que si l'option est réellement active.
 - Tests d'interface : tests instrumentés (Espresso) sur les écrans principaux, et un parcours ADB/uiautomator scripté sur le S25 (ajouter un VIP, changer le mode, créer et révoquer une autorisation).
+
+## À traiter avant une diffusion (constaté le 20/12/2026)
+
+- Alignement 16 Ko : Android signale que `libmaplibre.so` (carte du partage de position) et `libimage_processing_util_jni.so` (appareil photo, lecture des QR codes) ne sont pas alignées sur des pages de 16 Ko, exigence des Android récents. Mettre à jour ces bibliothèques, ou les retirer de la variante « Appels urgents » si le partage de position y est masqué.
 
 ## Lot 6 — V1.0
 
