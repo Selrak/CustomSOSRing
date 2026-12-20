@@ -61,6 +61,7 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 
 Jusqu'ici, les tests portent sur le cœur (appels, messages, restauration) ; aucun ne vérifie les écrans.
 
+- Concision (règle de la feuille de route) : passer tous les écrans en revue, hérités de SOS Ring compris, et retirer ce que le contexte immédiat dit déjà ; appliquer la règle aussi à la traduction française.
 - Traduction française (l'application n'existe qu'en anglais et en italien ; le S25 affiche l'anglais).
 - Revue des écrans hérités de SOS Ring pour l'usage « Appels urgents » : accueil, liste des VIP, réglages ; retirer ou masquer ce qui ne sert pas (partage de position, Telegram, etc.) après décision.
 - Réglages exposés : mode 2ᵉ appel et fenêtre, autorisations temporaires (lot 4) avec la relance croissante (durée, fréquence, nombre d'alertes affiché, comportement après 100 %), indication « messages des VIP : pas d'alerte ».

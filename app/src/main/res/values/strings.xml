@@ -270,13 +270,14 @@
     <string name="temp_message_label">Message alert</string>
     <string name="temp_message_sound">Normal sound and vibration</string>
     <string name="temp_vibrate_only">Vibration only</string>
-    <string name="temp_calls_label">Calls during this time</string>
+    <string name="temp_calls_label">Calls</string>
     <string name="temp_calls_none">Unchanged</string>
     <string name="temp_calls_ring">Normal ring and vibration</string>
     <string name="temp_escalation">Remind louder until read</string>
+    <string name="temp_card_reminder">Reminder</string>
     <string name="temp_escalation_duration">Minutes until 100 %</string>
     <string name="temp_escalation_frequency">Every (minutes)</string>
-    <string name="temp_escalation_count">%1$d alerts until 100 %%</string>
+    <string name="temp_escalation_count">%1$d alerts up to 100 %%</string>
     <string name="temp_escalation_invalid">Enter a duration and a shorter interval</string>
     <string name="temp_after_label">Once at 100 %</string>
     <string name="temp_after_default">Default (continue for a VIP, stop otherwise)</string>

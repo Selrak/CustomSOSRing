@@ -115,7 +115,7 @@ class TemporaryAuthorizationsFragment : Fragment() {
                 if (a.messageAlert == TemporaryMessageAlert.VIBRATE_ONLY) R.string.temp_vibrate_only else R.string.temp_message_sound))
             if (a.callMode != TemporaryCallMode.NONE) add(getString(R.string.temp_calls_label) + " : " + getString(
                 if (a.callMode == TemporaryCallMode.VIBRATE_ONLY) R.string.temp_vibrate_only else R.string.temp_calls_ring))
-            a.escalation?.let { add(getString(R.string.temp_escalation) + " : " +
+            a.escalation?.let { add(getString(R.string.temp_card_reminder) + " : " +
                 getString(R.string.temp_escalation_count, EscalationPlan.alertCount(it))) }
         }
         box.addView(TextView(ctx).apply { text = details.joinToString("\n") })
