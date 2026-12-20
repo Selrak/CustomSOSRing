@@ -26,7 +26,8 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 
 1. Un 2ᵉ appel à exactement 5 min déclenche. Tests unitaires 4:59, 5:00, 5:01 ; test réel à environ 4:50.
 2. Numéros français : tests unitaires `06…`, `+336…`, `0033…`, espaces, tirets, points.
-3. Restauration prudente : ne restaurer que si le téléphone est encore dans l'état imposé ; sinon garder le choix de l'utilisateur et le signaler. Tests unitaires ; test réel : modifier Ne pas déranger pendant une alerte.
+3. Appels re-présentés par le réseau (ligne DE, O2 en itinérance) : un appel refusé ou resté sans réponse revient ~1 s après et compte comme un 2ᵉ appel. Ignorer un nouvel appel du même numéro arrivé dans les ~2 s suivant la fin du précédent. Tests unitaires (0,5 s, 1,9 s, 2,1 s) ; test réel : T10 et T11 sur la ligne DE.
+4. Restauration prudente : ne restaurer que si le téléphone est encore dans l'état imposé ; sinon garder le choix de l'utilisateur et le signaler. Tests unitaires ; test réel : modifier Ne pas déranger pendant une alerte.
 
 ## Lot 3 — V0.2, vibration et sortie audio
 

@@ -186,9 +186,9 @@ def configure(mode=None, window=None, vip_number=None, extra_vip=None):
 
 # ------------------------------------------------------------------- twilio
 
-def twilio_env():
+def twilio_env(path=None):
     env = {}
-    with open(ENV_FILE) as f:
+    with open(path or ENV_FILE) as f:
         for line in f:
             if "=" in line and not line.lstrip().startswith("#"):
                 k, v = line.strip().split("=", 1)
@@ -288,6 +288,9 @@ def one_call(env, then="reject", ring=8, settle=4):
         wait_call_state(2, 10)
         time.sleep(3)
         adb("shell", "input keyevent KEYCODE_ENDCALL")
+    if then == "ignore":
+        # Let it ring out without rejecting (a rejection is re-presented on some networks).
+        wait_call_state(0, 120)
     represented = end_and_wait_quiet(quiet=max(settle, 6))
     after = snapshot()
     logs = app_logs()
@@ -386,6 +389,15 @@ def scenario(name, env, gap):
         time.sleep(gap)
         c2 = one_call(env); calls.append(c2)
         expect(checks, "answered 1st call resets: 2nd stays silent", not c2.get("override"))
+    elif name == "a-then-b":
+        # Two different VIPs: A (account fr, FR line) then B (account de, DE line). B must not alert.
+        prepare(mode="SECOND", window=5)
+        c1 = one_call(env, then="reject"); calls.append(c1)
+        expect(checks, "A's 1st call stays silent", not c1.get("override"))
+        time.sleep(gap)
+        env_b = twilio_env(os.path.expanduser(ENV_FILES["de"]))
+        c2 = one_call(env_b, then="ignore"); calls.append(c2)
+        expect(checks, "B's 1st call after A stays silent", not c2.get("override"))
     elif name == "window-expired":
         configure(mode="SECOND", window=3)
         c1 = one_call(env); calls.append(c1)
@@ -421,7 +433,7 @@ def main():
     k.add_argument("--ring", type=int, default=8)
     sub.add_parser("whatsapp", help="send to the Twilio sandbox from the phone, check the alert")
     s = sub.add_parser("scenario")
-    s.add_argument("name", choices=["first-call", "second-call", "answered-resets", "window-expired", "non-vip"])
+    s.add_argument("name", choices=["first-call", "second-call", "answered-resets", "a-then-b", "window-expired", "non-vip"])
     s.add_argument("--gap", type=int, default=20, help="seconds between calls")
     s.add_argument("--lock", action="store_true", help="turn the screen off before each call")
     s.add_argument("--kill", action="store_true", help="kill the app process before the scenario")
