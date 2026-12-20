@@ -46,6 +46,7 @@ class MainActivity : BaseActivity() {
         binding.navigationView.setNavigationItemSelectedListener { menuItem ->
             when (menuItem.itemId) {
                 R.id.nav_home -> loadFragment(HomeFragment(), getString(R.string.nav_home))
+                R.id.nav_temporary -> loadFragment(TemporaryAuthorizationsFragment(), getString(R.string.nav_temporary))
                 R.id.nav_settings -> loadFragment(SettingsFragment(), getString(R.string.nav_settings))
                 R.id.nav_location_log -> loadFragment(LocationLogFragment(), getString(R.string.nav_location_log))
                 R.id.nav_privacy -> loadFragment(PrivacyFragment(), getString(R.string.nav_privacy))

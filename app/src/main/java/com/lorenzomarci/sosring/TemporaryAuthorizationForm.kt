@@ -1,0 +1,72 @@
+package com.lorenzomarci.sosring
+
+/** Durations offered when creating an authorization; null minutes means no end. */
+enum class TemporaryDuration(val minutes: Int?) { M30(30), H1(60), H2(120), H4(240), ENDLESS(null) }
+
+/** What the creation form collected, before it becomes a [TemporaryAuthorization]. */
+data class TemporaryAuthorizationDraft(
+    val name: String,
+    val number: String,
+    val apps: Set<MessageApp>,
+    val duration: TemporaryDuration,
+    val messageAlert: TemporaryMessageAlert,
+    val callMode: TemporaryCallMode,
+    val escalationOn: Boolean,
+    val escalationDurationMinutes: Int?,
+    val escalationFrequencyMinutes: Int?,
+    val afterMaximum: AfterMaximum?
+)
+
+enum class DraftError { NAME_OR_NUMBER, NO_APP, NUMBER_FOR_SMS_OR_CALLS, ESCALATION_VALUES }
+
+object TemporaryAuthorizationForm {
+
+    fun validate(d: TemporaryAuthorizationDraft): List<DraftError> = buildList {
+        if (d.name.isBlank() && d.number.isBlank()) add(DraftError.NAME_OR_NUMBER)
+        if (d.apps.isEmpty() && d.callMode == TemporaryCallMode.NONE) add(DraftError.NO_APP)
+        if (d.number.isBlank() && (MessageApp.SMS in d.apps || d.callMode != TemporaryCallMode.NONE)) {
+            add(DraftError.NUMBER_FOR_SMS_OR_CALLS)
+        }
+        if (d.escalationOn) {
+            val dur = d.escalationDurationMinutes ?: 0
+            val freq = d.escalationFrequencyMinutes ?: 0
+            if (dur <= 0 || freq <= 0 || freq > dur) add(DraftError.ESCALATION_VALUES)
+        }
+    }
+
+    fun build(d: TemporaryAuthorizationDraft, now: Long, id: String): TemporaryAuthorization = TemporaryAuthorization(
+        id = id,
+        name = d.name.trim(),
+        number = d.number.trim().ifBlank { null },
+        apps = d.apps,
+        startMillis = now,
+        endMillis = d.duration.minutes?.let { now + it * 60_000L },
+        messageAlert = d.messageAlert,
+        callMode = d.callMode,
+        escalation = if (d.escalationOn) EscalationSettings(
+            d.escalationDurationMinutes ?: 0, d.escalationFrequencyMinutes ?: 0, d.afterMaximum
+        ) else null
+    )
+
+    /** Number of alerts the escalation will produce, shown live in the form; null if not computable. */
+    fun alertCount(durationMinutes: Int?, frequencyMinutes: Int?): Int? {
+        val dur = durationMinutes ?: return null
+        val freq = frequencyMinutes ?: return null
+        if (dur <= 0 || freq <= 0 || freq > dur) return null
+        return EscalationPlan.alertCount(EscalationSettings(dur, freq))
+    }
+
+    /** Active first (soonest end first, endless last), then the ended or revoked ones, most recent first. */
+    fun sortForDisplay(list: List<TemporaryAuthorization>, now: Long): List<TemporaryAuthorization> {
+        val (active, inactive) = list.partition { TemporaryAuthorizationPolicy.isActive(it, now) }
+        return active.sortedBy { it.endMillis ?: Long.MAX_VALUE } + inactive.sortedByDescending { it.startMillis }
+    }
+
+    /** Authorizations ended or revoked for more than a day are not worth keeping. */
+    fun prune(list: List<TemporaryAuthorization>, now: Long): List<TemporaryAuthorization> = list.filter {
+        TemporaryAuthorizationPolicy.isActive(it, now) || (!it.revoked && (it.endMillis ?: Long.MAX_VALUE) > now - DAY) ||
+            (it.revoked && it.startMillis > now - DAY)
+    }
+
+    private const val DAY = 24 * 60 * 60_000L
+}
