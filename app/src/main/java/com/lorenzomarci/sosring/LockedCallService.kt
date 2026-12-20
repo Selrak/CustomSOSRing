@@ -52,7 +52,7 @@ class LockedCallService : Service() {
                     val decision = tracker.onRinging(key, true, SystemClock.elapsedRealtime(),
                         cfg.windowMinutes * 60_000L, match?.second ?: cfg.mode, cfg.volumePercent, false)
                     Log.d(TAG, "Locked boot: RINGING, vip=${match != null}, ring=${decision?.shouldRing}")
-                    if (decision?.shouldRing == true) startAlert(decision.volumePercent)
+                    if (decision?.shouldRing == true) startAlert(decision.volumePercent, match?.first?.number)
                 }
                 TelephonyManager.EXTRA_STATE_OFFHOOK -> { tracker.onAnswered(); stopSoundAndVibration() }
                 TelephonyManager.EXTRA_STATE_IDLE -> {
@@ -106,7 +106,7 @@ class LockedCallService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun startAlert(volumePercent: Int) {
+    private fun startAlert(volumePercent: Int, vipNumber: String?) {
         if (overriding) return
         overriding = true
         savedAlarmVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
@@ -118,18 +118,33 @@ class LockedCallService : Service() {
             val max = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
             audioManager.setStreamVolume(AudioManager.STREAM_ALARM,
                 AlertVolumePolicy.targetStreamVolume(max, volumePercent), 0)
-            player = MediaPlayer().apply {
+            var copy = RingtoneCache.fileFor(this, vipNumber)
+            player = copy?.let { file ->
+                runCatching { startPlayer { java.io.FileInputStream(file).use { fd -> setDataSource(fd.fd) } } }
+                    .onFailure { Log.w(TAG, "Locked boot: ringtone copy unreadable, using the bundled sound: ${it.message}") }
+                    .getOrNull()
+            } ?: startPlayer {
+                copy = null
                 resources.openRawResourceFd(R.raw.locked_alert).use { setDataSource(it.fileDescriptor, it.startOffset, it.length) }
-                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-                isLooping = true
-                prepare()
-                start()
             }
             startVibration()
-            Log.i(TAG, "Locked boot: alert started (bundled sound, alarm stream).")
+            Log.i(TAG, "Locked boot: alert started (${copy?.name?.substringBefore('_') ?: "bundled sound"}, alarm stream).")
         } catch (e: Exception) {
             Log.e(TAG, "Locked boot: alert failed: ${e.message}")
+        }
+    }
+
+    private fun startPlayer(source: MediaPlayer.() -> Unit): MediaPlayer = MediaPlayer().apply {
+        try {
+            source()
+            setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+            isLooping = true
+            prepare()
+            start()
+        } catch (e: Exception) {
+            release()
+            throw e
         }
     }
 

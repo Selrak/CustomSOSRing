@@ -78,10 +78,18 @@ class CallMonitorService : Service() {
                 "call_alert_mode", "repeat_call_window_minutes", "escalate_call_volume", "volume_percent",
                 PrefsManager.KEY_CALL_RAMP_ENABLED, PrefsManager.KEY_CALL_RAMP_START, PrefsManager.KEY_CALL_RAMP_END)) {
             repeatCalls.reset()
+            if (key == "vip_contacts") RingtoneCache.refreshAsync(this, prefs)
             if (!AlertGatePolicy.allowsCall(prefs.isServiceEnabled, prefs.isMuted, prefs.isInQuietPeriod())) {
                 suspendActiveAlert()
             }
         }
+    }
+
+    // Keeps the locked-boot copy of the default ringtone in step with the user's choice.
+    private val ringtoneObserver = object : android.database.ContentObserver(
+        android.os.Handler(android.os.Looper.getMainLooper())
+    ) {
+        override fun onChange(selfChange: Boolean) = RingtoneCache.refreshAsync(this@CallMonitorService, prefs)
     }
 
     var pushEngine: PushEngine? = null
@@ -156,8 +164,13 @@ class CallMonitorService : Service() {
         super.onCreate()
         instance = this
         prefs = PrefsManager(this)
-        // Settings saved before this version have no locked-boot copy yet.
+        // Settings saved before this version have no locked-boot copy yet; also refresh the
+        // ringtone copies (this runs at each start, including the first unlock after a reboot).
         DirectBootSnapshot.save(this, prefs)
+        RingtoneCache.refreshAsync(this, prefs)
+        contentResolver.registerContentObserver(
+            android.provider.Settings.System.getUriFor(android.provider.Settings.System.RINGTONE), false, ringtoneObserver
+        )
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         repeatCalls = RepeatCallStore(this, prefs, !isCallStateIdle())
@@ -231,6 +244,7 @@ class CallMonitorService : Service() {
 
     override fun onDestroy() {
         prefs.unregisterChangeListener(callPreferencesListener)
+        contentResolver.unregisterContentObserver(ringtoneObserver)
         updateHandler.removeCallbacksAndMessages(null)
         overrideHandler.removeCallbacksAndMessages(null)
         pushEngine?.stop()
