@@ -250,6 +250,9 @@
     <string name="backup_import_confirm">L\'importazione sovrascriverà la configurazione attuale. Continuare?</string>
     <string name="backup_import_confirm_title">Conferma importazione</string>
     <string name="backup_no_pairings_note">Nota: questo backup include impostazioni e contatti, ma NON le associazioni dei contatti. Dopo il ripristino dovrai associare di nuovo i tuoi contatti.</string>
+    <string name="locked_boot_channel">Prima del primo sblocco</string>
+    <string name="locked_boot_title">Chiamate VIP sorvegliate a telefono bloccato</string>
+    <string name="locked_boot_text">Fino allo sblocco del telefono dopo il riavvio.</string>
     <string name="dnd_kept_after_alert">Non disturbare è stato modificato durante l\'avviso: la nuova impostazione è stata mantenuta.</string>
     <string name="dnd_revoked_warning">Override emergenza ridotto: ri-concedi l\'accesso a Non disturbare nelle impostazioni.</string>
     <!-- Privacy -->

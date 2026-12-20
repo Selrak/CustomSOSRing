@@ -34,6 +34,7 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 
 - Vibration à l'amplitude maximale (255) avec un usage sonnerie/alarme au lieu de média. Mesure `dumpsys vibrator_manager` et ressenti, avant/après.
 - Volume de l'alerte dans les écouteurs Bluetooth (le haut-parleur et les écouteurs sonnent déjà tous les deux). Test réel écouteurs connectés.
+- Son avant le premier déverrouillage : remplacer les bips provisoires (jugés horribles le 20/12/2026). Copie dynamique dans le stockage lisible avant déverrouillage : la sonnerie par défaut de l'utilisateur et les sonneries propres aux VIP (décision du 20/12/2026), recopiées à chaque changement (surveillance du réglage) et à chaque démarrage du service normal, donc aussi au premier déverrouillage après un redémarrage. Les bips intégrés ne servent plus que de secours, remplacés par un son plus agréable. À vérifier sur le S25 : lecture des sonneries issues de la bibliothèque musicale sans autorisation supplémentaire. Test courant : redémarrage sans déverrouiller, appel VIP, son habituel entendu (sonnerie par défaut, puis sonnerie propre à un VIP).
 - Optimisation de batterie Samsung : plusieurs heures au repos, puis appel VIP.
 - Avant le premier déverrouillage (T9b en échec) : étudier le « direct boot » (service et récepteur de démarrage `directBootAware`, liste des VIP et réglages dans le stockage protégé de l'appareil), comme le prévoyait la spec d'origine (§12.1). Test : redémarrage sans déverrouiller, appel VIP.
 
@@ -45,6 +46,10 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 4. Option « Appels pendant la fenêtre » : sonnerie + vibration normales, ou vibration seule.
 5. Relance croissante jusqu'à lecture (option par autorisation) : 1ʳᵉ alerte normale puis alertes de plus en plus fortes jusqu'à 100 % ; réglages durée jusqu'à 100 % et fréquence, nombre d'alertes affiché ; arrêt à la lecture (notification retirée), à l'ouverture de la conversation, par « Arrêter » ou à la fin de la fenêtre ; option après 100 % (continuer au maximum ou s'arrêter, défaut : continuer pour un contact aussi VIP, s'arrêter sinon) ; option balayage = lecture si le texte était visible ; réveils programmés (autorisation d'alarmes exactes, repli si refusée). Tests unitaires : calendrier et volumes, nombre d'alertes, comportement après 100 % et ses valeurs par défaut, chaque condition d'arrêt, fenêtre expirée pendant la relance, redémarrage pendant une relance. Test réel : réponse WhatsApp Twilio non lue, durée 6 min et fréquence 2 min, puis lecture qui arrête la relance.
 6. Écran : liste, création (durée, dates, sans fin), révocation.
+7. Créer une autorisation depuis WhatsApp sans modifier WhatsApp (patcher l'application est exclu : conditions d'utilisation, mises à jour, risque de blocage du compte) :
+   - menu de partage Android (validé le 20/12/2026) : « Partager » une conversation ou un contact WhatsApp vers « Appels urgents » ouvre la création d'une autorisation pré-remplie (même mécanisme que le partage prévu pour les noms ambigus) ;
+   - à évaluer à l'usage avant d'en faire une fonctionnalité définitive : notification propre à l'application quand un message arrive d'un contact non autorisé, avec une action « Faire vibrer pour ce contact pendant 30 min » (les notifications de WhatsApp elles-mêmes ne peuvent pas recevoir de bouton). À cadrer : ne pas notifier chaque message (fréquence, option désactivable).
+   Tests : réception d'un partage WhatsApp (texte, contact) ; action de la notification qui crée l'autorisation ; aucune notification pour un contact déjà autorisé.
 - Tests réels : +49 Twilio enregistré dans le répertoire (nom de test) et retiré des VIP, fenêtre de 10 min ; la première réponse WhatsApp alerte ; après expiration, plus rien ; appel Twilio pendant la fenêtre, option activée puis désactivée ; fenêtre sans fin puis révocation.
 
 ## Lot 5 — V0.5, veille des versions de SOS Ring
@@ -52,6 +57,18 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 - Écran « Nouveautés » avec pastille de non-lus, workflow mensuel (docs/SOS_RING_UPSTREAM_WATCH.md).
 - Tests unitaires : pagination, préversions, erreurs réseau, compteur de non-lus. Test réel en mode avion.
 
+## Lot 7 — Interface (ajouté le 20/12/2026)
+
+Jusqu'ici, les tests portent sur le cœur (appels, messages, restauration) ; aucun ne vérifie les écrans.
+
+- Traduction française (l'application n'existe qu'en anglais et en italien ; le S25 affiche l'anglais).
+- Revue des écrans hérités de SOS Ring pour l'usage « Appels urgents » : accueil, liste des VIP, réglages ; retirer ou masquer ce qui ne sert pas (partage de position, Telegram, etc.) après décision.
+- Réglages exposés : mode 2ᵉ appel et fenêtre, autorisations temporaires (lot 4) avec la relance croissante (durée, fréquence, nombre d'alertes affiché, comportement après 100 %), indication « messages des VIP : pas d'alerte ».
+- État visible : surveillance active, autorisations manquantes, fonctionnement avant déverrouillage, optimisation de batterie.
+- Corriger la fausse alerte héritée « Android may pause SOS Ring… » : elle s'affiche dès que l'application n'est pas explicitement exclue (`isAutoRevokeWhitelisted`), alors que sur le S25 l'option « Gérer l'appli si inutilisée » est désactivée et grisée (application exemptée d'office, accès aux notifications et à Ne pas déranger). N'avertir que si l'option est réellement active.
+- Tests d'interface : tests instrumentés (Espresso) sur les écrans principaux, et un parcours ADB/uiautomator scripté sur le S25 (ajouter un VIP, changer le mode, créer et révoquer une autorisation).
+
 ## Lot 6 — V1.0
 
 - Toute la matrice de tests sur le S25, puis un usage réel sur plusieurs jours.
+- Test long, fait une seule fois ici (décision du 20/12/2026) : changer la sonnerie, redémarrer aussitôt, appel VIP avant déverrouillage (ancienne sonnerie) ; déverrouiller, redémarrer, appel VIP avant déverrouillage (nouvelle sonnerie).

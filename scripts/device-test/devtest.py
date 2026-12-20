@@ -218,6 +218,47 @@ def twilio_call(env, to=None):
         raise RuntimeError(f"Twilio refused the call: {e.read().decode()[:200]}")
 
 
+def twilio_cancel(env, sid):
+    """End a call that is still ringing (Status=canceled) or in progress (Status=completed)."""
+    acct = env["TWILIO_ACCOUNT_SID"]
+    if env.get("TWILIO_API_KEY_SID"):
+        user, token = env["TWILIO_API_KEY_SID"], env["TWILIO_API_KEY_SECRET"]
+    else:
+        user, token = acct, env["TWILIO_AUTH_TOKEN"]
+    results = []
+    for status in ("canceled", "completed"):
+        req = urllib.request.Request(
+            f"https://api.twilio.com/2010-04-01/Accounts/{acct}/Calls/{sid}.json",
+            data=urllib.parse.urlencode({"Status": status}).encode())
+        req.add_header("Authorization", "Basic " + base64.b64encode(f"{user}:{token}".encode()).decode())
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                return {"status_set": status, "call_status": json.load(r).get("status")}
+        except urllib.error.HTTPError as e:
+            results.append(f"{status}: HTTP {e.code}")
+    return {"cancel_failed": results}
+
+
+def ring_only(env, cancel_after=30):
+    """One Twilio call with no ADB at all (for idle tests: ADB would wake the phone)."""
+    sid = twilio_call(env)
+    started = time.strftime("%Y-%m-%d %H:%M:%S")
+    time.sleep(cancel_after)
+    return {"call_sid": sid, "placed_at": started, "cancel": twilio_cancel(env, sid)}
+
+
+def attempts():
+    """The app's pending repeated-call history: proof it saw a call, with its age."""
+    raw = adb("exec-out", f"run-as {PKG} cat shared_prefs/sosring_call_attempts.xml", check=False)
+    m = re.search(r'name="state">(.*?)</string>', raw)
+    if not m:
+        return {"history": [], "note": "no history file"}
+    state = json.loads(m.group(1).replace("&quot;", '"'))
+    uptime_ms = float(shell("cat /proc/uptime").split()[0]) * 1000
+    return {"history": [{"vip_key": h["key"][:8], "count": h["count"],
+                         "minutes_ago": round((uptime_ms - h["start"]) / 60000, 1)} for h in state.get("history", [])]}
+
+
 # --------------------------------------------------------------------- call
 
 LOCK = False
@@ -460,6 +501,9 @@ def main():
     k = sub.add_parser("call")
     k.add_argument("--then", choices=["reject", "answer", "ignore"], default="reject")
     k.add_argument("--ring", type=int, default=8)
+    r = sub.add_parser("ring-only", help="one Twilio call, no ADB, cancelled after N seconds")
+    r.add_argument("--cancel-after", type=int, default=30)
+    sub.add_parser("attempts", help="the app's repeated-call history (what it saw)")
     sub.add_parser("whatsapp", help="send to the Twilio sandbox from the phone, check the alert")
     s = sub.add_parser("scenario")
     s.add_argument("name", choices=["first-call", "second-call", "answered-resets", "a-then-b", "de-redelivery", "window-edge", "window-expired", "non-vip"])
@@ -474,6 +518,10 @@ def main():
         out = snapshot()
     elif a.cmd == "config":
         out = configure(a.mode, a.window, extra_vip=a.add_vip)
+    elif a.cmd == "ring-only":
+        out = ring_only(twilio_env(), a.cancel_after)
+    elif a.cmd == "attempts":
+        out = attempts()
     elif a.cmd == "whatsapp":
         out = whatsapp_message(twilio_env())
     elif a.cmd == "call":
