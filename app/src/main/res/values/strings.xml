@@ -251,6 +251,7 @@
     <string name="backup_import_confirm">Importing will overwrite your current configuration. Continue?</string>
     <string name="backup_import_confirm_title">Confirm import</string>
     <string name="backup_no_pairings_note">Note: this backup includes your settings and contacts, but NOT your paired contacts. After restoring you will need to pair your contacts again.</string>
+    <string name="dnd_kept_after_alert">Do Not Disturb was changed during the alert: your new setting was kept.</string>
     <string name="dnd_revoked_warning">Emergency override degraded: re-grant Do Not Disturb access in Settings.</string>
     <!-- Privacy -->
     <string name="privacy_title">Privacy &amp; licenses</string>

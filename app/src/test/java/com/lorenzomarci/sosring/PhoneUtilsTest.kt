@@ -107,4 +107,34 @@ class PhoneUtilsTest {
     fun matches_trunkStripUnderfitsButUnstrippedSuffixFits_returnsTrue() {
         assertTrue(PhoneUtils.matches("01111111", "+901111111"))
     }
+
+    // French formats (spec: 06…, 07…, +336…, +337…, 0033…, spaces, dots, dashes, parentheses).
+    @Test
+    fun matches_frenchMobileInEveryCommonFormat_returnsTrue() {
+        val stored = "+33611033116"
+        for (incoming in listOf(
+            "0611033116", "06 11 03 31 16", "06.11.03.31.16", "06-11-03-31-16",
+            "+33 6 11 03 31 16", "+33 (0)6 11 03 31 16", "0033611033116", "+33611033116"
+        )) {
+            assertTrue("$incoming should match $stored", PhoneUtils.matches(incoming, stored))
+            assertTrue("$stored should match $incoming", PhoneUtils.matches(stored, incoming))
+        }
+    }
+
+    @Test
+    fun matches_french07Mobile_returnsTrue() {
+        assertTrue(PhoneUtils.matches("07 81 22 33 44", "+33781223344"))
+    }
+
+    @Test
+    fun matches_differentFrenchMobiles_returnsFalse() {
+        assertFalse(PhoneUtils.matches("0611033116", "+33611033117"))
+        assertFalse(PhoneUtils.matches("0611033116", "+33711033116"))
+    }
+
+    @Test
+    fun matches_germanMobileFormats_returnsTrue() {
+        assertTrue(PhoneUtils.matches("0176 78999881", "+4917678999881"))
+        assertTrue(PhoneUtils.matches("004917678999881", "+4917678999881"))
+    }
 }

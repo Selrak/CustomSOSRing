@@ -14,6 +14,15 @@ data class CallAlertDecision(val shouldRing: Boolean, val volumePercent: Int)
 
 object RepeatCallPolicy {
     val windowOptions = listOf(3, 5, 10)
+
+    /**
+     * Some networks re-deliver a call they could not complete (seen on O2 Germany roaming in France:
+     * a rejected or unanswered call rings again ~1 s after it ended). A ring from the same caller
+     * that starts this soon after the previous one ended is that same call, not a new attempt.
+     * A human redial cannot be this fast: call setup alone took 2.2-3.4 s in our measurements,
+     * before any time to see the failure and press redial.
+     */
+    const val REPRESENTATION_MS = 2_000L
     fun windowMinutes(value: Int): Int = value.takeIf { it in windowOptions } ?: 5
 
     fun decide(mode: CallAlertMode, attempt: Int, baseVolume: Int, escalate: Boolean): CallAlertDecision {
@@ -38,6 +47,10 @@ class RepeatCallTracker {
     private var claimed = false
     private var activeKey: String? = null
     private var activeAttempt: Attempt? = null
+    private var activeDecision: CallAlertDecision? = null
+    private var lastEndedKey: String? = null
+    private var lastEndedAt: Long? = null
+    private var lastEndedDecision: CallAlertDecision? = null
 
     fun onRinging(
         key: String?, allowed: Boolean, now: Long, windowMs: Long,
@@ -57,39 +70,58 @@ class RepeatCallTracker {
             return null
         }
         val previous = history[key]
+        val endedAt = lastEndedAt
+        if (key == lastEndedKey && previous != null && endedAt != null &&
+            now - endedAt in 0..RepeatCallPolicy.REPRESENTATION_MS) {
+            // Re-delivery of the call that just ended: same attempt, same outcome.
+            activeAttempt = previous
+            activeDecision = lastEndedDecision
+            return lastEndedDecision
+        }
         val attempt = Attempt(previous?.startedAt ?: now, ((previous?.count ?: 0) + 1).coerceAtMost(4))
         activeAttempt = attempt
-        return RepeatCallPolicy.decide(mode, attempt.count, baseVolume, escalate)
+        activeDecision = RepeatCallPolicy.decide(mode, attempt.count, baseVolume, escalate)
+        return activeDecision
     }
 
     fun onAnswered() {
         activeKey?.let(history::remove)
         activeAttempt = null
+        activeDecision = null
+        lastEndedKey = null
         busy = true
         ringing = false
         claimed = true
     }
 
-    fun onIdle() {
+    fun onIdle(now: Long? = null) {
         val key = activeKey
         val attempt = activeAttempt
-        if (ringing && key != null && attempt != null) history[key] = attempt
+        if (ringing && key != null && attempt != null) {
+            history[key] = attempt
+            lastEndedKey = key
+            lastEndedAt = now
+            lastEndedDecision = activeDecision
+        }
         busy = false
         ringing = false
         claimed = false
         activeKey = null
         activeAttempt = null
+        activeDecision = null
     }
 
     fun resetHistory() {
         history.clear()
         activeAttempt = null
+        lastEndedKey = null
         // Changing a setting or entering a pause cannot re-arm a call already in progress.
         if (busy) claimed = true
     }
 
     fun prune(now: Long, windowMs: Long) {
-        history.entries.removeAll { now < it.value.startedAt || now - it.value.startedAt >= windowMs }
+        // The window is inclusive: a call exactly windowMs after the first one still counts.
+        history.entries.removeAll { now < it.value.startedAt || now - it.value.startedAt > windowMs }
     }
 
     fun snapshot(): JSONObject = JSONObject().apply {

@@ -43,7 +43,7 @@ class RepeatCallStore(context: Context, private val prefs: PrefsManager, phoneBu
     }
 
     fun onAnswered() { checkGates(); tracker.onAnswered(); save() }
-    fun onIdle() { checkGates(); tracker.onIdle(); save() }
+    fun onIdle() { checkGates(); tracker.onIdle(checkedElapsed); save() }
     fun reset() { tracker.resetHistory(); save() }
 
     private fun checkGates(): Boolean {
@@ -51,7 +51,7 @@ class RepeatCallStore(context: Context, private val prefs: PrefsManager, phoneBu
         val wall = System.currentTimeMillis()
         val allowed = AlertGatePolicy.allowsCall(prefs.isServiceEnabled, prefs.isMuted, prefs.isInQuietPeriod())
         val clockChanged = now < checkedElapsed || abs((wall - checkedWall) - (now - checkedElapsed)) > 2_000L
-        if (!allowed || clockChanged || now - checkedElapsed >= windowMs ||
+        if (!allowed || clockChanged || now - checkedElapsed > windowMs ||
             QuietHoursPolicy.wasQuietBetween(prefs.getQuietRules(), checkedWall, wall)) tracker.resetHistory()
         tracker.prune(now, windowMs)
         checkedElapsed = now

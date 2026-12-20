@@ -695,10 +695,25 @@ class CallMonitorService : Service() {
             audioManager.setStreamVolume(AudioManager.STREAM_ALARM, savedAlarmVolume, 0)
             Log.d(TAG, "Alarm volume restored to $savedAlarmVolume")
 
-            // Restore DND synchronously (no ringer-mode change happens anymore)
+            // Restore DND synchronously (no ringer-mode change happens anymore), unless the user
+            // changed it during the alert: their choice wins (prudent restore).
             if (notificationManager.isNotificationPolicyAccessGranted) {
-                notificationManager.setInterruptionFilter(savedDndFilter)
-                Log.d(TAG, "DND restored to $savedDndFilter")
+                val current = notificationManager.currentInterruptionFilter
+                if (DndRestorePolicy.shouldRestore(current)) {
+                    notificationManager.setInterruptionFilter(savedDndFilter)
+                    Log.d(TAG, "DND restored to $savedDndFilter")
+                } else {
+                    Log.i(TAG, "DND changed during the alert (now $current): kept, not restored to $savedDndFilter")
+                    notificationManager.notify(
+                        OVERRIDE_NOTIFICATION_ID + 2,
+                        NotificationCompat.Builder(this, OVERRIDE_CHANNEL_ID)
+                            .setContentTitle(getString(R.string.notif_override_title))
+                            .setContentText(getString(R.string.dnd_kept_after_alert))
+                            .setSmallIcon(R.drawable.ic_notification_sos)
+                            .setAutoCancel(true)
+                            .build()
+                    )
+                }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error restoring audio state: ${e.message}", e)
