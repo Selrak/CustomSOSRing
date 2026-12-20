@@ -71,4 +71,5 @@ Jusqu'ici, les tests portent sur le cœur (appels, messages, restauration) ; auc
 ## Lot 6 — V1.0
 
 - Toute la matrice de tests sur le S25, puis un usage réel sur plusieurs jours.
+- T20, homonymes autorisés : deux autorisations actives au même nom, une réponse WhatsApp, alerte avec les réglages les plus insistants.
 - Test long, fait une seule fois ici (décision du 20/12/2026) : changer la sonnerie, redémarrer aussitôt, appel VIP avant déverrouillage (ancienne sonnerie) ; déverrouiller, redémarrer, appel VIP avant déverrouillage (nouvelle sonnerie).
