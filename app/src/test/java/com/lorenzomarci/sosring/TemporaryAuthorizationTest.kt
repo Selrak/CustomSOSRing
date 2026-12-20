@@ -34,9 +34,26 @@ class TemporaryAuthorizationTest {
             TemporaryAuthorizationPolicy.matchMessage(list, 10, MessageApp.WHATSAPP, "\u2068helene dupont\u2069", null, null))
     }
 
-    @Test fun homonymsAreAmbiguousAndDoNotAlert() {
-        val list = listOf(auth("a", "Paul"), auth("b", "paul"))
-        assertTrue(TemporaryAuthorizationPolicy.matchMessage(list, 10, MessageApp.WHATSAPP, "Paul", null, null) is Match.Ambiguous)
+    @Test fun authorizedHomonymsAlertWithTheMostInsistentSettings() {
+        val quiet = auth("a", "Paul").copy(messageAlert = TemporaryMessageAlert.VIBRATE_ONLY)
+        val loud = auth("b", "paul").copy(messageAlert = TemporaryMessageAlert.SOUND_AND_VIBRATE)
+        val m = TemporaryAuthorizationPolicy.matchMessage(listOf(quiet, loud), 10, MessageApp.WHATSAPP, "Paul", null, null)
+        assertTrue(m is Match.Found)
+        assertEquals("b", (m as Match.Found).authorization.id)
+        assertEquals(2, m.candidates.size)
+    }
+
+    @Test fun mostInsistentPrefersSoundThenEscalationThenLongestWindow() {
+        val vib = auth("v", "P").copy(messageAlert = TemporaryMessageAlert.VIBRATE_ONLY,
+            escalation = EscalationSettings(60, 5))
+        val sound = auth("s", "P")
+        val soundEsc = auth("e", "P").copy(escalation = EscalationSettings(10, 5))
+        val soundLongEsc = auth("l", "P").copy(escalation = EscalationSettings(30, 5))
+        val endless = auth("n", "P", end = null).copy(escalation = EscalationSettings(30, 5))
+        assertEquals("s", TemporaryAuthorizationPolicy.mostInsistent(listOf(vib, sound)).id)
+        assertEquals("e", TemporaryAuthorizationPolicy.mostInsistent(listOf(sound, soundEsc)).id)
+        assertEquals("l", TemporaryAuthorizationPolicy.mostInsistent(listOf(soundEsc, soundLongEsc)).id)
+        assertEquals("n", TemporaryAuthorizationPolicy.mostInsistent(listOf(soundLongEsc, endless)).id)
     }
 
     @Test fun unknownNameExpiredOrOtherAppDoesNotMatch() {

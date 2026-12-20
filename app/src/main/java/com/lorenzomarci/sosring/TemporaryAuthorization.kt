@@ -62,16 +62,32 @@ object TemporaryAuthorizationPolicy {
     }
 
     sealed interface Match {
-        data class Found(val authorization: TemporaryAuthorization) : Match
-        /** Several active authorizations share the name: no alert, offer to designate by sharing. */
-        data class Ambiguous(val candidates: List<TemporaryAuthorization>) : Match
+        /** [candidates] > 1: several active authorizations share the name or number (homonyms). */
+        data class Found(val authorization: TemporaryAuthorization,
+                         val candidates: List<TemporaryAuthorization> = listOf(authorization)) : Match
         object None : Match
     }
 
     /**
+     * Homonyms (decision of 20/12/2026): the sender is one of several authorized contacts, so the
+     * message alerts, with the most insistent settings: sound over vibration only, an escalating
+     * reminder over none (the longest one), then the longest window.
+     */
+    fun mostInsistent(candidates: List<TemporaryAuthorization>): TemporaryAuthorization =
+        candidates.maxWith(compareBy<TemporaryAuthorization>(
+            { if (it.messageAlert == TemporaryMessageAlert.SOUND_AND_VIBRATE) 1 else 0 },
+            { if (it.escalation != null) 1 else 0 },
+            { it.escalation?.durationToMaxMinutes ?: 0 },
+            { it.endMillis ?: Long.MAX_VALUE }
+        ))
+
+    private fun found(list: List<TemporaryAuthorization>): Match =
+        if (list.isEmpty()) Match.None else Match.Found(mostInsistent(list), list)
+
+    /**
      * The active authorization a message belongs to. A conversation already bound to an
      * authorization ([boundId]) wins; otherwise the sender number (SMS) or the displayed name
-     * (WhatsApp shows names, its conversation id is an anonymous "@lid") must match exactly one.
+     * (WhatsApp shows names, its conversation id is an anonymous "@lid"). Homonyms: see [mostInsistent].
      */
     fun matchMessage(
         authorizations: List<TemporaryAuthorization>,
@@ -85,17 +101,11 @@ object TemporaryAuthorizationPolicy {
         boundId?.let { id -> active.firstOrNull { it.id == id }?.let { return Match.Found(it) } }
         if (!senderNumber.isNullOrBlank()) {
             val byNumber = active.filter { it.number != null && PhoneUtils.matches(senderNumber, it.number) }
-            if (byNumber.size == 1) return Match.Found(byNumber[0])
-            if (byNumber.size > 1) return Match.Ambiguous(byNumber)
+            if (byNumber.isNotEmpty()) return found(byNumber)
         }
         val wanted = normalizeName(senderName)
         if (wanted.isEmpty()) return Match.None
-        val byName = active.filter { normalizeName(it.name) == wanted }
-        return when (byName.size) {
-            0 -> Match.None
-            1 -> Match.Found(byName[0])
-            else -> Match.Ambiguous(byName)
-        }
+        return found(active.filter { normalizeName(it.name) == wanted })
     }
 
     /** The active authorization covering a call from [incoming], if it lets calls through. */
