@@ -28,7 +28,8 @@ Branche main : conserver la référence amont au démarrage ; branche developmen
 - V0.4 : autorisations temporaires individuelles (tout contact, fenêtre éventuellement sans fin), édition, révocation, expiration ; option « Appels pendant la fenêtre » (sonnerie + vibration normales ou vibration seule) ; tests, dont l'absence d'effet sur le compteur et l'alerte des VIP.
 - V0.5 : intégrer la veille mensuelle et l'écran des nouveautés ; tests.
 - V1.0 : validation complète et absence de régression.
-- Après V1 (idée, non planifiée) : analyse sur l'appareil (LLM embarqué) du contenu des messages des contacts autorisés pour décider d'une alerte selon l'urgence. Complément seulement, jamais seul moyen de joindre en urgence ; risques à traiter : faux négatifs, manipulation par le texte, comportement imprévisible.
+- V2 (décision du 20/12/2026, non planifiée) : relance croissante jusqu'à lecture, en option pour les messages (contacts temporaires, et cas d'urgence incertaine). Un message reçu donne une 1ʳᵉ alerte normale, puis des alertes de plus en plus fortes jusqu'au maximum. Deux réglages : la durée pour atteindre 100 % et la fréquence des alertes ; l'interface affiche le nombre d'alertes qui en résulte (durée × fréquence). Arrêt dès que le message est lu (notification retirée), à l'ouverture de la conversation, par une action « Arrêter », ou à la fin de la fenêtre. Option : compter le balayage de la notification comme une lecture si elle montrait le texte du message. Aucune limite imposée : la durée relève de l'utilisateur. Comportement une fois 100 % atteint : à préciser.
+- V2 (idée) : analyse sur l'appareil (LLM embarqué) du contenu des messages des contacts autorisés pour décider d'une alerte selon l'urgence. Complément seulement, jamais seul moyen de joindre en urgence ; risques à traiter : faux négatifs, manipulation par le texte, comportement imprévisible.
 
 Détail des lots et des tests : docs/PLAN_IMPLEMENTATION.md.
 
