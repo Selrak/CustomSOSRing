@@ -65,7 +65,8 @@ class TemporaryAuthorizationsFragment : Fragment() {
     private fun refresh() {
         val root = view ?: return
         val now = System.currentTimeMillis()
-        val all = TemporaryAuthorizationForm.prune(store.all(), now).also(store::save)
+        val stored = store.all()
+        val all = TemporaryAuthorizationForm.prune(stored, now).also { if (it != stored) store.save(it) }
         val list = root.findViewById<LinearLayout>(R.id.tempList)
         list.removeAllViews()
         root.findViewById<View>(R.id.tempEmpty).visibility = if (all.isEmpty()) View.VISIBLE else View.GONE

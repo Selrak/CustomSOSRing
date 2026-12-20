@@ -129,6 +129,7 @@ class TemporaryAuthorizationTest {
         assertEquals(EscalationPlan.FIRST_VOLUME_PERCENT, EscalationPlan.volumeAt(s, false, 0))
         assertEquals(80, EscalationPlan.volumeAt(s, false, 4))
         assertEquals(100, EscalationPlan.volumeAt(s, false, 6))
+        assertEquals(100, EscalationPlan.volumeAt(s, false, 7))
         assertNull(EscalationPlan.volumeAt(s, false, 8))
         assertEquals(100, EscalationPlan.volumeAt(s, true, 8))
     }

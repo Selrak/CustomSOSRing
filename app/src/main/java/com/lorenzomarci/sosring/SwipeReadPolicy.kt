@@ -25,6 +25,6 @@ object SwipeReadPolicy {
         if (reason !in USER_DISMISSALS) return true
         if (!swipeCountsAsRead) return false
         if (!keyguardLocked) return true
-        return lockScreenShowsContent && notificationVisibility == Notification.VISIBILITY_PUBLIC
+        return lockScreenShowsContent && notificationVisibility != Notification.VISIBILITY_SECRET
     }
 }

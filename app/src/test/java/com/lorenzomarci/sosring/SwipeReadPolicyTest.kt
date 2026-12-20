@@ -20,7 +20,8 @@ class SwipeReadPolicyTest {
 
     @Test fun swipeOnALockScreenThatHidesTheTextDoesNotCount() {
         assertFalse(SwipeReadPolicy.countsAsRead(swipe, true, true, false, public))
-        assertFalse(SwipeReadPolicy.countsAsRead(swipe, true, true, true, private))
+        assertTrue(SwipeReadPolicy.countsAsRead(swipe, true, true, true, private))
+        assertFalse(SwipeReadPolicy.countsAsRead(swipe, true, true, true, Notification.VISIBILITY_SECRET))
     }
 
     @Test fun swipeOnALockScreenShowingTheTextCounts() =

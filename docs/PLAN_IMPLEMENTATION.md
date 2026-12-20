@@ -83,6 +83,9 @@ Jusqu'ici, les tests portent sur le cœur (appels, messages, restauration) ; auc
 - Ne pas déranger : la restauration suit la règle « seulement si le filtre vaut encore TOUT ». Deux cas rares se trompent : un horaire de Ne pas déranger qui commence pendant l'alerte est bien gardé, mais la notification dit que l'utilisateur l'a changé ; un Ne pas déranger qui finit seul pendant l'alerte est remis à tort. Cette notification d'information passe aussi par le canal d'alerte (importance haute) : la déplacer sur un canal discret.
 - Avant déverrouillage, sonnerie : la copie lit le fichier de la sonnerie sans `READ_MEDIA_AUDIO`. Les sonneries du téléphone se copient ; une sonnerie ajoutée par l'utilisateur ou propre à un contact peut échouer, et seul le journal le dit (le son intégré joue alors). À vérifier sur le S25, puis avertir l'utilisateur si la copie échoue.
 - Avant déverrouillage, sonnerie d'un contact changée dans Contacts : la copie n'est refaite qu'au changement de la liste des VIP, de la sonnerie par défaut, ou au redémarrage du service.
+- Relance : une seule à la fois. Un message de B remplace la relance du message de A, même non lu (choix assumé, à revoir à l'usage).
+- Relance d'un contact en « vibration seule » : elle sonne quand même (40 à 100 %). Le mode « vibration seule » ne concerne que les appels ; à confirmer.
+- Partage : la recherche du numéro dans le répertoire se fait sur le fil principal ; l'écran rouvre le formulaire prérempli si Android a tué l'application entre-temps.
 - Test manquant : rien ne vérifie que `RepeatCallStore.onIdle` transmet l'heure de fin au moteur, dont dépend la garde contre les appels renvoyés.
 
 ## Lot 6 — V1.0

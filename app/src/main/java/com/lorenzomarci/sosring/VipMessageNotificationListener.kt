@@ -18,6 +18,11 @@ class VipMessageNotificationListener : NotificationListenerService() {
         super.onListenerConnected()
         connected = true
         Log.i(TAG, "Notification listener connected")
+        // The message may have been read (or the phone restarted) while the listener was unbound.
+        TemporaryAuthorizationStore(this).pendingEscalation?.let { pending ->
+            val keys = runCatching { activeNotifications.map { it.key }.toSet() }.getOrNull() ?: return@let
+            if (pending.notificationKey !in keys) TemporaryEscalation.cancel(this, "message no longer shown")
+        }
     }
 
     override fun onListenerDisconnected() {
@@ -40,8 +45,9 @@ class VipMessageNotificationListener : NotificationListenerService() {
             reason = reason,
             swipeCountsAsRead = TemporaryAuthorizationStore(this).swipeCountsAsRead,
             keyguardLocked = (getSystemService(KEYGUARD_SERVICE) as android.app.KeyguardManager).isKeyguardLocked,
-            lockScreenShowsContent = android.provider.Settings.Secure.getInt(
-                contentResolver, "lock_screen_allow_private_notifications", 1) == 1,
+            // Hidden setting: if it cannot be read, assume the text was hidden (the reminder goes on).
+            lockScreenShowsContent = runCatching { android.provider.Settings.Secure.getInt(
+                contentResolver, "lock_screen_allow_private_notifications", 1) == 1 }.getOrDefault(false),
             notificationVisibility = visibility
         )
         if (read) TemporaryEscalation.stopFor(this, sbn.key)

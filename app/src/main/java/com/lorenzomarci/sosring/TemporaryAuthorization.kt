@@ -149,7 +149,9 @@ object EscalationPlan {
         val steps = steps(s)
         steps.lastOrNull { it.afterMinutes <= elapsedMinutes && elapsedMinutes <= steps.last().afterMinutes }
             ?.let { return it.volumePercent }
-        return if (TemporaryAuthorizationPolicy.afterMaximum(s, contactIsVip) == AfterMaximum.CONTINUE) 100 else null
+        if (TemporaryAuthorizationPolicy.afterMaximum(s, contactIsVip) == AfterMaximum.CONTINUE) return 100
+        // A last step delivered late (Doze, inexact alarm) still plays, but not a later one.
+        return if (elapsedMinutes < steps.last().afterMinutes + s.frequencyMinutes.coerceAtLeast(1)) 100 else null
     }
 
     /** The next step after [elapsedMinutes], or the repeat at 100 % when continuing, or null to stop. */

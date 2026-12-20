@@ -36,8 +36,16 @@ class ShareToTemporaryActivity : Activity() {
         // (the conversation) is never opened, only the subject that names the contact.
         val isVCard = listOfNotNull(intent.type, stream?.let(contentResolver::getType))
             .any { it.contains("vcard", ignoreCase = true) }
-        val streamText = stream?.takeIf { isVCard }?.let { uri ->
-            contentResolver.openInputStream(uri)?.use { it.readNBytes(64 * 1024).toString(Charsets.UTF_8) }
+        // Only shared content (never a file path), and at most 64 KB (readNBytes needs API 33).
+        val streamText = stream?.takeIf { isVCard && it.scheme == "content" }?.let { uri ->
+            runCatching {
+                contentResolver.openInputStream(uri)?.use { input ->
+                    val buf = ByteArray(64 * 1024)
+                    var n = 0
+                    while (n < buf.size) { val r = input.read(buf, n, buf.size - n); if (r < 0) break; n += r }
+                    String(buf, 0, n, Charsets.UTF_8)
+                }
+            }.getOrNull()
         }
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)
         return SharedContactParser.fromVCard(streamText)
