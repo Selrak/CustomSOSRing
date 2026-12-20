@@ -156,6 +156,8 @@ class CallMonitorService : Service() {
         super.onCreate()
         instance = this
         prefs = PrefsManager(this)
+        // Settings saved before this version have no locked-boot copy yet.
+        DirectBootSnapshot.save(this, prefs)
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         repeatCalls = RepeatCallStore(this, prefs, !isCallStateIdle())
@@ -645,10 +647,24 @@ class CallMonitorService : Service() {
                 getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
             }
 
-            // Pattern: wait 0ms, vibrate 500ms, pause 500ms — repeating
-            val pattern = longArrayOf(0, 500, 500)
-            vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0))
-            Log.i(TAG, "Vibration started.")
+            // Strongest amplitude when the motor supports it, with the alarm usage so the system
+            // treats it like an alarm (not media, which Samsung settings can attenuate or mute).
+            val v = vibrator ?: return
+            val effect = if (v.hasAmplitudeControl()) {
+                VibrationEffect.createWaveform(
+                    AlertVibrationPolicy.timings, AlertVibrationPolicy.amplitudes, AlertVibrationPolicy.REPEAT_FROM
+                )
+            } else {
+                VibrationEffect.createWaveform(AlertVibrationPolicy.timings, AlertVibrationPolicy.REPEAT_FROM)
+            }
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+                v.vibrate(effect, android.os.VibrationAttributes.createForUsage(android.os.VibrationAttributes.USAGE_ALARM))
+            } else {
+                @Suppress("DEPRECATION")
+                v.vibrate(effect, android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ALARM).build())
+            }
+            Log.i(TAG, "Vibration started (amplitude control=${v.hasAmplitudeControl()}, usage=alarm).")
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start vibration: ${e.message}")
         }

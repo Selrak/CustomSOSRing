@@ -39,6 +39,8 @@ enum class AppPalette {
 
 class PrefsManager(context: Context) {
 
+    private val appContext: Context = context.applicationContext ?: context
+
     private val prefs: SharedPreferences =
         context.getSharedPreferences("sosring_prefs", Context.MODE_PRIVATE)
     private val callAttempts = context.getSharedPreferences("sosring_call_attempts", Context.MODE_PRIVATE)
@@ -55,6 +57,8 @@ class PrefsManager(context: Context) {
                 is String -> putString(key, value)
             }
         }.apply()
+        // Keep the copy used before the first unlock after a reboot in step (lot 3).
+        DirectBootSnapshot.save(appContext, this)
     }
 
     companion object {

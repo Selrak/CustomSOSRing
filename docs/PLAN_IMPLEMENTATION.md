@@ -52,6 +52,16 @@ Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre c
 - Écran « Nouveautés » avec pastille de non-lus, workflow mensuel (docs/SOS_RING_UPSTREAM_WATCH.md).
 - Tests unitaires : pagination, préversions, erreurs réseau, compteur de non-lus. Test réel en mode avion.
 
+## Lot 7 — Interface (ajouté le 20/12/2026)
+
+Jusqu'ici, les tests portent sur le cœur (appels, messages, restauration) ; aucun ne vérifie les écrans.
+
+- Traduction française (l'application n'existe qu'en anglais et en italien ; le S25 affiche l'anglais).
+- Revue des écrans hérités de SOS Ring pour l'usage « Appels urgents » : accueil, liste des VIP, réglages ; retirer ou masquer ce qui ne sert pas (partage de position, Telegram, etc.) après décision.
+- Réglages exposés : mode 2ᵉ appel et fenêtre, autorisations temporaires (lot 4) avec la relance croissante (durée, fréquence, nombre d'alertes affiché, comportement après 100 %), indication « messages des VIP : pas d'alerte ».
+- État visible : surveillance active, autorisations manquantes, fonctionnement avant déverrouillage, optimisation de batterie.
+- Tests d'interface : tests instrumentés (Espresso) sur les écrans principaux, et un parcours ADB/uiautomator scripté sur le S25 (ajouter un VIP, changer le mode, créer et révoquer une autorisation).
+
 ## Lot 6 — V1.0
 
 - Toute la matrice de tests sur le S25, puis un usage réel sur plusieurs jours.
