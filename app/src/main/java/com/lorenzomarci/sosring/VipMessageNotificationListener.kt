@@ -29,6 +29,8 @@ class VipMessageNotificationListener : NotificationListenerService() {
 
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
         // Opening the conversation stops the escalating reminder; a swipe only if the text was visible.
+        // Only the notification carrying the reminder matters (not WhatsApp's group summary, etc.).
+        if (TemporaryAuthorizationStore(this).pendingEscalation?.notificationKey != sbn.key) return
         val ranking = Ranking()
         val override = if (rankingMap.getRanking(sbn.key, ranking)) ranking.lockscreenVisibilityOverride
             else NotificationListenerService.Ranking.VISIBILITY_NO_OVERRIDE

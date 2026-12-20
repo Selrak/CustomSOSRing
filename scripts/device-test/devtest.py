@@ -18,6 +18,7 @@ The debuggable "custom" build is required for `config` (it edits preferences thr
 """
 import argparse
 import base64
+import html
 import json
 import os
 import re
@@ -388,7 +389,11 @@ def temp_add(name, number, apps, minutes, calls, message, escalation):
     if escalation:
         duration, frequency = (int(x) for x in escalation.split(","))
         item["escalation"] = {"duration": duration, "frequency": frequency}
-    return write_temp_authorizations([item]) | {"authorization": item}
+    # Keep the user's own authorizations: append, never replace.
+    raw = adb("exec-out", f"run-as {PKG} cat {TEMP_PREFS}", check=False)
+    m = re.search(r'name="list">(.*?)</string>', raw, re.S)
+    existing = json.loads(html.unescape(m.group(1))) if m else []
+    return write_temp_authorizations(existing + [item]) | {"authorization": item, "kept": len(existing)}
 
 
 # ----------------------------------------------------------------- whatsapp
