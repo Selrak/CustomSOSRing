@@ -24,6 +24,24 @@ jobs:
         run: sdkmanager "platforms;android-34"
       - name: Tests and APK
         run: bash scripts/build-baseline.sh
+      - name: Restore fork signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.APPELSURGENTS_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/appelsurgents.p12"
+            echo "APPELSURGENTS_KEYSTORE=$RUNNER_TEMP/appelsurgents.p12" >> "$GITHUB_ENV"
+          else
+            echo "::warning::APPELSURGENTS_KEYSTORE_B64 absent: the custom APK uses a throwaway debug key."
+          fi
+      - name: Fork APK (custom)
+        env:
+          APPELSURGENTS_STORE_PASSWORD: ${{ secrets.APPELSURGENTS_STORE_PASSWORD }}
+          APPELSURGENTS_KEY_PASSWORD: ${{ secrets.APPELSURGENTS_STORE_PASSWORD }}
+        run: bash ./gradlew --no-daemon :app:testCustomDebugUnitTest :app:assembleCustomDebug
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/appelsurgents.p12"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -34,4 +52,9 @@ jobs:
         with:
           name: sosring-v0-baseline-apk
           path: app/build/outputs/apk/fdroid/debug/app-fdroid-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: appelsurgents-custom-apk
+          path: app/build/outputs/apk/custom/debug/app-custom-debug.apk
           if-no-files-found: error

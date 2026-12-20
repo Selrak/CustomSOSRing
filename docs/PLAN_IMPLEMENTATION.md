@@ -1,0 +1,53 @@
+# Plan d'implémentation — Appels urgents
+
+Plan arrêté le 18/12/2026. Exigences : docs/FEUILLE_DE_ROUTE.md (CDC). Ordre conseillé : lot 1, 2, 3, 4, 5, 6.
+
+## Règles communes
+
+- Une branche et une PR par lot, vers `development`.
+- CI à chaque commit : tests d'origine de SOS Ring, tests unitaires de la variante `custom`, APK `customDebug`. Aucun test existant ne doit casser.
+- Test rapide sur le S25 après chaque installation (script ADB) : un appel VIP sonne ; état sonore et Ne pas déranger relevés avant et après ; échec si l'état d'après diffère de celui d'avant.
+- Logique nouvelle écrite en fonctions pures (style des `*Policy` existants), testables sans téléphone.
+- Les tests simulés ne remplacent jamais un test réel sur le S25.
+
+## Outillage de test
+
+- Appels : compte d'essai Twilio, appelant +49 1588 8620 339 (numéro Twilio). Le compte d'essai refuse `Timeout` et `Twiml` : rejeter ou décrocher par ADB (`input keyevent ENDCALL` / `CALL`).
+- WhatsApp : bac à sable Twilio relié au WhatsApp FR. L'API refuse tout envoi (modèle exigé, API des modèles fermée en essai). On écrit au +49 Twilio depuis WhatsApp sur le Mac ; sa réponse automatique arrive sur le S25 comme message reçu (1 message gratuit consommé par réponse). Ne pas laisser la conversation ouverte sur le S25.
+- Non couvert par Twilio : second appelant (« A puis B »), RCS, WhatsApp d'un particulier. Utiliser l'A40 ou un proche.
+
+## Lot 1 — Outil de test et V0.1 (sans code applicatif)
+
+- `scripts/device-test/` : appel Twilio, rejet/décroché ADB, relevés `dumpsys audio`, Ne pas déranger, journaux de l'application, vérifications automatiques.
+- `TEST_MATRIX.md`, d'après les scénarios A à J de la spec d'origine (Selrak/urgence-sonnerie, GEMINI.md §15).
+- Tests réels : mode 2ᵉ appel (1ᵉʳ silencieux, 2ᵉ sonne ; décroché remet à zéro ; > 5 min ne déclenche pas) ; non-VIP ; écran verrouillé ; `am kill` ; redémarrage ; deux SIM (vérifier le numéro DE dans Twilio) ; WhatsApp VIP ; SMS VIP si le compte d'essai le permet.
+
+## Lot 2 — Écarts du moteur
+
+1. Un 2ᵉ appel à exactement 5 min déclenche. Tests unitaires 4:59, 5:00, 5:01 ; test réel à environ 4:50.
+2. Numéros français : tests unitaires `06…`, `+336…`, `0033…`, espaces, tirets, points.
+3. Restauration prudente : ne restaurer que si le téléphone est encore dans l'état imposé ; sinon garder le choix de l'utilisateur et le signaler. Tests unitaires ; test réel : modifier Ne pas déranger pendant une alerte.
+
+## Lot 3 — V0.2, vibration et sortie audio
+
+- Vibration à l'amplitude maximale (255) avec un usage sonnerie/alarme au lieu de média. Mesure `dumpsys vibrator_manager` et ressenti, avant/après.
+- Volume de l'alerte dans les écouteurs Bluetooth (le haut-parleur et les écouteurs sonnent déjà tous les deux). Test réel écouteurs connectés.
+- Optimisation de batterie Samsung : plusieurs heures au repos, puis appel VIP.
+
+## Lot 4 — V0.4, autorisations temporaires
+
+1. Modèle et stockage : contact, applications (SMS, WhatsApp), début/fin ou sans fin, option appels, révocation. Tests : bornes, expiration, sans fin, révocation, redémarrage pendant une fenêtre.
+2. Reconnaissance WhatsApp par le nom affiché, puis mémorisation de l'identifiant `@lid`. Tests : accents, casse, homonymes (pas d'alerte), contact inconnu, groupes ignorés.
+3. Alerte modérée : son de notification et vibration normaux. Tests : un contact VIP et temporaire garde le comportement VIP ; aucun effet sur le compteur d'appels.
+4. Option « Appels pendant la fenêtre » : sonnerie + vibration normales, ou vibration seule.
+5. Écran : liste, création (durée, dates, sans fin), révocation.
+- Tests réels : +49 Twilio enregistré dans le répertoire (nom de test) et retiré des VIP, fenêtre de 10 min ; la première réponse WhatsApp alerte ; après expiration, plus rien ; appel Twilio pendant la fenêtre, option activée puis désactivée ; fenêtre sans fin puis révocation.
+
+## Lot 5 — V0.5, veille des versions de SOS Ring
+
+- Écran « Nouveautés » avec pastille de non-lus, workflow mensuel (docs/SOS_RING_UPSTREAM_WATCH.md).
+- Tests unitaires : pagination, préversions, erreurs réseau, compteur de non-lus. Test réel en mode avion.
+
+## Lot 6 — V1.0
+
+- Toute la matrice de tests sur le S25, puis un usage réel sur plusieurs jours.
