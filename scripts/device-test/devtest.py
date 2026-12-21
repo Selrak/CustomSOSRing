@@ -270,6 +270,109 @@ def ring_only(env, cancel_after=30):
     return {"call_sid": sid, "placed_at": started, "cancel": twilio_cancel(env, sid)}
 
 
+def log_line(msg):
+    print(time.strftime("%Y-%m-%d %H:%M:%S"), msg, flush=True)
+
+
+def power_source():
+    out = subprocess.run(["pmset", "-g", "batt"], capture_output=True, text=True).stdout
+    return out.splitlines()[0].replace("Now drawing from ", "").strip("'") if out else "unknown"
+
+
+def night_call(env, at, late_minutes=10, cancel_after=30):
+    """Ring once at a fixed clock time (T19), with no ADB.
+
+    Waits on the wall clock, not on a timer: a Mac that slept does not shift the call. If it
+    wakes up more than `late_minutes` after the target, the call is cancelled, never placed late.
+    """
+    hour, minute = map(int, at.split(":"))
+    now = time.time()
+    t = time.localtime(now)
+    target = time.mktime((t.tm_year, t.tm_mon, t.tm_mday, hour, minute, 0, 0, 0, -1))
+    if target <= now:
+        target += 86400
+    log_line(f"night call planned at {time.strftime('%Y-%m-%d %H:%M', time.localtime(target))}, "
+             f"cancelled if more than {late_minutes} min late; power: {power_source()}")
+    last_report = now
+    while True:
+        now = time.time()
+        if now >= target:
+            break
+        if now - last_report >= 3600:
+            log_line(f"waiting; power: {power_source()}")
+            last_report = now
+        time.sleep(min(30, target - now))
+    delay = now - target
+    if delay > late_minutes * 60:
+        log_line(f"woke {round(delay / 60)} min late (the Mac slept?): call cancelled")
+        return {"placed": False, "late_minutes": round(delay / 60)}
+    log_line(f"calling ({round(delay)} s after the target); power: {power_source()}")
+    out = ring_only(env, cancel_after)
+    log_line(f"done: {out}")
+    return {"placed": True, **out}
+
+
+def idle_proof(at, window_minutes=10):
+    """From Android's battery history: screen, deep idle and app use around a call (T19).
+
+    Returns the screen-off period that contains the call, the idle state when it rang, whether
+    the app came to the foreground during that period, and the charger state.
+    """
+    raw = adb("shell", "dumpsys batterystats --history")
+    year = time.localtime().tm_year
+    events = []
+    for line in raw.splitlines():
+        m = re.match(r"\s*(\d\d-\d\d \d\d:\d\d:\d\d)\.\d+ \S+ (.*)", line)
+        if not m:
+            continue
+        ts = time.mktime(time.strptime(f"{year}-{m.group(1)}", "%Y-%m-%d %H:%M:%S"))
+        events.append((ts, m.group(2)))
+    if not events:
+        sys.exit("no battery history")
+    day, hm = (at.split(" ") + [None])[:2] if " " in at else (time.strftime("%m-%d"), at)
+    target = time.mktime(time.strptime(f"{year}-{day} {hm}", "%Y-%m-%d %H:%M"))
+    fmt = lambda x: time.strftime("%m-%d %H:%M:%S", time.localtime(x)) if x else None
+    calls = [ts for ts, e in events if "+phone_in_call" in e and abs(ts - target) <= window_minutes * 60]
+    ring = calls[0] if calls else None
+    ref = ring or target
+    before = [(ts, e) for ts, e in events if ts < ref]  # the call itself turns the screen on
+    screen_off = next((ts for ts, e in reversed(before) if re.search(r"(^|\s)-screen(\s|$)", e)), None)
+    screen_on_before = next((ts for ts, e in reversed(before) if re.search(r"(^|\s)\+screen(\s|$)", e)), None)
+    if screen_on_before and screen_off and screen_on_before > screen_off:
+        screen_off = None  # the screen was on when the call came
+    idle = next((re.search(r"device_idle=(\w+)", e).group(1) for ts, e in reversed(before) if "device_idle=" in e), None)
+    idle_since = None
+    if idle:
+        for ts, e in reversed(before):
+            if "device_idle=" in e:
+                if re.search(r"device_idle=(\w+)", e).group(1) != idle:
+                    break
+                idle_since = ts
+    night = [(ts, e) for ts, e in before if ts >= ref - 6 * 3600]
+    deep_entries = [ts for ts, e in night if "device_idle=full" in e]
+    screen_ons = [fmt(ts) for ts, e in night if re.search(r"(^|\s)\+screen(\s|$)", e)]
+    apps_shown = [f"{fmt(ts)} {re.search(r'[+]top=[^:]+:\"([^\"]+)', e).group(1)}"
+                  for ts, e in night if "+top=" in e and re.search(r'[+]top=[^:]+:\"([^\"]+)', e)]
+    app_top = [fmt(ts) for ts, e in night if "+top=" in e and PKG in e]
+    plugged = [fmt(ts) for ts, e in night if re.search(r"plug=(ac|usb|wireless)", e)]
+    return {
+        "history_starts": fmt(events[0][0]),
+        "call_seen_by_android": fmt(ring),
+        "screen_off_since": fmt(screen_off),
+        "screen_off_hours": round((ref - screen_off) / 3600, 1) if screen_off else 0,
+        "idle_state_at_call": idle,
+        "idle_state_since": fmt(idle_since),
+        "in_the_6_hours_before": {
+            "deep_idle_entries": len(deep_entries),
+            "first_deep_idle": fmt(deep_entries[0]) if deep_entries else None,
+            "screen_turned_on": screen_ons,
+            "apps_in_foreground": apps_shown,
+            "app_under_test_opened": app_top,
+            "charger_plugged": plugged,
+        },
+    }
+
+
 def attempts():
     """The app's pending repeated-call history: proof it saw a call, with its age."""
     raw = adb("exec-out", f"run-as {PKG} cat shared_prefs/sosring_call_attempts.xml", check=False)
@@ -570,6 +673,11 @@ def main():
     r = sub.add_parser("ring-only", help="one Twilio call, no ADB, cancelled after N seconds")
     r.add_argument("--cancel-after", type=int, default=30)
     sub.add_parser("attempts", help="the app's repeated-call history (what it saw)")
+    nc = sub.add_parser("night-call", help="T19: one call at a fixed time, no ADB, cancelled if late")
+    nc.add_argument("--at", required=True, help="HH:MM, local time")
+    nc.add_argument("--late", type=int, default=10, help="minutes of delay after which the call is cancelled")
+    ip = sub.add_parser("idle-proof", help="T19: screen, deep idle and app use around a call")
+    ip.add_argument("--at", required=True, help="call time, HH:MM today or MM-DD HH:MM")
     t = sub.add_parser("temp-add", help="replace the temporary authorizations with one (lot 4)")
     t.add_argument("--name", required=True, help="contact name as WhatsApp shows it")
     t.add_argument("--number")
@@ -597,6 +705,10 @@ def main():
         out = ring_only(twilio_env(), a.cancel_after)
     elif a.cmd == "attempts":
         out = attempts()
+    elif a.cmd == "night-call":
+        out = night_call(twilio_env(), a.at, a.late)
+    elif a.cmd == "idle-proof":
+        out = idle_proof(a.at)
     elif a.cmd == "temp-add":
         out = temp_add(a.name, a.number, a.apps.split(","), a.minutes, a.calls, a.message, a.escalation)
     elif a.cmd == "temp-clear":
