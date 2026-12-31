@@ -22,7 +22,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
 | T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
-| T44 | Appel WhatsApp vers le compte **actif** du S25 : un manqué, un décroché ; puis d'un vrai proche | Préalable à R37 de la [roadmap](ROADMAP.md). Compte inactif déjà observé le 31/12 |
+| T44 | Appel WhatsApp avec alerte, compte actif : sous un laisser-passer, un manqué et un décroché ; puis un appel WhatsApp et un appel ordinaire d'un VIP ; puis un vrai proche | Codé le 31/12, jamais essayé en réel. Refaire aussi T2 : le code des appels a changé |
 | T43 | Message Telegram d'une personne en laisser-passer | Telegram jamais essayé ; Twilio ne le propose pas |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
@@ -35,10 +35,15 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 Deux appels du compte FR (ordinateur) vers le compte DE du S25, alors **inactif** dans WhatsApp. Aucun décroché. L'application observait sans alerter.
 
 - **Début et fin visibles** : notification de catégorie « appel » dès la sonnerie, retirée par WhatsApp à la fin (après 10 s et 29 s).
-- Android ne signale pas l'appel : l'état téléphonique reste « au repos ». La notification est donc le seul moyen.
+- Android ne signale pas l'appel : l'état téléphonique reste « au repos ».
 - **L'écran ne s'allume pas** : pour un compte inactif, WhatsApp ne demande pas l'affichage plein écran.
 - Le titre est le numéro du compte appelé, pas l'appelant. Après un appel manqué, une notification « Appels manqués » donne le nom de l'appelant dans son texte.
-- Pas encore vu : le texte pendant la sonnerie, un appel vers le compte actif, un appel décroché.
+
+Puis un appel vers le même compte, devenu **actif** :
+
+- Android signale l'appel, **sans numéro**, puis sa fin. La notification arrive 0,3 s après avec l'appelant dans le titre (ici son numéro, absent du répertoire).
+- L'écran s'allume, par l'affichage plein écran de WhatsApp.
+- Pas encore vu : un appel décroché, et le texte pendant la sonnerie pour un compte inactif.
 
 ## 31/12/2026 — Appel, SMS et WhatsApp par Twilio sur le nouveau moteur (T42)
 

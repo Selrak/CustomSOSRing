@@ -29,7 +29,8 @@ Deux mécanismes distincts :
 - Seuls comptent les appels du même numéro : A puis B ne déclenche rien. Un double appel pendant une communication ne compte pas en plus.
 - Un appel que le réseau renvoie dans les 2 s suivant la fin du précédent est le même appel, pas un 2ᵉ.
 - Changer un réglage d'appel ou la liste des VIP remet les compteurs à zéro. Un redémarrage aussi. La pause, non.
-- Les appels WhatsApp ou Telegram ne comptent pas.
+- **Un appel WhatsApp, vocal ou vidéo, compte comme un appel ordinaire** : un appel WhatsApp puis un appel ordinaire de la même personne font deux appels. De même pour les accès temporaires (§ 3.3). Exceptions : les appels de groupe et ceux d'un compte WhatsApp qui n'est pas le compte actif du téléphone.
+- Les appels Telegram ne comptent pas.
 
 ### 2.2 L'alerte
 
@@ -87,6 +88,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 - **SMS et appels** : par le numéro, quel que soit son format (`06…`, `+33 6…`, `0033…`, `+33 (0)6…`).
 - **WhatsApp** : par le nom affiché, sans tenir compte des accents ni de la casse, dès le premier message.
 - Une personne non autorisée qui porte exactement le même nom affiché alerte aussi. À l'inverse, un nom différent de celui de WhatsApp n'alerte pas.
+- **Appels WhatsApp** : par le numéro si WhatsApp l'affiche ou si le nom affiché est dans le répertoire ; sinon par le nom affiché.
 - Les groupes sont ignorés.
 
 ### 3.4 Plusieurs accès pour la même personne

@@ -183,6 +183,42 @@ class CallMonitorService : Service() {
 
     private var currentRingingNumber: String? = null
 
+    /** Ringing without a number: a hidden caller, or a WhatsApp call whose notification says who it is. */
+    private var numberlessRing = false
+    private var appCaller: AppCaller? = null
+
+    private fun alertFor(number: String?, caller: AppCaller?) {
+        val vipContact = if (caller != null) AppCallPolicy.vip(caller, prefs.getContacts()) else number?.let(::findVipContact)
+        val decision = repeatCalls.onRinging(vipContact)
+        if (decision?.shouldRing == true && vipContact != null) {
+            overrideAudio(vipContact.number, decision)
+        } else {
+            // Lot 4: a temporary authorization may let this call through, moderately.
+            // No number: hidden caller, only an "everyone" access covers it.
+            startTemporaryCallAlert(number, caller)
+        }
+    }
+
+    /** WhatsApp shows an incoming call. It can come before or after Android's own ringing signal. */
+    fun onAppCallRinging(caller: AppCaller) {
+        if (appCaller != null) return // Posted twice for one call.
+        appCaller = caller
+        Log.i(TAG, "WhatsApp call: number known=${caller.numbers.isNotEmpty()}, ringing=$numberlessRing")
+        if (!numberlessRing) return
+        // An "everyone" access may already alert: now that the caller is known, decide again.
+        suspendTemporaryAlert()
+        alertFor(null, caller)
+    }
+
+    /** Answered, refused or missed. Android's signal follows and restores the audio state. */
+    fun onAppCallStoppedRinging() {
+        if (appCaller == null) return
+        appCaller = null
+        if (!numberlessRing) return
+        stopTemporaryCallVibration()
+        if (isOverriding && overrideKind == OverrideKind.CALL) stopRingtoneAndVibration()
+    }
+
     private val phoneReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
@@ -204,17 +240,12 @@ class CallMonitorService : Service() {
                 TelephonyManager.EXTRA_STATE_RINGING -> {
                     this@CallMonitorService.warnIfCriticalPermsMissing()
                     if (isOverriding && overrideKind == OverrideKind.MESSAGE) restoreAudio()
-                    val vipContact = number?.let(::findVipContact)
-                    val decision = repeatCalls.onRinging(vipContact)
-                    if (decision?.shouldRing == true && vipContact != null) {
-                        overrideAudio(vipContact.number, decision)
-                    } else {
-                        // Lot 4: a temporary authorization may let this call through, moderately.
-                        // No number: hidden caller, only an "everyone" access covers it.
-                        startTemporaryCallAlert(number)
-                    }
+                    numberlessRing = number.isNullOrBlank()
+                    alertFor(number, appCaller.takeIf { numberlessRing })
                 }
                 TelephonyManager.EXTRA_STATE_IDLE -> {
+                    numberlessRing = false
+                    appCaller = null
                     stopTemporaryCallVibration()
                     repeatCalls.onIdle()
                     if (isOverriding && overrideKind == OverrideKind.CALL) {
@@ -223,6 +254,7 @@ class CallMonitorService : Service() {
                     }
                 }
                 TelephonyManager.EXTRA_STATE_OFFHOOK -> {
+                    numberlessRing = false
                     stopTemporaryCallVibration()
                     repeatCalls.onAnswered()
                     if (isOverriding && overrideKind == OverrideKind.MESSAGE) restoreAudio()
@@ -380,12 +412,15 @@ class CallMonitorService : Service() {
     private var temporaryCallVibration = false
 
     /** Ring and vibrate normally, or vibrate only, for a call covered by a temporary authorization. */
-    private fun startTemporaryCallAlert(number: String?) {
+    private fun startTemporaryCallAlert(number: String?, caller: AppCaller?) {
         if (!PausePolicy.allowsAlert(fromVip = false, paused = prefs.isPaused)) return
         val store = TemporaryAuthorizationStore(this)
-        when (TemporaryAuthorizationPolicy.callMode(store.all(), System.currentTimeMillis(), number, store.nightHours)) {
+        val now = System.currentTimeMillis()
+        val mode = if (caller != null) AppCallPolicy.callMode(caller, store.all(), now, store.nightHours)
+            else TemporaryAuthorizationPolicy.callMode(store.all(), now, number, store.nightHours)
+        when (mode) {
             TemporaryCallMode.RING_AND_VIBRATE -> {
-                if (!beginAudioOverride(number.orEmpty(), OverrideKind.CALL, TEMPORARY_CALL_VOLUME_PERCENT, fromVip = false)) return
+                if (!beginAudioOverride(number ?: caller?.numbers?.firstOrNull().orEmpty(), OverrideKind.CALL, TEMPORARY_CALL_VOLUME_PERCENT, fromVip = false)) return
                 startOverrideSound(null)
                 startOverrideVolumeMonitor()
                 startVibration(strong = false)

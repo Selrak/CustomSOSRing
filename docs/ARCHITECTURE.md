@@ -51,6 +51,8 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 
 ### Reconnaître un contact
 - **WhatsApp par le nom** : la notification ne donne qu'un identifiant anonyme (`…@lid`), pas de numéro. Après la première reconnaissance, on mémorise le lien entre l'empreinte de la conversation et l'accès. Ce lien ne sert qu'à reconnaître un contact dont le nom affiché change : il ne passe jamais devant un accès plus récent, et il est oublié quand l'accès est modifié.
+- **Appels WhatsApp : l'état du téléphone, complété par la notification** (`AppCallPolicy`). Android signale ces appels comme un appel masqué ; la notification de WhatsApp donne l'appelant environ 0,3 s après. On transmet cet appelant au compteur existant pour la même sonnerie, sans second mécanisme : les règles des VIP sont inchangées. Une alerte « Tout le monde » déjà lancée est arrêtée, puis décidée de nouveau.
+- **Compte WhatsApp inactif : non géré**. Android ne signale alors aucun appel, et le titre de la notification est le compte appelé, pas l'appelant.
 - **Pas d'appairage** pour les accès temporaires : il consommerait le premier message, souvent le seul.
 - **Une seule règle de priorité, le dernier activé** : pour une même personne, pour « Tout le monde » et pour les homonymes. Pas de question à l'utilisateur, pas d'exception à retenir. « Le plus insistant gagne » est abandonné : il aurait fait sonner Sam en pleine réunion malgré un « Sam vibre 30 min » tout récent.
 - **Priorité portée par une heure d'activation**, distincte du début et de l'ordre de la liste : un raccourci touché de nouveau repasse premier sans recréer l'accès.

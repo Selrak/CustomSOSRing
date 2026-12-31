@@ -35,6 +35,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
+        if (isIncomingAppCall(sbn)) CallMonitorService.getInstance()?.onAppCallStoppedRinging()
         // Opening the conversation stops the escalating reminder; a swipe only if the text was visible.
         // Only the notification carrying the reminder matters (not WhatsApp's group summary, etc.).
         if (TemporaryAuthorizationStore(this).pendingEscalation?.notificationKey != sbn.key) return
@@ -69,6 +70,12 @@ class VipMessageNotificationListener : NotificationListenerService() {
         if (sbn.packageName == packageName) return
         val app = VipMessageNotificationPolicy.appForPackage(sbn.packageName, defaultSmsPackage()) ?: return
         val notification = sbn.notification ?: return
+        if (isIncomingAppCall(sbn)) {
+            AppCallPolicy.caller(notification.extras.getCharSequence(Notification.EXTRA_TITLE)) {
+                SmsVipResolver.numbersForContactName(this, it)
+            }?.let { CallMonitorService.getInstance()?.onAppCallRinging(it) }
+            return
+        }
         val rawMessages = notification.extras
             .getParcelableArray(Notification.EXTRA_MESSAGES)
             .orEmpty()
@@ -188,6 +195,12 @@ class VipMessageNotificationListener : NotificationListenerService() {
         }
     }
 
+    private fun isIncomingAppCall(sbn: StatusBarNotification): Boolean {
+        val n = sbn.notification ?: return false
+        return AppCallPolicy.isIncomingCall(sbn.packageName, n.category,
+            n.extras.getInt(EXTRA_CALL_TYPE, 0), n.extras.getBoolean(EXTRA_WHATSAPP_GROUP_CALL))
+    }
+
     /** The default SMS app, re-read at most once a minute: it changes only from the system settings. */
     private fun defaultSmsPackage(): String? {
         val now = SystemClock.elapsedRealtime()
@@ -271,6 +284,9 @@ class VipMessageNotificationListener : NotificationListenerService() {
     companion object {
         private const val TAG = "SOSRingMessages"
         private const val MESSAGE_TIME_KEY = "time"
+        /** Notification.EXTRA_CALL_TYPE, public since Android 12 only. */
+        private const val EXTRA_CALL_TYPE = "android.callType"
+        private const val EXTRA_WHATSAPP_GROUP_CALL = "isGroupCall"
         private const val DEFAULT_SMS_CACHE_MS = 60_000L
 
         @Volatile

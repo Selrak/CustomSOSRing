@@ -153,8 +153,13 @@ object TemporaryAuthorizationPolicy {
     fun callMode(
         authorizations: List<TemporaryAuthorization>, now: Long, incoming: String?,
         night: NightHours = NightHours.DEFAULT, zone: ZoneId = ZoneId.systemDefault()
+    ): TemporaryCallMode = callMode(authorizations, now, night, zone) { it.covers(incoming) }
+
+    fun callMode(
+        authorizations: List<TemporaryAuthorization>, now: Long, night: NightHours,
+        zone: ZoneId = ZoneId.systemDefault(), covers: (TemporaryAuthorization) -> Boolean
     ): TemporaryCallMode = byPriority(authorizations).firstOrNull {
-        it.callMode != TemporaryCallMode.NONE && isAvailable(it, now, night, zone) && (it.everyone || it.covers(incoming))
+        it.callMode != TemporaryCallMode.NONE && isAvailable(it, now, night, zone) && (it.everyone || covers(it))
     }?.callMode ?: TemporaryCallMode.NONE
 
     fun afterMaximum(settings: EscalationSettings, contactIsVip: Boolean): AfterMaximum =

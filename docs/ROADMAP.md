@@ -14,12 +14,10 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste 
 - **R18.4 Heures de nuit reprises d'Android** : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
 - **R18.6 « Tout le monde », appels des autres applications** : à étudier application par application, en dernier. Appels WhatsApp : voir R37. Groupes : voir R19.
 
-### R37. Appels WhatsApp — idée, 31/12/2026
-Un appel WhatsApp compte **par défaut comme un appel standard**. Une option dans « Plus de réglages » permettra de les distinguer. Aujourd'hui ils ne sont pas gérés, ni pour les VIP ni pour les laisser-passer.
-- Essai prévu : WhatsApp du compte FR ouvert sur un ordinateur, qui appelle le compte DE du S25 (T44).
-- À vérifier d'abord sur le S25 : ce que contient la notification d'un appel WhatsApp (nom, début, fin, appel manqué), seul moyen de le détecter ; WhatsApp ne donne pas de numéro, la personne serait reconnue par son nom.
-- Décidé : la règle vaut aussi pour les VIP, et un appel WhatsApp compte dans « au 2ᵉ appel » (un appel WhatsApp puis un appel standard font deux appels).
-- À régler : pendant l'alerte, WhatsApp sonne déjà lui-même si le téléphone n'est pas en silencieux.
+### R37. Appels WhatsApp, suite — idée, 31/12/2026
+Un appel WhatsApp compte comme un appel standard ([spécification](SPECIFICATION.md), § 2.1). Reste :
+- **Une option dans « Plus de réglages » pour les distinguer** : à préciser, par exemple les ignorer dans un laisser-passer donné.
+- **Compte WhatsApp inactif** du téléphone : la notification de l'appel ne montre pas l'appelant dans son titre ; son texte pendant la sonnerie reste à voir.
 
 ### R39. Choisir le nombre d'appels qui fait sonner un VIP — idée, 31/12/2026
 Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas risquer de casser l'alerte des VIP**, dont le mode « au 2ᵉ appel » est éprouvé. Premier examen du code, sans rien changer :
@@ -46,7 +44,7 @@ Si deux laisser-passer finis se ressemblent, le nouveau remplace l'ancien : mêm
 Au 2ᵉ appel de T2, réglée de 10 à 80 %, elle a commencé à un gain de 0,97, donc presque au niveau final. Un VIP sonne fort tout de suite, ce qui n'est pas gênant, mais le réglage ne tient pas sa promesse. Cause probable, à vérifier : les niveaux en décibels que le téléphone Samsung donne pour le volume d'alarme. À traiter avec R2.
 
 ### R40. Personne non reconnue dans WhatsApp si son nom diffère — constat, 31/12/2026
-Un laisser-passer créé avec un autre nom que celui de la fiche contact (par exemple le nom raccourci d'un VIP) ne laisse pas passer ses messages WhatsApp, sans que rien ne le signale (T42). Proposition : quand le numéro est connu, accepter aussi le nom que le répertoire donne à ce numéro. Utile aussi pour R37.
+Un laisser-passer créé avec un autre nom que celui de la fiche contact (par exemple le nom raccourci d'un VIP) ne laisse pas passer ses messages WhatsApp, sans que rien ne le signale (T42). Proposition : quand le numéro est connu, accepter aussi le nom que le répertoire donne à ce numéro. C'est déjà le cas pour les appels WhatsApp.
 
 ### R38. Un SMS compté deux fois — constat, 31/12/2026
 Pour un seul SMS, Google Messages publie la notification puis la met à jour avec un message de plus au compteur, et l'application y voit deux nouveaux messages (T42). Un seul son, mais peut-être deux vibrations, et une relance qui repart. Cause probable : l'empreinte d'un message contient le nombre de messages affichés. Proposition : ne garder que la conversation et l'heure du dernier message.
