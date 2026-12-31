@@ -2,4 +2,5 @@
 <resources>
     <dimen name="shortcut_margin">4dp</dimen>
     <dimen name="conflict_gap">12dp</dimen>
+    <dimen name="photo_disc">36dp</dimen>
 </resources>

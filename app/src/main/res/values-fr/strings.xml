@@ -60,7 +60,7 @@
     <string name="dnd_revoked_warning">Alerte affaiblie : autorise de nouveau l’accès à Ne pas déranger dans les réglages.</string>
     <string name="privacy_title">Confidentialité et licence</string>
     <string name="privacy_data_title">Données</string>
-    <string name="privacy_data_body">Les appels, les contacts et les notifications ne sont lus que sur le téléphone, pour reconnaître qui peut passer. Le texte des messages n’est jamais enregistré ; les conversations sont retenues par une empreinte anonyme.\n\nL’application n’a pas accès à Internet : rien ne sort du téléphone. Ni statistiques, ni suivi, ni publicité.</string>
+    <string name="privacy_data_body">Les appels, les contacts et les notifications ne sont lus que sur le téléphone, pour reconnaître qui peut passer. Le texte des messages n’est jamais enregistré ; les conversations sont retenues par une empreinte anonyme. La photo WhatsApp des personnes que tu as ajoutées est gardée si leur fiche contact n’en a pas.\n\nL’application n’a pas accès à Internet : rien ne sort du téléphone. Ni statistiques, ni suivi, ni publicité.</string>
     <string name="privacy_license_title">Licence</string>
     <string name="privacy_license_body">Logiciel libre, GPL-3.0-or-later, fondé sur SOS Ring de Lorenzo Marci.\n\nCode source : github.com/Selrak/CustomSOSRing\nSOS Ring : github.com/JackRushante/SOSRing</string>
     <string name="privacy_contact_title">Contact</string>

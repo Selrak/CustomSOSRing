@@ -325,10 +325,8 @@ class AccessFragment : Fragment() {
     private fun renderPeople() {
         val group = binding.accessPeople
         group.removeAllViews()
-        fun chip(label: String, checked: Boolean, onClick: () -> Unit) = Chip(requireContext(), null,
-            com.google.android.material.R.attr.chipStyle).apply {
+        fun chip(label: String, checked: Boolean, onClick: () -> Unit) = (layoutInflater.inflate(R.layout.item_person_chip, group, false) as Chip).apply {
             text = label
-            isCheckable = true
             isChecked = checked
             setOnClickListener { onClick() }
             group.addView(this)

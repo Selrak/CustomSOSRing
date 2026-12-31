@@ -27,6 +27,7 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 | Pause | `PausePolicy` |
 | Accueil | `HomeFragment`, dans `MainActivity` |
 | Panneau d'un accès ou d'un raccourci | `AccessForm` (règles), `AccessFragment` (écran), `ContactSuggestions` |
+| Photos : recherche, dessin du rond | `ContactPhotos`, `PhotoDisc` |
 | Widget | `ShortcutWidget` |
 | Textes de l'accueil, du panneau et du widget | `AccessLabels` |
 | Relance | `EscalationPlan`, `TemporaryEscalation`, `SwipeReadPolicy` |
@@ -65,6 +66,8 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - **Un même panneau et un même brouillon** (`AccessDraft`) pour un accès et un raccourci. Une fin non touchée reste vide dans le brouillon : modifier « Vibre » ne relance pas la durée.
 - **Un raccourci n'a jamais de date** : il a une durée, ou un jour de la semaine recalculé à chaque touche. Les raccourcis des premières versions du 31/12/2026, enregistrés avec un jour sous une autre clé, sont lus en nombre de jours.
 - **Conflits calculés pour l'affichage seulement** : la règle « le dernier activé s'applique » n'en dépend pas. Les groupes suivent les liens de proche en proche : « Tout le monde » peut réunir Sam et Léa.
+- **Boutons du panneau sans coche** : la coche élargissait le bouton choisi et faisait passer les suivants à la ligne. Le choix se voit par la couleur seule.
+- **Photos** : lues hors du fil principal et gardées en mémoire, relues à chaque ouverture de l'accueil. WhatsApp n'en met aucune dans le répertoire (vérifié le 31/12/2026) ; restent ses notifications : une copie réduite est gardée, renouvelée au plus une fois par jour, dans un dossier exclu des sauvegardes, sous un nom haché.
 - **Widget** : redessiné à chaque écriture des accès, des raccourcis ou de la pause, et à la prochaine échéance par une alarme qui ne réveille pas le téléphone. Tuiles ajoutées une à une plutôt qu'une liste défilante, qui demanderait un service de plus.
 - **Suggestions** lues dans le répertoire et le journal d'appels à l'ouverture du panneau, jamais enregistrées.
 

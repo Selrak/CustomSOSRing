@@ -111,7 +111,14 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 - S'arrête quand le message est lu, quand l'accès finit ou est arrêté. Balayer la notification compte comme une lecture si le texte était visible.
 - Une seule relance à la fois : un nouveau message autorisé avec relance remplace la précédente.
 
-### 3.7 Raccourcis
+### 3.7 Photos
+
+- Une petite photo ronde précède le nom sur les raccourcis, les accès « En cours » et les VIP. Celle de la **fiche contact** d'abord ; à défaut, celle de **WhatsApp**, prise dans une notification reçue de cette personne : elle n'apparaît donc qu'après son prochain message.
+- **Deux à quatre personnes** partagent le rond : moitiés, tiers ou quarts. La part de qui n'a pas de photo reste vide.
+- **Plus de quatre**, ou plusieurs sans aucune photo : une icône de groupe. **Tout le monde** : une petite terre.
+- **Une personne sans photo** : rien. Dans une liste, sa place reste vide pour que les noms soient alignés ; si personne n'a de photo, la place disparaît.
+
+### 3.8 Raccourcis
 
 - Une seule liste, commune à l'accueil et au **widget** de l'écran d'accueil d'Android.
 - **Une touche** démarre l'accès. S'il est déjà en cours, il est prolongé de la même durée (au moins un jour quand elle est en jours) ; dans les deux cas il devient prioritaire. Un « jusqu'à ce soir », un « jusqu'au prochain… » ou un « sans fin » en cours devient prioritaire sans changer de fin.
@@ -141,7 +148,7 @@ Réglable dans les préférences, 23 h à 7 h par défaut. Elle sert à « sauf 
 - Sauvegarde et restauration chiffrées des réglages et des VIP. Les accès temporaires, les raccourcis et la nuit n'en font pas partie.
 - S'installe à côté du SOS Ring officiel.
 - Un seul écran d'accueil ; les préférences sont derrière la roue dentée. Français et anglais, selon la langue du téléphone. Thèmes clair et sombre, quatre palettes.
-- Confidentialité : ni compte, ni publicité, ni suivi, **ni accès à Internet, à la position ou à l'appareil photo**. Le texte des messages n'est pas enregistré.
+- Confidentialité : ni compte, ni publicité, ni suivi, **ni accès à Internet, à la position ou à l'appareil photo**. Le texte des messages n'est pas enregistré. La photo WhatsApp d'une personne présente dans un accès, un raccourci ou les VIP est gardée sur le téléphone, puis effacée quand la personne n'y est plus.
 
 ## 6. Hérité de SOS Ring, encore présent
 

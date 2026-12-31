@@ -20,11 +20,21 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T35 | Widget : pose, touche, agrandissement, fin d'un accès, pause | Jamais posé sur un vrai écran d'accueil |
 | T36 | En pause : appel VIP (alerte attendue), puis appel d'un contact en accès temporaire (silence attendu) | Nouvelle règle de la pause |
 | T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
+| T39 | Photos : fiche contact, puis message WhatsApp d'une personne ajoutée dont la fiche n'a pas de photo ; `adb logcat` : « WhatsApp notification photo » | On ne sait pas encore si les notifications de WhatsApp portent la photo |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 31/12/2026 — Photos WhatsApp absentes, boutons qui se déplacent
+
+- Photos WhatsApp absentes : aucun message WhatsApp reçu depuis l'installation, donc aucune photo à prendre. WhatsApp n'en fournit aucune dans le répertoire du S25. T39 reste à faire.
+- Boutons du panneau : une sélection déplaçait les noms d'une ligne à l'autre à cause de la coche. Sans coche, aucun déplacement sur 23 sélections et désélections (écran dessiné sur le Mac).
+
+## 31/12/2026 — Installation des photos sur le S25
+
+Surveillance **non relancée** après `adb install -r` : ordre `MY_PACKAGE_REPLACED` marqué `SKIPPED` par Android, dans `dumpsys activity broadcasts history`. Relancée en ouvrant l'application (R30). Vérifier `isForeground=true` après chaque installation.
 
 ## 31/12/2026 — Installation du nouvel accueil sur le S25
 
