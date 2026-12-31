@@ -19,9 +19,6 @@ Un appel WhatsApp compte comme un appel standard ([spécification](SPECIFICATION
 - **Une option dans « Plus de réglages » pour les distinguer** : à préciser, par exemple les ignorer dans un laisser-passer donné.
 - **Compte WhatsApp inactif** du téléphone : la notification de l'appel ne montre pas l'appelant dans son titre ; son texte pendant la sonnerie reste à voir.
 
-### R36. Boutons de la notification cachés jusqu'au toucher — idée, 31/12/2026
-Demandé : tirer une ligne vers la droite pour révéler « +30 min » et « Arrêter ». Android ne transmet pas ce geste à l'application : il balaye toute la notification. Variante possible : un petit bouton « ⋯ » par ligne, qui montre ces boutons. La place gagnée irait aux noms et à un texte plus grand, au prix d'un toucher de plus.
-
 ### R39. Choisir le nombre d'appels qui fait sonner un VIP — idée, 31/12/2026
 Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas risquer de casser l'alerte des VIP**, dont le mode « au 2ᵉ appel » est éprouvé. Premier examen du code, sans rien changer :
 - **Risque de code limité** : le seuil se décide en un seul endroit et le compteur va déjà jusqu'à 4. Une valeur illisible retombe sur « dès le 1ᵉʳ appel », donc du côté sûr. Mais plusieurs écrans supposent qu'il n'existe que deux choix, et l'alerte avant déverrouillage, qui utilise le même compteur, ne le garde qu'en mémoire.
@@ -42,6 +39,9 @@ Toucher un raccourci lance le laisser-passer, le retoucher l'arrête. Aujourd'hu
 Si deux laisser-passer finis se ressemblent, le nouveau remplace l'ancien : mêmes personnes, strictement même durée, départs séparés de quelques minutes au plus. But : supporter les touches répétées sur un raccourci (lancer, arrêter, lancer…), donc à faire avec R33. Déjà en place : relancer un raccourci efface le laisser-passer fini du même raccourci. À préciser : l'écart exact entre les départs (proposition : 5 min) ; faut-il aussi les mêmes réglages (vibre ou sonne, relance) ?
 
 ## Priorité moyenne
+
+### R44. Animer le bouton « ⋯ » de la notification — idée, 31/12/2026
+L'ouverture et la fermeture sont un peu sèches. À l'ouverture, les boutons semblent se déployer depuis les trois points, vers la gauche, en s'étirant. À la fermeture, ils s'écrasent et se fondent dans les trois points. S'inspirer d'une animation standard d'Android. À vérifier d'abord : ce qu'Android permet d'animer dans une notification, où l'application ne dessine pas elle-même.
 
 ### R23. La montée progressive ne monte presque pas sur le S25 — constat, 31/12/2026
 Au 2ᵉ appel de T2, réglée de 10 à 80 %, elle a commencé à un gain de 0,97, donc presque au niveau final. Un VIP sonne fort tout de suite, ce qui n'est pas gênant, mais le réglage ne tient pas sa promesse. Cause probable, à vérifier : les niveaux en décibels que le téléphone Samsung donne pour le volume d'alarme. À traiter avec R2.

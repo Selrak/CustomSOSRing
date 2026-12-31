@@ -42,6 +42,21 @@ class MonitoringNoticePolicyTest {
         assertNull("stopped, then started again", MonitoringNoticePolicy.stillSwiped(stopped, setOf("a"), now + 2))
     }
 
+    @Test fun buttonsAreShownForTenSeconds() {
+        val shown = ShownActions("a", now)
+        assertEquals("a", MonitoringNoticePolicy.actionsFor(shown, now + 9_999))
+        assertNull(MonitoringNoticePolicy.actionsFor(shown, now + 10_000))
+        assertNull(MonitoringNoticePolicy.actionsFor(null, now))
+    }
+
+    @Test fun aDoubleTouchDoesNotStopTheAccess() {
+        val shown = ShownActions("a", now)
+        assertEquals(true, MonitoringNoticePolicy.isDoubleTouch(shown, "a", now + 300))
+        assertEquals(false, MonitoringNoticePolicy.isDoubleTouch(shown, "a", now + 600))
+        assertEquals(false, MonitoringNoticePolicy.isDoubleTouch(shown, "b", now + 300))
+        assertEquals(false, MonitoringNoticePolicy.isDoubleTouch(null, "a", now))
+    }
+
     @Test fun redrawnAtTheNextChange() {
         fun next(list: List<TemporaryAuthorization>, pause: Long = 0, swiped: SwipedNotice? = null) =
             MonitoringNoticePolicy.nextChange(list, pause, swiped, now, zone)

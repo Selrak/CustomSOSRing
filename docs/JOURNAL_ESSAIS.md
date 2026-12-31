@@ -22,7 +22,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
 | T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
-| T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche avec photo visible | Seul « vibre » est essayé. Refaire aussi T2 : le code des appels a changé |
+| T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche avec photo visible | Seul « vibre » est essayé. |
 | T46 | Laisser-passer « Sonne » seul (aucune vibration), puis « Vibre » + « Sonne » : un appel et un message chacun | Tests unitaires seulement |
 | T45b | Appel ordinaire masqué, puis appel Telegram : le secours des appels WhatsApp non identifiés ne doit pas se déclencher | Tests unitaires seulement |
 | T47 | Journal des évènements en réel : un appel et un message de chaque sorte, exporter, effacer ; appel d'un VIP avant déverrouillage | Simulé sur le Mac ; sur le S25, seule l'écriture au démarrage est vérifiée |
@@ -32,6 +32,14 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 31/12/2026 — VIP au 2ᵉ appel, après les changements du code des appels (T2)
+
+Version complète : appels WhatsApp, journal, bouton « ⋯ ». Deux appels Twilio sur la ligne française, 26 s entre les deux sonneries, téléphone en silencieux. 1ᵉʳ appel sans alerte ; 2ᵉ : son à 80 %, vibration, puis volume d'alarme et Ne pas déranger remis. Les deux lignes du journal sont justes (« 1ᵉʳ appel », puis « a vibré et sonné · 2ᵉ appel »), sans numéro dans le fichier.
+
+## 31/12/2026 — Bouton « ⋯ » de la notification (T48)
+
+Installé sur le S25 et approuvé par Selrak, qui trouve seulement l'ouverture et la fermeture un peu sèches ([R44](ROADMAP.md)). Délai de 10 s et double toucher vérifiés en simulation seulement.
 
 ## 31/12/2026 — Journal des évènements, sans téléphone
 

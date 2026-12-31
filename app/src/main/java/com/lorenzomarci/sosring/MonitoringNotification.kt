@@ -22,10 +22,11 @@ object MonitoringNotification {
     private const val DETAIL_SP = 13f
     private const val BUTTON_SP = 13f
     private const val BUTTON_SPACE_DP = 22
+    private const val MORE_DP = 50
     private const val PANEL_MARGINS_DP = 96
     private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
-    fun build(context: Context, channelId: String): Notification {
+    fun build(context: Context, channelId: String, actionsFor: String? = null): Notification {
         val prefs = PrefsManager(context)
         val now = System.currentTimeMillis()
         val pauseUntil = prefs.pauseUntil
@@ -42,7 +43,7 @@ object MonitoringNotification {
             .setDeleteIntent(send(context, MonitoringNotificationReceiver.ACTION_SWIPED, null))
         if (running.isNotEmpty() && !paused) {
             builder.setStyle(NotificationCompat.DecoratedCustomViewStyle())
-                .setCustomBigContentView(unfolded(context, title, running, now))
+                .setCustomBigContentView(unfolded(context, title, running, actionsFor, now))
                 // Shown instead when the phone hides the content on the lock screen: no name.
                 .setPublicVersion(base().build())
         }
@@ -63,7 +64,8 @@ object MonitoringNotification {
         return listOfNotNull(vip, access).joinToString(" · ")
     }
 
-    private fun unfolded(context: Context, title: String, running: List<TemporaryAuthorization>, now: Long): RemoteViews {
+    /** The buttons are only shown for [actionsFor]; the other lines have a "⋯", which leaves room for the names. */
+    private fun unfolded(context: Context, title: String, running: List<TemporaryAuthorization>, actionsFor: String?, now: Long): RemoteViews {
         val pkg = context.packageName
         val root = RemoteViews(pkg, R.layout.notif_accesses)
         root.setTextViewText(R.id.notifTitle, title)
@@ -74,17 +76,23 @@ object MonitoringNotification {
             val names = AccessLabels.names(context, a.people, a.everyone)
             val row = RemoteViews(pkg, R.layout.notif_access_row)
             val extension = AccessLabels.extension(context, TemporaryAccessRules.defaultExtension(a))
-            val width = textWidth(context, listOfNotNull(extension.takeIf { a.endMillis != null }, context.getString(R.string.access_stop)))
+            val actions = a.id == actionsFor
+            val width = if (actions) textWidth(context, listOfNotNull(extension.takeIf { a.endMillis != null }, context.getString(R.string.access_stop)))
+                else textWidth(context, emptyList()) - MORE_DP * context.resources.displayMetrics.density
             row.setTextViewText(R.id.notifName, if (a.everyone) names else NoticeText.names(AccessLabels.each(a.people),
                 context.getString(R.string.several_contacts)) { measure(context, it, NAME_SP, true) <= width })
             row.setTextViewText(R.id.notifDetail, AccessLabels.running(context, a, now).takeIf { measure(context, it, DETAIL_SP, false) <= width }
                 ?: AccessLabels.runningShort(context, a, now))
             row.setContentDescription(R.id.notifAccess, names + ", " + AccessLabels.running(context, a, now))
             row.setOnClickPendingIntent(R.id.notifAccess, open(context, a.id))
+            row.setViewVisibility(R.id.notifActions, if (actions) View.GONE else View.VISIBLE)
+            row.setContentDescription(R.id.notifActions, context.getString(R.string.notif_actions) + ", " + names)
+            row.setOnClickPendingIntent(R.id.notifActions, send(context, MonitoringNotificationReceiver.ACTION_MORE, a.id))
             row.setTextViewText(R.id.notifExtend, extension)
             row.setContentDescription(R.id.notifExtend, "$extension, $names")
-            row.setViewVisibility(R.id.notifExtend, if (a.endMillis == null) View.GONE else View.VISIBLE)
+            row.setViewVisibility(R.id.notifExtend, if (!actions || a.endMillis == null) View.GONE else View.VISIBLE)
             row.setOnClickPendingIntent(R.id.notifExtend, send(context, MonitoringNotificationReceiver.ACTION_EXTEND, a.id))
+            row.setViewVisibility(R.id.notifStop, if (actions) View.VISIBLE else View.GONE)
             row.setContentDescription(R.id.notifStop, context.getString(R.string.access_stop) + ", " + names)
             row.setOnClickPendingIntent(R.id.notifStop, send(context, MonitoringNotificationReceiver.ACTION_STOP, a.id))
             root.addView(R.id.notifRows, row)
@@ -137,6 +145,7 @@ class MonitoringNotificationReceiver : BroadcastReceiver() {
         when (intent.action) {
             ACTION_SWIPED -> CallMonitorService.getInstance()?.onNotificationSwiped()
             ACTION_REFRESH -> CallMonitorService.getInstance()?.refreshNotification()
+            ACTION_MORE -> id?.let { CallMonitorService.getInstance()?.showActions(it) }
             ACTION_EXTEND -> edit(context, id) { a, now -> TemporaryAccessRules.extend(a, TemporaryAccessRules.defaultExtension(a), now) }
             ACTION_STOP -> edit(context, id) { a, now -> TemporaryAccessRules.stop(a, now) }
         }
@@ -144,6 +153,7 @@ class MonitoringNotificationReceiver : BroadcastReceiver() {
 
     /** An access that ended while its button was still shown must not start again. */
     private fun edit(context: Context, id: String?, change: (TemporaryAuthorization, Long) -> TemporaryAuthorization) {
+        if (CallMonitorService.getInstance()?.takeActions(id) == false) return
         val store = TemporaryAuthorizationStore(context)
         val now = System.currentTimeMillis()
         store.save(store.all().map { if (it.id == id && TemporaryAccessRules.isCurrent(it, now)) change(it, now) else it })
@@ -156,6 +166,7 @@ class MonitoringNotificationReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_SWIPED = "fr.selrak.appelsurgents.NOTICE_SWIPED"
         const val ACTION_REFRESH = "fr.selrak.appelsurgents.NOTICE_REFRESH"
+        const val ACTION_MORE = "fr.selrak.appelsurgents.ACCESS_ACTIONS"
         const val ACTION_EXTEND = "fr.selrak.appelsurgents.ACCESS_EXTEND"
         const val ACTION_STOP = "fr.selrak.appelsurgents.ACCESS_STOP"
     }

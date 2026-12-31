@@ -305,4 +305,5 @@
     <string name="log_why_read">lu ou balayé</string>
     <string name="log_why_access_over">laisser-passer fini</string>
     <string name="log_why_max">100 % atteints</string>
+    <string name="notif_actions">Actions</string>
 </resources>
