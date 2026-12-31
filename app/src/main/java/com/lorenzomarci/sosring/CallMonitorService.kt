@@ -308,10 +308,12 @@ class CallMonitorService : Service() {
 
     /** The notification of the ringing call to WhatsApp's inactive account. Android announces no such call. */
     private var inactiveAccountCall: String? = null
+    /** Notifications still shown: an update of one is never a new call, even once its alert is over. */
+    private val inactiveAccountShown = mutableSetOf<String>()
     private val inactiveAccountEnd = android.os.Handler(android.os.Looper.getMainLooper())
 
     fun onInactiveAccountRinging(notificationKey: String, caller: AppCaller) {
-        if (notificationKey == inactiveAccountCall) return
+        if (!inactiveAccountShown.add(notificationKey)) return
         // The notification of a call can still be there when the same person calls again.
         endInactiveAccountCall()
         if (repeatCalls.busy || !isCallStateIdle()) {
@@ -329,6 +331,7 @@ class CallMonitorService : Service() {
     }
 
     fun onNotificationGone(notificationKey: String) {
+        inactiveAccountShown.remove(notificationKey)
         if (notificationKey == inactiveAccountCall) endInactiveAccountCall()
     }
 
