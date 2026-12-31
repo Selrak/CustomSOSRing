@@ -9,19 +9,19 @@ Chaque entrée dit d'où elle vient : **idée** (demande de Selrak) ou **constat
 ## Priorité élevée
 
 ### R18. Moteur des accès temporaires — idée, 31/12/2026
-Les règles nécessaires à la refonte, **à traiter avant R1 et séparément** : questions, spec, code et tests unitaires, sans toucher aux écrans. Décidé par Selrak, sauf ce qui est marqué « proposé ».
+Les règles nécessaires à la refonte, **à traiter avant R1 et séparément** : questions, spec, code et tests unitaires, sans toucher aux écrans. Décidé par Selrak.
 
 - **R18.1 Plusieurs accès pour la même personne.** « Sam vibre jusqu'à dimanche » et « Sam sonne pendant 30 min » coexistent. **Le dernier activé s'applique**, puis l'autre reprend. Aujourd'hui, si la conversation WhatsApp est déjà associée au premier, le second est ignoré.
-  - Proposé : la même règle vaut entre Sam et « Tout le monde », sans exception ni question à l'utilisateur.
-  - Proposé : un accès ne compte que pour ce qu'il laisse passer à cet instant. S'il exclut les messages, s'il est dans sa pause de nuit ou s'il n'a pas commencé, le suivant s'applique.
-  - Proposé : « +30 min » ne change pas l'ordre ; toucher un raccourci remet son accès en premier.
+  - La même règle vaut entre Sam et « Tout le monde », sans exception ni question à l'utilisateur.
+  - Un accès ne compte que pour ce qu'il laisse passer à cet instant. S'il exclut les messages, s'il est dans sa pause de nuit ou s'il n'a pas commencé, le suivant s'applique.
+  - « +30 min » ne change pas l'ordre ; toucher un raccourci remet son accès en premier.
 - **R18.2 Plusieurs personnes** dans un même accès. Un accès en cours est modifiable, par exemple pour retirer une personne.
 - **R18.3 Prolonger** : +30 min, ou +1 jour pour un accès « jusqu'à tel jour » ; davantage de choix dans le panneau.
 - **R18.4 Fin un jour donné**, 23 h par défaut, et **« Sauf la nuit »**, active par défaut dans ce cas. Ne concerne que l'accès qui porte l'option. Un message reçu la nuit n'alerte ni sur le moment ni le matin ; une relance en cours s'arrête au début de la nuit. Heures de nuit dans les préférences générales, reprises d'Android si possible : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
 - **R18.5 Raccourcis** : une seule liste enregistrée, commune à l'application et au widget.
 - **R18.6 « Tout le monde »** : tout contact ou numéro, connu ou non, numéros masqués compris ; appels **et messages**, de toutes les applications de communication. Les appels WhatsApp et autres ne sont pas gérés aujourd'hui et ne se voient que par leur notification : à étudier application par application. Le plus gros morceau, proposé en dernier.
   - Le 1ᵉʳ appel d'un VIP suit « Tout le monde » ; l'appel qui déclenche son alerte d'urgence la déclenche toujours.
-  - Proposé : les groupes restent ignorés, comme aujourd'hui.
+  - Groupes : ignorés pour l'instant, voir R19.
 - **R18.7 Vibre ou Sonne** : un seul choix pour les appels et les messages, chacun pouvant être coupé.
 - **R18.8 Supprimer les heures calmes** héritées de SOS Ring, qui coupent aussi les VIP. La pause manuelle reste.
 
@@ -41,6 +41,9 @@ La décision du 18/12 dit : un VIP déclenche toujours le maximum. Or la montée
 Si le téléphone est déjà audible, l'application n'ajoute pas de son. C'est voulu pour le message lui-même, que WhatsApp fait déjà sonner, mais pas pour les relances suivantes : elles vibrent sans son. Trouvé en lisant le code, à confirmer sur le téléphone.
 
 ## Priorité moyenne
+
+### R19. Groupes WhatsApp — idée, 31/12/2026
+Les groupes sont ignorés aujourd'hui. « Tout le monde » pourrait légitimement les inclure. Mis de côté par Selrak ; à décider : inclus ou non dans « Tout le monde », et accès pour un groupe précis.
 
 ### R4. Modifier un accès existant — idée
 Changer durée, messages, appels ou relance sans révoquer puis recréer. À traiter avec R18.
