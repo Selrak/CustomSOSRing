@@ -25,38 +25,36 @@ class RepeatCallStore(context: Context, private val prefs: PrefsManager, phoneBu
         } else {
             tracker.restore(JSONObject(), checkedElapsed, windowMs, phoneBusy)
         }
-        checkGates()
+        checkClock()
         save()
     }
 
     fun onRinging(contact: VipContact?): CallAlertDecision? {
-        val allowed = checkGates()
+        checkClock()
         val mode = contact?.callAlertMode?.takeUnless { it == CallAlertMode.INHERIT } ?: prefs.callAlertMode
         val key = contact?.let {
             MessageDigest.getInstance("SHA-256").digest(PhoneUtils.normalize(it.number).toByteArray())
                 .joinToString("") { byte -> "%02x".format(byte) }
         }
-        val result = tracker.onRinging(key, allowed, checkedElapsed, windowMs, mode, prefs.volumePercent,
+        val result = tracker.onRinging(key, true, checkedElapsed, windowMs, mode, prefs.volumePercent,
             prefs.escalateCallVolume && !prefs.callRampEnabled)
         save()
         return result
     }
 
-    fun onAnswered() { checkGates(); tracker.onAnswered(); save() }
-    fun onIdle() { checkGates(); tracker.onIdle(checkedElapsed); save() }
+    fun onAnswered() { checkClock(); tracker.onAnswered(); save() }
+    fun onIdle() { checkClock(); tracker.onIdle(checkedElapsed); save() }
     fun reset() { tracker.resetHistory(); save() }
 
-    private fun checkGates(): Boolean {
+    /** A changed clock or a long silence forgets the past calls. Nothing suspends the VIPs. */
+    private fun checkClock() {
         val now = SystemClock.elapsedRealtime()
         val wall = System.currentTimeMillis()
-        val allowed = AlertGatePolicy.allowsCall(prefs.isServiceEnabled, prefs.isMuted, prefs.isInQuietPeriod())
         val clockChanged = now < checkedElapsed || abs((wall - checkedWall) - (now - checkedElapsed)) > 2_000L
-        if (!allowed || clockChanged || now - checkedElapsed > windowMs ||
-            QuietHoursPolicy.wasQuietBetween(prefs.getQuietRules(), checkedWall, wall)) tracker.resetHistory()
+        if (clockChanged || now - checkedElapsed > windowMs) tracker.resetHistory()
         tracker.prune(now, windowMs)
         checkedElapsed = now
         checkedWall = wall
-        return allowed
     }
 
     private fun save() {

@@ -6,7 +6,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.util.Calendar
 
 class ConfigExporterTest {
 
@@ -19,9 +18,6 @@ class ConfigExporterTest {
         contacts = listOf(
             VipContact(name = "Clizia", number = "+393515713262", ringtoneEnabled = true),
             VipContact(name = "Mamma", number = "+393515713260", ringtoneEnabled = false)
-        ),
-        quietRules = listOf(
-            QuietRule(days = setOf(Calendar.MONDAY, Calendar.TUESDAY), startHour = 22, startMinute = 0, endHour = 6, endMinute = 0)
         ),
         callRampEnabled = true,
         callRamp = CallVolumeRamp(15, 70)
@@ -91,7 +87,6 @@ class ConfigExporterTest {
         val restored = ConfigExporter.import(json)
         assertNotNull(restored)
         assertTrue(restored!!.contacts.isEmpty())
-        assertTrue(restored.quietRules.isEmpty())
         assertEquals(PrefsManager.DEFAULT_MESSAGE_VOLUME_PERCENT, restored.messageVolumePercent)
         assertEquals(PrefsManager.DEFAULT_MESSAGE_SOUND_ENABLED, restored.messageSoundEnabled)
         assertEquals(PrefsManager.MESSAGE_SOUND_DEFAULT, restored.messageSoundType)
@@ -103,48 +98,6 @@ class ConfigExporterTest {
         val restored = ConfigExporter.import(json)
         assertNotNull(restored)
         assertTrue(restored!!.contacts.isEmpty())
-        assertTrue(restored.quietRules.isEmpty())
     }
 
-    @Test
-    fun import_dropsRuleWithOutOfRangeHour() {
-        val json = """
-            {"version":1,"quietRules":[
-              {"days":[2],"startHour":99,"startMinute":0,"endHour":6,"endMinute":0},
-              {"days":[2],"startHour":22,"startMinute":0,"endHour":6,"endMinute":0}
-            ]}
-        """.trimIndent()
-        val config = ConfigExporter.import(json)
-        assertNotNull(config)
-        assertEquals(1, config!!.quietRules.size)
-        assertEquals(22, config.quietRules[0].startHour)
-    }
-
-    @Test
-    fun isValidRuleRanges_validAndInvalid() {
-        assertTrue(ConfigExporter.isValidRuleRanges(22, 0, 6, 30, setOf(1, 7)))
-        assertFalse(ConfigExporter.isValidRuleRanges(24, 0, 6, 0, setOf(1)))
-        assertFalse(ConfigExporter.isValidRuleRanges(0, 60, 6, 0, setOf(1)))
-        assertFalse(ConfigExporter.isValidRuleRanges(0, 0, 6, 0, setOf(0)))
-        assertFalse(ConfigExporter.isValidRuleRanges(0, 0, 6, 0, setOf(8)))
-    }
-
-    @Test
-    fun isValidRuleRanges_rejectsZeroDurationRule() {
-        assertFalse(ConfigExporter.isValidRuleRanges(22, 0, 22, 0, setOf(1)))
-    }
-
-    @Test
-    fun import_dropsZeroDurationRule() {
-        val json = """
-            {"version":1,"quietRules":[
-              {"days":[2],"startHour":22,"startMinute":0,"endHour":22,"endMinute":0},
-              {"days":[2],"startHour":22,"startMinute":0,"endHour":6,"endMinute":0}
-            ]}
-        """.trimIndent()
-        val config = ConfigExporter.import(json)
-        assertNotNull(config)
-        assertEquals(1, config!!.quietRules.size)
-        assertEquals(6, config.quietRules[0].endHour)
-    }
 }

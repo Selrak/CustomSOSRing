@@ -21,6 +21,7 @@ data class PendingEscalation(
  * event seen per conversation (to alert once per new message) and the escalation in progress.
  */
 class TemporaryAuthorizationStore(context: Context) {
+    private val appContext = context.applicationContext
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun all(): List<TemporaryAuthorization> = TemporaryAuthorizationCodec.decode(prefs.getString(KEY_LIST, "[]"))
@@ -34,6 +35,7 @@ class TemporaryAuthorizationStore(context: Context) {
             put(KEY_BINDINGS, bindings)
         }
         prefs.edit().putString(KEY_LIST, TemporaryAuthorizationCodec.encode(list)).apply()
+        ShortcutWidget.refresh(appContext)
     }
 
     fun upsert(a: TemporaryAuthorization) = save(all().filterNot { it.id == a.id } + a)
@@ -43,17 +45,20 @@ class TemporaryAuthorizationStore(context: Context) {
 
     fun saveShortcuts(list: List<AccessShortcut>) {
         prefs.edit().putString(KEY_SHORTCUTS, TemporaryAuthorizationCodec.encodeShortcuts(list)).apply()
+        ShortcutWidget.refresh(appContext)
     }
 
-    /** Night hours of every "except at night" access. */
+    /** Night hours of every "except at night" access; the "until tonight" ones follow a change. */
     var nightHours: NightHours
         get() = NightHours(prefs.getInt(KEY_NIGHT_START, NightHours.DEFAULT.startMinute),
             prefs.getInt(KEY_NIGHT_END, NightHours.DEFAULT.endMinute))
-        set(value) = prefs.edit().putInt(KEY_NIGHT_START, value.startMinute).putInt(KEY_NIGHT_END, value.endMinute).apply()
+        set(value) {
+            prefs.edit().putInt(KEY_NIGHT_START, value.startMinute).putInt(KEY_NIGHT_END, value.endMinute).apply()
+            save(TemporaryAccessRules.followNight(all(), value, System.currentTimeMillis()))
+        }
 
-    fun revoke(id: String) = save(all().map { if (it.id == id) it.copy(revoked = true) else it })
+    fun stop(id: String, now: Long) = save(all().map { if (it.id == id) TemporaryAccessRules.stop(it, now) else it })
 
-    /** Removes an ended or revoked authorization from the list (the trash icon). */
     fun delete(id: String) = save(all().filterNot { it.id == id })
 
     fun boundAuthorization(conversationHash: String): String? = obj(KEY_BINDINGS).optString(conversationHash).ifBlank { null }

@@ -2,51 +2,64 @@ package com.lorenzomarci.sosring
 
 import android.content.Intent
 import android.os.Bundle
-import androidx.appcompat.app.ActionBarDrawerToggle
-import androidx.core.view.GravityCompat
+import android.view.Menu
+import android.view.MenuItem
+import androidx.fragment.app.Fragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.lorenzomarci.sosring.databinding.ActivityMainBinding
 
+/** One home screen; the settings and the panel of an access open over it. */
 class MainActivity : BaseActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var prefs: PrefsManager
-    private lateinit var toggle: ActionBarDrawerToggle
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-
         prefs = PrefsManager(this)
-
         setSupportActionBar(binding.toolbar)
-        toggle = ActionBarDrawerToggle(
-            this, binding.drawerLayout, binding.toolbar,
-            R.string.nav_home, R.string.nav_home
-        )
-        binding.drawerLayout.addDrawerListener(toggle)
-        toggle.syncState()
-
-        binding.navigationView.setNavigationItemSelectedListener { menuItem ->
-            when (menuItem.itemId) {
-                R.id.nav_home -> loadFragment(HomeFragment(), getString(R.string.nav_home))
-                R.id.nav_temporary -> loadFragment(TemporaryAuthorizationsFragment(), getString(R.string.nav_temporary))
-                R.id.nav_settings -> loadFragment(SettingsFragment(), getString(R.string.nav_settings))
-                R.id.nav_privacy -> loadFragment(PrivacyFragment(), getString(R.string.nav_privacy))
-            }
-            menuItem.isChecked = true
-            binding.drawerLayout.closeDrawer(GravityCompat.START)
-            true
-        }
-
+        binding.toolbar.setNavigationOnClickListener { onBackPressedDispatcher.onBackPressed() }
+        supportFragmentManager.addOnBackStackChangedListener(::updateToolbar)
         if (savedInstanceState == null) {
-            loadFragment(HomeFragment(), getString(R.string.nav_home))
-            binding.navigationView.setCheckedItem(R.id.nav_home)
+            supportFragmentManager.beginTransaction().replace(R.id.fragmentContainer, HomeFragment()).commitNow()
         }
-
-        handleTemporaryIntent(intent)
+        updateToolbar()
+        if (savedInstanceState == null) handleShare(intent)
         if (prefs.callRampPromptPending) showCallRampPrompt()
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.main_menu, menu)
+        return true
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        menu.findItem(R.id.menuSettings).isVisible = supportFragmentManager.backStackEntryCount == 0
+        return true
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean {
+        if (item.itemId != R.id.menuSettings) return super.onOptionsItemSelected(item)
+        open(SettingsFragment())
+        return true
+    }
+
+    fun open(fragment: Fragment) {
+        supportFragmentManager.beginTransaction().replace(R.id.fragmentContainer, fragment).addToBackStack(null).commit()
+    }
+
+    private fun updateToolbar() {
+        val home = supportFragmentManager.backStackEntryCount == 0
+        supportActionBar?.setDisplayHomeAsUpEnabled(!home)
+        supportActionBar?.title = when (val f = supportFragmentManager.findFragmentById(R.id.fragmentContainer)) {
+            is SettingsFragment -> getString(R.string.settings)
+            is PrivacyFragment -> getString(R.string.privacy_title)
+            is AccessFragment -> getString(f.titleRes)
+            else -> getString(R.string.app_name)
+        }
+        invalidateOptionsMenu()
     }
 
     private fun showCallRampPrompt() {
@@ -68,44 +81,19 @@ class MainActivity : BaseActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleTemporaryIntent(intent)
+        handleShare(intent)
     }
 
-    /** Lot 4: opened from a share, show the temporary access form prefilled. Saving stays a user action. */
-    private fun handleTemporaryIntent(intent: Intent?) {
+    /** Opened from a share: the panel, prefilled. Activating stays a user action. */
+    private fun handleShare(intent: Intent?) {
         if (intent?.getBooleanExtra(EXTRA_OPEN_TEMPORARY, false) != true) return
-        val name = intent.getStringExtra(EXTRA_PREFILL_NAME)
-        val number = intent.getStringExtra(EXTRA_PREFILL_NUMBER)
         intent.removeExtra(EXTRA_OPEN_TEMPORARY)
-        loadFragment(TemporaryAuthorizationsFragment.withPrefill(name ?: "", number ?: ""), getString(R.string.nav_temporary))
-        binding.navigationView.setCheckedItem(R.id.nav_temporary)
+        open(AccessFragment.forShare(intent.getStringExtra(EXTRA_PREFILL_NAME).orEmpty(), intent.getStringExtra(EXTRA_PREFILL_NUMBER).orEmpty()))
     }
 
     companion object {
         const val EXTRA_OPEN_TEMPORARY = "fr.selrak.appelsurgents.OPEN_TEMPORARY"
         const val EXTRA_PREFILL_NAME = "fr.selrak.appelsurgents.PREFILL_NAME"
         const val EXTRA_PREFILL_NUMBER = "fr.selrak.appelsurgents.PREFILL_NUMBER"
-    }
-
-    private fun loadFragment(fragment: androidx.fragment.app.Fragment, title: String) {
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragmentContainer, fragment)
-            .commit()
-        supportActionBar?.title = title
-    }
-
-    @Suppress("DEPRECATION")
-    override fun onBackPressed() {
-        if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
-            binding.drawerLayout.closeDrawer(GravityCompat.START)
-        } else {
-            val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
-            if (current !is HomeFragment) {
-                loadFragment(HomeFragment(), getString(R.string.nav_home))
-                binding.navigationView.setCheckedItem(R.id.nav_home)
-            } else {
-                super.onBackPressed()
-            }
-        }
     }
 }

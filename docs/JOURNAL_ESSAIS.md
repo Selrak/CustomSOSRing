@@ -15,12 +15,32 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T11b | A puis B sur la même ligne | Campagne finale. Demande un 2ᵉ téléphone |
 | T31 | Changer la sonnerie, redémarrer, appel VIP avant déverrouillage (ancienne sonnerie) ; déverrouiller, redémarrer, rappeler (nouvelle) | Campagne finale, une seule fois |
 | T32 | Accès « vibre » puis accès « sonne » de 30 min pour le même contact : message, appel, puis de nouveau à la fin du second | Le dernier activé s'applique, l'autre reprend |
-| T33 | Appel masqué avec un accès « Tout le monde » (après la refonte de l'interface) | Android transmet-il bien l'appel sans numéro ? |
+| T33 | Appel masqué avec un accès « Tout le monde » | Android transmet-il bien l'appel sans numéro ? |
+| T34 | Accueil et panneau sur le S25 : autorisations, choix d'un contact, calendrier, raccourci, « Annuler », accès fini | Dessinés sur le Mac seulement |
+| T35 | Widget : pose, touche, agrandissement, fin d'un accès, pause | Jamais posé sur un vrai écran d'accueil |
+| T36 | En pause : appel VIP (alerte attendue), puis appel d'un contact en accès temporaire (silence attendu) | Nouvelle règle de la pause |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 31/12/2026 — Installation du nouvel accueil sur le S25
+
+| N° | Essai | Résultat | Conclusion |
+|----|-------|----------|------------|
+| T37 | `adb install -r` par-dessus l'APK du 20/12 | VIP, réglages, autorisations et accès aux notifications gardés ; surveillance relancée seule ; l'accueil s'ouvre sans erreur | OK |
+| T2 | `--account fr scenario second-call`, téléphone en silencieux | 1ᵉʳ silencieux, 2ᵉ alerte, vibration, état restauré | OK, confirmé par Selrak |
+
+L'avis « Android peut retirer ses autorisations… » s'affiche bien à tort sur le S25 (R6 de la [roadmap](ROADMAP.md)).
+
+Trouvaille de T2 : la montée progressive part à un gain de 0,97 au lieu de monter depuis 10 % (R23).
+
+Demande de Selrak pendant l'essai : un accès expiré ou arrêté affiche maintenant sa fin prévue.
+
+## 31/12/2026 — Nouvel accueil, panneau et widget, sans téléphone
+
+221 tests unitaires réussis, `assembleCustomDebug` compile. Écrans dessinés sur le Mac avec Robolectric 4.14.1 (test jetable, non gardé), en français, clair et sombre. Trouvé et corrigé ainsi : dernier raccourci invisible quand leur nombre est impair, « Annuler » absent après un arrêt puis encore affiché sur l'écran suivant, fin coupée sur le widget. Restent à essayer sur le téléphone : T34 à T36.
 
 ## 31/12/2026 — Moteur des accès, sans téléphone
 

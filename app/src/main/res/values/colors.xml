@@ -46,4 +46,5 @@
 
     <!-- Binario inattivo degli slider -->
     <color name="track_inactive">#D3D7E6</color>
+    <color name="widget_tile_on">#DDE2FB</color>
 </resources>

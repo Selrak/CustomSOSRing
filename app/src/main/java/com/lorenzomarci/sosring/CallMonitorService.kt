@@ -96,15 +96,12 @@ class CallMonitorService : Service() {
     private lateinit var notificationManager: NotificationManager
     private lateinit var repeatCalls: RepeatCallStore
     private val callPreferencesListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key in setOf("service_enabled", "mute_until_timestamp", "quiet_rules", "vip_contacts",
-                "call_alert_mode", "repeat_call_window_minutes", "escalate_call_volume", "volume_percent",
+        if (key in setOf("vip_contacts", "call_alert_mode", "repeat_call_window_minutes", "escalate_call_volume", "volume_percent",
                 PrefsManager.KEY_CALL_RAMP_ENABLED, PrefsManager.KEY_CALL_RAMP_START, PrefsManager.KEY_CALL_RAMP_END)) {
             repeatCalls.reset()
             if (key == "vip_contacts") RingtoneCache.refreshAsync(this, prefs)
-            if (!AlertGatePolicy.allowsCall(prefs.isServiceEnabled, prefs.isMuted, prefs.isInQuietPeriod())) {
-                suspendActiveAlert()
-            }
         }
+        if (key == PrefsManager.KEY_MUTE_UNTIL && prefs.isPaused) suspendTemporaryAlert()
     }
 
     // Keeps the locked-boot copy of the default ringtone in step with the user's choice.
@@ -116,6 +113,7 @@ class CallMonitorService : Service() {
 
     private var isOverriding = false
     private var overrideKind: OverrideKind? = null
+    private var overrideFromVip = true
     private var savedAlarmVolume = 0
     private var savedDndFilter = NotificationManager.INTERRUPTION_FILTER_ALL
     private val overrideHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -274,7 +272,6 @@ class CallMonitorService : Service() {
     }
 
     private fun warnIfCriticalPermsMissing() {
-        if (!prefs.isServiceEnabled) return
         val callLogOk = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED
         val phoneStateOk = ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
         val dndOk = notificationManager.isNotificationPolicyAccessGranted
@@ -324,11 +321,11 @@ class CallMonitorService : Service() {
 
     /** Ring and vibrate normally, or vibrate only, for a call covered by a temporary authorization. */
     private fun startTemporaryCallAlert(number: String?) {
-        if (!AlertGatePolicy.allowsCall(prefs.isServiceEnabled, prefs.isMuted, prefs.isInQuietPeriod())) return
+        if (!PausePolicy.allowsAlert(fromVip = false, paused = prefs.isPaused)) return
         val store = TemporaryAuthorizationStore(this)
         when (TemporaryAuthorizationPolicy.callMode(store.all(), System.currentTimeMillis(), number, store.nightHours)) {
             TemporaryCallMode.RING_AND_VIBRATE -> {
-                if (!beginAudioOverride(number.orEmpty(), OverrideKind.CALL, TEMPORARY_CALL_VOLUME_PERCENT)) return
+                if (!beginAudioOverride(number.orEmpty(), OverrideKind.CALL, TEMPORARY_CALL_VOLUME_PERCENT, fromVip = false)) return
                 startOverrideSound(null)
                 startOverrideVolumeMonitor()
                 startVibration(strong = false)
@@ -352,10 +349,10 @@ class CallMonitorService : Service() {
 
     private fun overrideTemporaryMessageAlert(volumePercent: Int, vibrateOnly: Boolean) {
         if (repeatCalls.busy || !isCallStateIdle()) return
-        if (!AlertGatePolicy.allowsCall(prefs.isServiceEnabled, prefs.isMuted, prefs.isInQuietPeriod())) return
+        if (!PausePolicy.allowsAlert(fromVip = false, paused = prefs.isPaused)) return
         vibrateBriefly()
         if (vibrateOnly) return
-        if (!beginAudioOverride("", OverrideKind.MESSAGE, volumePercent.coerceIn(5, 100))) return
+        if (!beginAudioOverride("", OverrideKind.MESSAGE, volumePercent.coerceIn(5, 100), fromVip = false)) return
         val candidates = listOfNotNull(
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)?.let { it to "default notification" },
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.let { it to "alarm" }
@@ -388,13 +385,7 @@ class CallMonitorService : Service() {
 
     private fun overrideMessageAlert(number: String) {
         if (repeatCalls.busy || !isCallStateIdle()) return
-        if (!AlertGatePolicy.allowsMessage(
-                monitoringEnabled = prefs.isServiceEnabled,
-                paused = prefs.isMuted,
-                quietHours = prefs.isInQuietPeriod(),
-                messageSoundEnabled = prefs.messageSoundEnabled
-            )
-        ) return
+        if (!prefs.messageSoundEnabled) return
         if (!beginAudioOverride(number, OverrideKind.MESSAGE, prefs.messageVolumePercent)) return
 
         val customUri = if (prefs.messageSoundType == PrefsManager.MESSAGE_SOUND_CONTACT) {
@@ -417,7 +408,7 @@ class CallMonitorService : Service() {
     }
 
     @Suppress("DEPRECATION")
-    private fun beginAudioOverride(number: String, kind: OverrideKind, volumePercent: Int): Boolean {
+    private fun beginAudioOverride(number: String, kind: OverrideKind, volumePercent: Int, fromVip: Boolean = true): Boolean {
         if (isOverriding) return false
         if (!AudioOverridePolicy.shouldOverride(
                 audioManager.ringerMode,
@@ -433,6 +424,7 @@ class CallMonitorService : Service() {
         savedDndFilter = notificationManager.currentInterruptionFilter
         isOverriding = true
         overrideKind = kind
+        overrideFromVip = fromVip
         overrideSilenced = false
         overrideGain = 1f
         prefs.savedAlarmVolume = savedAlarmVolume
@@ -471,8 +463,10 @@ class CallMonitorService : Service() {
         }
     }
 
-    fun suspendActiveAlert() {
-        if (isOverriding) restoreAudio()
+    /** The pause started: stop what a temporary access is playing, never a VIP. */
+    private fun suspendTemporaryAlert() {
+        stopTemporaryCallVibration()
+        if (isOverriding && !overrideFromVip) restoreAudio()
     }
 
     fun suspendMessageAlert() {
@@ -562,22 +556,10 @@ class CallMonitorService : Service() {
         overrideHandler.postDelayed(object : Runnable {
             override fun run() {
                 if (!isOverriding) return
-                val allowed = when (overrideKind) {
-                    OverrideKind.MESSAGE -> AlertGatePolicy.allowsMessage(
-                        monitoringEnabled = prefs.isServiceEnabled,
-                        paused = prefs.isMuted,
-                        quietHours = prefs.isInQuietPeriod(),
-                        messageSoundEnabled = prefs.messageSoundEnabled
-                    )
-                    OverrideKind.CALL -> AlertGatePolicy.allowsCall(
-                        monitoringEnabled = prefs.isServiceEnabled,
-                        paused = prefs.isMuted,
-                        quietHours = prefs.isInQuietPeriod()
-                    )
-                    null -> false
-                }
+                val allowed = PausePolicy.allowsAlert(overrideFromVip, prefs.isPaused) &&
+                    (overrideKind != OverrideKind.MESSAGE || !overrideFromVip || prefs.messageSoundEnabled)
                 if (!allowed) {
-                    Log.i(TAG, "Active alert stopped by monitoring state.")
+                    Log.i(TAG, "Active alert stopped: paused.")
                     restoreAudio()
                     return
                 }

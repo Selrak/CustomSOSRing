@@ -108,16 +108,20 @@
         </receiver>
 
         <receiver
-            android:name=".TemporaryEscalationReceiver"
-            android:exported="false" />
+            android:name=".ShortcutWidget"
+            android:exported="false"
+            android:label="@string/home_shortcuts">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/shortcut_widget" />
+        </receiver>
 
         <receiver
-            android:name=".MuteTimerReceiver"
-            android:exported="false">
-            <intent-filter>
-                <action android:name="com.lorenzomarci.sosring.ACTION_UNMUTE" />
-            </intent-filter>
-        </receiver>
+            android:name=".TemporaryEscalationReceiver"
+            android:exported="false" />
 
     </application>
 </manifest>

@@ -238,14 +238,8 @@ class VipMessageNotificationListener : NotificationListenerService() {
     }
 
     private fun playAlertIfAllowed(prefs: PrefsManager, contact: VipContact, app: MessageApp) {
-        if (!AlertGatePolicy.allowsMessage(
-                monitoringEnabled = prefs.isServiceEnabled,
-                paused = prefs.isMuted,
-                quietHours = prefs.isInQuietPeriod(),
-                messageSoundEnabled = prefs.messageSoundEnabled
-            )
-        ) {
-            Log.i(TAG, "VIP message alert skipped by monitoring state; app=${app.storageId}")
+        if (!prefs.messageSoundEnabled) {
+            Log.i(TAG, "VIP message sound turned off; app=${app.storageId}")
             return
         }
         // Temporary authorizations arrive with lot 4; until then no message has one.

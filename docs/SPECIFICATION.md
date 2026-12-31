@@ -11,7 +11,7 @@ Deux mécanismes distincts :
 | | VIP | Accès temporaire |
 |---|---|---|
 | Pour qui | Quelques proches, en permanence | N'importe quel contact, pour un temps |
-| Ce qui passe | Appels cellulaires seulement | Messages, et appels en option |
+| Ce qui passe | Appels cellulaires seulement | Appels et messages, chacun pouvant être coupé |
 | Force de l'alerte | Alerte d'urgence | Alerte modérée, avec relance croissante en option |
 
 ## 2. VIP
@@ -23,7 +23,7 @@ Deux mécanismes distincts :
 - Un appel refusé ou sans réponse compte. Un appel décroché remet ce numéro à zéro.
 - Seuls comptent les appels du même numéro : A puis B ne déclenche rien. Un double appel pendant une communication ne compte pas en plus.
 - Un appel que le réseau renvoie dans les 2 s suivant la fin du précédent est le même appel, pas un 2ᵉ.
-- Changer un réglage d'appel, mettre en pause ou entrer en heures calmes remet les compteurs à zéro. Un redémarrage aussi.
+- Changer un réglage d'appel ou la liste des VIP remet les compteurs à zéro. Un redémarrage aussi. La pause, non.
 - Les appels WhatsApp ou Telegram ne comptent pas.
 
 ### 2.2 L'alerte
@@ -42,34 +42,40 @@ Ils n'alertent **jamais**. Pour laisser passer les messages d'un VIP, lui créer
 
 ### 2.4 Ajouter un VIP
 
-« Ajouter » → depuis les contacts, ou saisie manuelle. Un seul numéro : il est pris. Plusieurs : on coche ceux à inclure.
+Sur l'accueil, toucher la ligne « VIP » la déplie. « Ajouter » → depuis les contacts, ou saisie manuelle. Toucher un VIP : le modifier, changer sa règle d'appel, le supprimer. Un seul numéro : il est pris. Plusieurs : on coche ceux à inclure.
 
 ### 2.5 Après un redémarrage, avant le premier déverrouillage
 
-Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si elle n'a pas pu être copiée), le volume réglé et sans montée progressive. La pause et les heures calmes sont respectées. Les accès temporaires ne fonctionnent qu'après le déverrouillage.
+Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si elle n'a pas pu être copiée), le volume réglé et sans montée progressive. La pause ne les concerne pas (§ 4). Les accès temporaires ne fonctionnent qu'après le déverrouillage.
 
 ## 3. Accès temporaires
 
 ### 3.1 Contenu d'un accès
 
-| Réglage | Valeurs |
+| Réglage | Valeurs (en gras : proposé d'abord) |
 |---|---|
-| Contact | Un nom, un ou plusieurs numéros |
-| Durée | 30 min, 1 h, 2 h, 4 h, sans fin, ou dates et heures choisies (début possible dans le futur) |
-| Messages | WhatsApp, SMS/RCS, ou aucun ; son et vibration, ou vibration seule |
-| Appels | Inchangés (défaut), sonnerie et vibration, ou vibration seule |
-| Relance jusqu'à lecture | Désactivée, ou durée jusqu'à 100 % + fréquence ; le nombre d'alertes s'affiche |
+| Qui | Une ou plusieurs personnes, ou **tout le monde** seul |
+| Durée | 30 min, **1 h**, 2 h, 4 h, jusqu'à ce soir, jusqu'à…, sans fin |
+| Alerte | **Vibre** ou Sonne, un seul choix pour appels et messages |
+| Appels, Messages | **Autorisés** ; chacun peut être coupé. « Messages » réunit WhatsApp, SMS/RCS et Telegram |
+| Relance jusqu'à lecture | **Désactivée**, ou durée jusqu'à 100 % + fréquence ; le nombre d'alertes s'affiche |
+| Début | **Maintenant**, ou date et heure |
 
-Réglages proposés à l'ouverture du formulaire : 30 min, WhatsApp, son et vibration, appels inchangés, pas de relance.
+- **Jusqu'à…** : un jour du calendrier et une heure, dimanche 23:00 proposé, « Sauf la nuit » coché d'avance.
+- **Jusqu'à ce soir** : jusqu'au prochain début de la nuit (§ 4.2).
+- **Tout le monde** : tout numéro, connu ou non, masqué compris, pour les appels téléphoniques et les messages.
+- **Sauf la nuit** : cet accès, et lui seul, se tait la nuit. Le suivant s'applique alors, s'il y en a un. Un message reçu la nuit n'alerte pas non plus le matin ; une relance s'arrête.
+- Un numéro est nécessaire pour reconnaître les SMS et les appels, pas pour WhatsApp.
 
-Un numéro est nécessaire pour les SMS et les appels, facultatif pour WhatsApp.
+### 3.2 Créer, modifier, arrêter
 
-### 3.2 Créer, révoquer, supprimer
-
-- **Depuis l'application** : menu → « Temporary access » → « Add », puis le même parcours que pour un VIP, puis le formulaire.
-- **Par partage** : une fiche de l'application Contacts donne nom et numéro. Dans WhatsApp, « Exporter la discussion » donne le nom exact ; le numéro est cherché dans le répertoire. La discussion n'est jamais lue.
-- Un accès en cours ou à venir peut être révoqué. Il ne peut **pas** être modifié ni prolongé.
-- Un accès terminé ou révoqué se supprime avec la poubelle ; sinon il disparaît de lui-même : 24 h après sa fin s'il est terminé, 24 h après son début s'il est révoqué.
+- **Accueil** : « Ajouter » sous « En cours » ouvre le panneau. Il propose d'abord les personnes déjà utilisées dans un accès ou un raccourci, puis les plus appelées et les favoris ; « Autre contact… » donne le répertoire ou la saisie d'un numéro. « Garder en raccourci » crée aussi le raccourci.
+- **Par partage** : une fiche de l'application Contacts donne nom et numéro. Dans WhatsApp, « Exporter la discussion » donne le nom exact ; le numéro est cherché dans le répertoire. La discussion n'est jamais lue. Le panneau s'ouvre prérempli ; rien n'est activé sans l'utilisateur.
+- **Liste « En cours »** : accès actifs, numérotés dans l'ordre de priorité, puis accès prévus, puis accès finis. Sur chaque ligne, une prolongation (« +1 jour » pour un « jusqu'à… », sinon « +30 min ») et « Arrêter ». Toucher la ligne ouvre le panneau, avec « +30 min », « +1 h » et « +1 jour » tout en bas.
+- **Modifier ou prolonger** un accès actif ou prévu ne change pas sa priorité. « +1 jour » garde l'heure de fin.
+- **« Annuler »** s'affiche quelques secondes après une prolongation, un arrêt ou une touche sur un raccourci.
+- **Accès fini** : il reste en italique, avec sa fin prévue et la mention « expiré » ou « arrêté » (« vibre jusqu'à dim. 23:00 · arrêté »), quel que soit le moment de l'arrêt, pendant la **moitié de la durée qu'il avait** (24 h s'il était sans fin), puis disparaît. Le prolonger le relance **à partir de maintenant** ; « +1 jour » garde l'heure d'un « jusqu'à… » : fini dimanche 23 h, prolongé lundi à 10 h, il finit mardi à 23 h.
+- **Appui long** : modifier, garder en raccourci et, pour un accès fini, supprimer.
 
 ### 3.3 Reconnaître l'expéditeur
 
@@ -97,43 +103,45 @@ Un numéro est nécessaire pour les SMS et les appels, facultatif pour WhatsApp.
 
 - Première alerte à 40 %, puis de plus en plus fort jusqu'à 100 %, à la fréquence choisie.
 - À 100 % : continuer ou s'arrêter. Par défaut, continuer si le contact est aussi VIP, s'arrêter sinon.
-- S'arrête quand le message est lu, quand l'accès finit ou est révoqué. Balayer la notification compte comme une lecture si le texte était visible.
+- S'arrête quand le message est lu, quand l'accès finit ou est arrêté. Balayer la notification compte comme une lecture si le texte était visible.
 - Une seule relance à la fois : un nouveau message autorisé avec relance remplace la précédente.
 
-### 3.7 Règles prêtes, sans écran pour l'instant
+### 3.7 Raccourcis
 
-Le moteur les applique déjà ; les commandes arrivent avec la refonte de l'interface (R1 de la [roadmap](ROADMAP.md)).
+- Une seule liste, commune à l'accueil et au **widget** de l'écran d'accueil d'Android.
+- **Une touche** démarre l'accès. S'il est déjà en cours, il est prolongé de la même durée (d'un jour pour un « jusqu'à… ») ; dans les deux cas il passe n° 1. Un « jusqu'à ce soir » ou un « sans fin » en cours passe n° 1 sans changer de fin.
+- « Jusqu'à dimanche » vise toujours le prochain dimanche.
+- « Ajouter » sous « Raccourcis » crée sans activer, sauf si « Activer aussi maintenant » est coché. Appui long : modifier ou supprimer. Modifier ou supprimer un raccourci ne touche pas l'accès qu'il a lancé.
+- Widget : autant de raccourcis que sa hauteur le permet, sur deux colonnes, avec la fin de ceux qui sont en cours. Il indique la pause. Toucher le fond ouvre l'application.
 
-- **Plusieurs personnes** dans un même accès.
-- **Tout le monde** : tout numéro, connu ou non, masqué compris, pour les appels téléphoniques et les messages WhatsApp, SMS et Telegram. Même ordre de priorité que les autres accès : si « Tout le monde sonne » est activé après « Sam vibre », Sam sonne.
-- **Prolonger** : de quelques minutes, ou d'un ou plusieurs jours en gardant la même heure. Proposé d'abord : +30 min, ou +1 jour pour un accès « jusqu'à tel jour ». L'ordre de priorité ne change pas.
-- **Sauf la nuit** : cet accès, et lui seul, se tait pendant la nuit (23 h à 7 h par défaut). Le suivant s'applique alors, s'il y en a un. Un message reçu la nuit n'alerte pas non plus le matin ; une relance s'arrête.
-- **Raccourcis** : une touche démarre l'accès. S'il est déjà en cours, il est prolongé de la même durée (ou d'un jour) ; dans les deux cas, il passe en premier. « Jusqu'à dimanche » vise toujours le prochain dimanche.
+## 4. Pause et nuit
 
-## 4. Suspendre l'application
+### 4.1 Pause
 
-S'applique aux VIP comme aux accès temporaires.
+Elle ne concerne que les **accès temporaires : les VIP passent toujours**. La ligne d'état, en haut de l'accueil, dit « Actif » ou « En pause jusqu'à 15:00 » ; la toucher propose 1 h, 4 h, jusqu'à demain (fin de la nuit), jusqu'à ce que je la lève, ou reprendre. Une alerte d'accès temporaire en cours s'arrête. Les accès continuent de s'écouler pendant la pause.
 
-- **Interrupteur** de surveillance sur l'accueil.
-- **Pause** de 1 à 12 h.
-- **Heures calmes** : jours et plages horaires, y compris à cheval sur minuit.
+Il n'y a pas d'interrupteur général : la surveillance démarre dès que les autorisations sont données.
+
+### 4.2 Nuit
+
+Réglable dans les préférences, 23 h à 7 h par défaut. Elle sert à « sauf la nuit », à « jusqu'à ce soir » et à la pause « jusqu'à demain ». Quand elle change, les accès « jusqu'à ce soir » en cours suivent, le même soir ; si la nouvelle heure est déjà passée, l'accès finit aussitôt. Ceux qui ont été prolongés à la main ne bougent pas.
 
 ## 5. Vie de l'application
 
 - Redémarre seule après un redémarrage du téléphone, une mise à jour ou un arrêt par le système. Une notification permanente indique qu'elle surveille.
-- Avertit si une autorisation manque ou si l'optimisation de batterie peut l'arrêter.
-- Sauvegarde et restauration chiffrées des réglages et des VIP. Les accès temporaires n'en font pas partie.
+- L'accueil signale une autorisation manquante, l'économie de batterie et le retrait automatique des autorisations, avec un bouton pour corriger.
+- Sauvegarde et restauration chiffrées des réglages et des VIP. Les accès temporaires, les raccourcis et la nuit n'en font pas partie.
 - S'installe à côté du SOS Ring officiel.
-- Interface en anglais et en italien ; les écrans des accès temporaires n'existent qu'en anglais. Thèmes clair et sombre, quatre palettes.
+- Un seul écran d'accueil ; les préférences sont derrière la roue dentée. Français et anglais, selon la langue du téléphone. Thèmes clair et sombre, quatre palettes.
 - Confidentialité : ni compte, ni publicité, ni suivi, **ni accès à Internet, à la position ou à l'appareil photo**. Le texte des messages n'est pas enregistré.
 
 ## 6. Hérité de SOS Ring, encore présent
 
-- Association d'une conversation WhatsApp, SMS ou Telegram à un VIP, et réglages de son des messages : **sans effet** depuis que les messages des VIP n'alertent plus (§ 2.3).
+- Les réglages d'alerte des messages de VIP restent dans la sauvegarde, sans écran et **sans effet** (§ 2.3).
 
 ## 7. Règles d'interface
 
-- **Concision** : avant chaque libellé, vérifier si le contexte immédiat le dit déjà, et ne pas le répéter. Sous « Until 17:54 », écrire « Calls : … », pas « Calls during this time : … ». Un libellé long n'a sa place que pour expliquer un réglage.
+- **Concision** : avant chaque libellé, vérifier si le contexte immédiat le dit déjà, et ne pas le répéter. Sous « jusqu'à 17:54 », écrire « Appels », pas « Appels pendant ce temps ». Un libellé long n'a sa place que pour expliquer un réglage.
 
 ## 8. Téléphone de référence
 

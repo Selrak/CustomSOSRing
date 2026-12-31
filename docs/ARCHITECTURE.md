@@ -22,8 +22,13 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 | Compteur d'appels répétés | `RepeatCallPolicy`, `RepeatCallStore` |
 | Lecture des notifications de messages | `VipMessageNotificationListener` |
 | Accès temporaires : priorité, reconnaissance et format | `TemporaryAuthorization.kt` |
-| Accès temporaires : nuit, prolongation, raccourcis | `TemporaryAccessRules.kt` |
-| Accès temporaires : saisie, stockage, écran | `TemporaryAuthorizationForm`, `…Store`, `…sFragment` |
+| Accès temporaires : nuit, prolongation, arrêt, raccourcis, ordre d'affichage | `TemporaryAccessRules.kt` |
+| Accès temporaires : stockage | `TemporaryAuthorizationStore` |
+| Pause | `PausePolicy` |
+| Accueil | `HomeFragment`, dans `MainActivity` |
+| Panneau d'un accès ou d'un raccourci | `AccessForm` (règles), `AccessFragment` (écran), `ContactSuggestions` |
+| Widget | `ShortcutWidget` |
+| Textes de l'accueil, du panneau et du widget | `AccessLabels` |
 | Relance | `EscalationPlan`, `TemporaryEscalation`, `SwipeReadPolicy` |
 | Création par partage | `ShareToTemporaryActivity`, `SharedContactParser`, `PhoneBookLookup` |
 | Avant déverrouillage | `BootReceiver`, `LockedCallService`, `DirectBootSnapshot`, `RingtoneCache` |
@@ -52,6 +57,15 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - **Partage par « Exporter la discussion »** : seul chemin de WhatsApp vers le menu de partage d'Android ; « Partager le contact » reste interne à WhatsApp. On ne lit que le sujet, jamais l'archive. Modifier WhatsApp est exclu (conditions d'utilisation, risque pour le compte).
 - **Partage reçu** : contenus `content://` seulement, 64 Ko au plus, pour qu'une autre application ne puisse pas nous faire lire un fichier quelconque.
 
+### Accès, raccourcis et pause
+- **La pause ne passe pas par le moteur des VIP** : elle n'est vérifiée que pour les accès temporaires. Elle n'a donc rien à faire dans la copie lue avant déverrouillage, ni d'alarme de fin : on compare l'heure au moment d'alerter.
+- **Plus d'interrupteur ni d'heures calmes** (31/12/2026) : ils pouvaient couper les VIP. Il reste une marque « surveillance déjà démarrée », qui évite de lancer le service au redémarrage avant que l'utilisateur ait donné les autorisations.
+- **Arrêter garde l'heure de l'arrêt**, au lieu d'un simple « révoqué » : elle sert à calculer combien de temps l'accès reste affiché.
+- **« Jusqu'à ce soir » est une heure calculée, plus une marque** (`untilNight`). La marque permet de déplacer la fin quand la nuit change ; prolonger l'enlève.
+- **Un même panneau et un même brouillon** (`AccessDraft`) pour un accès et un raccourci. Une fin non touchée reste vide dans le brouillon : modifier « Vibre » ne relance pas la durée.
+- **Widget** : redessiné à chaque écriture des accès, des raccourcis ou de la pause, et à la prochaine échéance par une alarme qui ne réveille pas le téléphone. Tuiles ajoutées une à une plutôt qu'une liste défilante, qui demanderait un service de plus.
+- **Suggestions** lues dans le répertoire et le journal d'appels à l'ouverture du panneau, jamais enregistrées.
+
 ### Relancer
 - **Alarmes exactes** (`USE_EXACT_ALARM`) : seul moyen de tenir une fréquence en minutes quand le téléphone est en veille. Repli sur des alarmes approximatives si refusé.
 - **Lecture déduite du retrait de la notification** : aucune application de messagerie ne signale autrement qu'un message est lu. Seule compte la notification qui porte la relance, pas le résumé de groupe de WhatsApp.
@@ -60,11 +74,11 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 
 ### Fonctionner avant le premier déverrouillage
 - Avant le code, Android ne donne accès qu'au stockage « protégé par l'appareil ». Une **copie minimale** des réglages d'appel y est tenue à jour à chaque changement (`DirectBootSnapshot`), ainsi qu'une copie des sonneries (`RingtoneCache`, noms de fichiers hachés).
-- **Service séparé** (`LockedCallService`) plutôt que le service principal, qui a besoin du stockage chiffré. Il s'efface dès le déverrouillage. Même règle de suspension que le service normal.
+- **Service séparé** (`LockedCallService`) plutôt que le service principal, qui a besoin du stockage chiffré. Il s'efface dès le déverrouillage. La pause ne le concerne pas.
 - Contrepartie : les numéros des VIP sont lisibles avant déverrouillage par l'application. Sans eux, impossible de reconnaître l'appelant.
 
 ### Stocker
-- Préférences Android et JSON : volumes minuscules, pas besoin de base. Les accès temporaires ont leur propre fichier, séparé des VIP. Les anciens formats, à une seule personne ou à un seul numéro, restent lus. Raccourcis et heures de nuit sont dans ce même fichier : l'écran et le widget liront la même liste.
+- Préférences Android et JSON : volumes minuscules, pas besoin de base. Les accès temporaires ont leur propre fichier, séparé des VIP. Les anciens formats, à une seule personne ou à un seul numéro, restent lus. Raccourcis et heures de nuit sont dans ce même fichier : l'écran et le widget lisent la même liste.
 - L'expéditeur d'un message relancé est enregistré le temps de la relance, pour savoir quel accès s'applique à lui, puis effacé.
 - Une liste illisible n'est jamais réécrite : un défaut de lecture ne doit pas effacer les données.
 

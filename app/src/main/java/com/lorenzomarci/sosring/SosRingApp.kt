@@ -27,6 +27,6 @@ class SosRingApp : Application() {
     private fun initUnlocked() {
         PrefsManager(this).initCallRamp(BuildConfig.CALL_RAMP_DEFAULT)
         ThemeManager.applyNightMode(PrefsManager(this).themeMode)
-        PrefsManager(this).eraseLocationSharingData()
+        PrefsManager(this).eraseRemovedFeatures()
     }
 }

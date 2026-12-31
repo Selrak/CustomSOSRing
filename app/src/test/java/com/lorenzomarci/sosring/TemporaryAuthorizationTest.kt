@@ -11,7 +11,7 @@ class TemporaryAuthorizationTest {
     private val wa = setOf(MessageApp.WHATSAPP)
     private fun auth(id: String, name: String, number: String? = null, start: Long = 0, end: Long? = 1_000,
                      apps: Set<MessageApp> = wa, calls: TemporaryCallMode = TemporaryCallMode.NONE, revoked: Boolean = false) =
-        TemporaryAuthorization(id, name, listOfNotNull(number), apps, start, end, callMode = calls, revoked = revoked)
+        TemporaryAuthorization(id, name, listOfNotNull(number), apps, start, end, callMode = calls, stoppedMillis = if (revoked) 0L else null)
 
     private fun found(a: TemporaryAuthorization) = Match.Found(a, a.people.single())
 
