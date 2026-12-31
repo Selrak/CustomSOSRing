@@ -14,6 +14,11 @@ Deux mécanismes distincts :
 | Ce qui passe | Appels cellulaires seulement | Appels et messages, chacun pouvant être coupé |
 | Force de l'alerte | Alerte d'urgence | Alerte modérée, avec relance croissante en option |
 
+### Vocabulaire
+
+- **Laisser-passer**, **passe-droit**, **accès temporaire** : la même chose, une règle « Untel fait vibrer *ou* sonner jusqu'à telle heure *ou* tel jour ».
+- Selrak écrit aussi LP, PD ou AT pour la désigner, et VOS pour « vibre ou sonne ». Ces sigles lui sont réservés : ni l'application, ni les documents, ni Claude ne les emploient.
+
 ## 2. VIP
 
 ### 2.1 Quand un appel alerte

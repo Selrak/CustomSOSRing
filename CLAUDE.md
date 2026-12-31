@@ -18,6 +18,10 @@ Répondre en français. Dépôt public : ni secret, ni numéro réel, ni donnée
 - Séparer le moteur (règles, sans écran) et l'interface : une passe de questions, de spec et de code pour chacun.
 - Les numéros (R… pour la roadmap, T… pour les essais) ne sont jamais réutilisés.
 
+## Vocabulaire
+
+Dans les messages de l'utilisateur, LP, PD et AT désignent un laisser-passer (accès temporaire), et VOS « vibre ou sonne ». Toujours écrire ces termes en toutes lettres. Définitions : `docs/SPECIFICATION.md` § 1.
+
 ## Travail
 
 - Partir de `development`, une branche et une PR par sujet, toujours vers `Selrak/CustomSOSRing`, jamais vers l'amont.
