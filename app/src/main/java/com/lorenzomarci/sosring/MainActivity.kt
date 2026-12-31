@@ -56,6 +56,7 @@ class MainActivity : BaseActivity() {
         supportActionBar?.setDisplayHomeAsUpEnabled(!home)
         supportActionBar?.title = when (val f = supportFragmentManager.findFragmentById(R.id.fragmentContainer)) {
             is SettingsFragment -> getString(R.string.settings)
+            is EventLogFragment -> getString(R.string.log_title)
             is PrivacyFragment -> getString(R.string.privacy_title)
             is AccessFragment -> getString(f.titleRes)
             else -> getString(R.string.app_name)

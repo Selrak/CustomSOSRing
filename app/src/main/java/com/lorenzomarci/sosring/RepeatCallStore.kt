@@ -14,6 +14,7 @@ class RepeatCallStore(context: Context, private val prefs: PrefsManager, phoneBu
     private var checkedElapsed = SystemClock.elapsedRealtime()
     private var checkedWall = System.currentTimeMillis()
     val busy: Boolean get() = tracker.busy
+    val attempt: Int? get() = tracker.attempt
     private val windowMs: Long get() = prefs.repeatCallWindowMinutes * 60_000L
 
     init {

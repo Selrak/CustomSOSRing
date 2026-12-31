@@ -98,6 +98,16 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - L'expéditeur d'un message relancé est enregistré le temps de la relance, pour savoir quel accès s'applique à lui, puis effacé.
 - Une liste illisible n'est jamais réécrite : un défaut de lecture ne doit pas effacer les données.
 
+### Tenir le journal des évènements
+- **Un fichier texte, un évènement JSON par ligne, ajouté à la fin** (`EventLog`) : pas de base de données, et une ligne abîmée n'emporte pas les autres. Réécrit une fois par jour au plus, pour oublier ce qui a plus de 60 jours.
+- **Ne peut ni retarder ni casser une alerte** : écriture sur un fil séparé, aucune erreur n'en sort. La recherche du nom dans le répertoire s'y fait aussi.
+- **Un appel est écrit dès qu'il sonne**, puis réécrit sous le même identifiant quand on sait qui appelle, puis s'il a été décroché ; la dernière version compte. Attendre la fin perdrait l'appel si l'application était tuée entre-temps, le cas qu'on voudra justement comprendre.
+- **Les décisions rendent leur résultat** (`AlertOutcome`) au lieu d'être devinées après coup : le journal dit ce qui a été joué, pas ce qui était prévu.
+- **Des valeurs, pas des phrases** : les mots sont choisis à l'affichage (`EventLogLabels`), dans la langue du téléphone.
+- **Laisser-passer** : déduits de la comparaison des listes à chaque enregistrement, au seul endroit par où passent tous les écrans, le widget et la notification. Les expirations sont relevées par l'actualisation de la notification permanente, avec un identifiant fixe pour ne compter qu'une fois.
+- **Avant le premier déverrouillage**, les évènements restent en mémoire et sont écrits ensuite : perdus si le téléphone s'éteint sans avoir été déverrouillé, mais aucun nom ne va dans le stockage non chiffré.
+- **Partage** par `FileProvider`, limité au dossier du fichier exporté, qui est effacé avec le journal.
+
 ## 4. Compiler, signer, vérifier
 
 - JDK 17, `compileSdk` et `targetSdk` 34, `minSdk` 29, arm64 seulement. Ne pas monter `targetSdk` sans essais sur le téléphone.

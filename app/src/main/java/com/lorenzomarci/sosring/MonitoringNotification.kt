@@ -149,7 +149,7 @@ class MonitoringNotificationReceiver : BroadcastReceiver() {
         store.save(store.all().map { if (it.id == id && TemporaryAccessRules.isCurrent(it, now)) change(it, now) else it })
         // A reminder in progress ends with its access.
         if (store.pendingEscalation?.authorizationId == id && store.all().none { it.id == id && TemporaryAccessRules.isCurrent(it, now) }) {
-            TemporaryEscalation.cancel(context, "access stopped")
+            TemporaryEscalation.cancel(context, "access stopped", EventReason.ACCESS_OVER)
         }
     }
 

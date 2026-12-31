@@ -27,14 +27,19 @@ object TemporaryEscalation {
     fun stopFor(context: Context, notificationKey: String) {
         val store = TemporaryAuthorizationStore(context)
         if (store.pendingEscalation?.notificationKey != notificationKey) return
-        cancel(context, "message read or dismissed")
+        cancel(context, "message read or dismissed", EventReason.READ)
     }
 
-    fun cancel(context: Context, reason: String) {
-        TemporaryAuthorizationStore(context).pendingEscalation = null
+    fun cancel(context: Context, reason: String, why: EventReason) {
+        val store = TemporaryAuthorizationStore(context)
+        store.pendingEscalation?.let { EventLog.add(context, event(it, EventKind.REMINDER_STOPPED).copy(why = why)) }
+        store.pendingEscalation = null
         alarmManager(context).cancel(intent(context))
         Log.i(TAG, "Escalating reminder stopped: $reason")
     }
+
+    private fun event(p: PendingEscalation, kind: EventKind) =
+        LogEvent(System.currentTimeMillis(), kind, who = p.senderName, vip = p.contactIsVip, app = p.app)
 
     /** Called by [TemporaryEscalationReceiver] when a step is due. */
     fun onStep(context: Context) {
@@ -44,27 +49,29 @@ object TemporaryEscalation {
         val auth = store.all().firstOrNull { it.id == pending.authorizationId }
         val settings = auth?.escalation
         if (auth == null || settings == null || !TemporaryAuthorizationPolicy.isActive(auth, now)) {
-            cancel(context, "authorization ended")
+            cancel(context, "authorization ended", EventReason.ACCESS_OVER)
             return
         }
         val night = store.nightHours
         if (!TemporaryAuthorizationPolicy.isAvailable(auth, now, night)) {
-            cancel(context, "night")
+            cancel(context, "night", EventReason.NIGHT)
             return
         }
         val elapsed = ((now - pending.startedAtMillis) / 60_000.0).roundToInt()
         val volume = EscalationPlan.volumeAt(settings, pending.contactIsVip, elapsed)
         if (volume == null) {
-            cancel(context, "reached 100 %")
+            cancel(context, "reached 100 %", EventReason.MAX_REACHED)
             return
         }
         if (EscalationPlan.isOverruled(pending, store.all(), now, night)) {
             Log.i(TAG, "Escalating reminder: minute $elapsed silent, another access applies")
+            EventLog.add(context, event(pending, EventKind.REMINDER).copy(why = EventReason.OVERRULED, volume = volume))
         } else {
             Log.i(TAG, "Escalating reminder: minute $elapsed at $volume%")
             // The reminder always sounds; without vibration only if the access is set so.
-            CallMonitorService.playTemporaryMessageAlert(context, volume,
+            val outcome = CallMonitorService.playTemporaryMessageAlert(context, volume,
                 if (auth.messageAlert.vibrates) TemporaryMessageAlert.SOUND_AND_VIBRATE else TemporaryMessageAlert.SOUND_ONLY)
+            EventLog.add(context, event(pending, EventKind.REMINDER).with(outcome.copy(access = auth)).copy(volume = volume))
         }
         scheduleNext(context, pending, settings, elapsed)
     }
@@ -72,7 +79,7 @@ object TemporaryEscalation {
     private fun scheduleNext(context: Context, pending: PendingEscalation, settings: EscalationSettings, elapsedMinutes: Int) {
         val next = EscalationPlan.next(settings, pending.contactIsVip, elapsedMinutes)
         if (next == null) {
-            cancel(context, "no further step")
+            cancel(context, "no further step", EventReason.MAX_REACHED)
             return
         }
         val at = pending.startedAtMillis + next.afterMinutes * 60_000L

@@ -40,6 +40,22 @@ class LockedCallService : Service() {
     private var savedAlarmVolume = 0
     private var savedDndFilter = NotificationManager.INTERRUPTION_FILTER_ALL
     private var stopAfterCall = false
+    private var callEvent: LogEvent? = null
+    private var callNumber: String? = null
+
+    /** Written once the phone is unlocked. */
+    private fun logCall(event: LogEvent) {
+        callEvent = event
+        EventLog.add(this, event, callNumber)
+    }
+
+    private fun logRinging(number: String?, isVip: Boolean, rang: Boolean) {
+        if (callEvent != null) return // The same call, announced again.
+        callNumber = number
+        val now = System.currentTimeMillis()
+        logCall(LogEvent(now, EventKind.CALL, "call:$now", hidden = number.isNullOrBlank(), vip = isVip,
+            rings = rang, vibrates = rang, why = EventReason.LOCKED, count = if (isVip) tracker.attempt else null))
+    }
 
     private val phoneReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -53,11 +69,18 @@ class LockedCallService : Service() {
                         cfg.windowMinutes * 60_000L, match?.second ?: cfg.mode, cfg.volumePercent, false)
                     Log.d(TAG, "Locked boot: RINGING, vip=${match != null}, ring=${decision?.shouldRing}")
                     if (decision?.shouldRing == true) startAlert(decision.volumePercent, match?.first?.number)
+                    logRinging(intent.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER), match != null, decision?.shouldRing == true)
                 }
-                TelephonyManager.EXTRA_STATE_OFFHOOK -> { tracker.onAnswered(); stopSoundAndVibration() }
+                TelephonyManager.EXTRA_STATE_OFFHOOK -> {
+                    tracker.onAnswered()
+                    stopSoundAndVibration()
+                    callEvent?.takeIf { it.ending == null }?.let { logCall(it.copy(ending = CallEnding.ANSWERED)) }
+                }
                 TelephonyManager.EXTRA_STATE_IDLE -> {
                     tracker.onIdle(SystemClock.elapsedRealtime())
                     restore()
+                    callEvent?.takeIf { it.ending == null }?.let { logCall(it.copy(ending = CallEnding.UNANSWERED)) }
+                    callEvent = null
                     if (stopAfterCall) stopSelf()
                 }
             }

@@ -186,6 +186,11 @@ class PrefsManager(context: Context) {
     var pauseUntil: Long
         get() = prefs.getLong(KEY_MUTE_UNTIL, 0L)
         set(value) {
+            val now = System.currentTimeMillis()
+            when {
+                PausePolicy.isPaused(value, now) -> EventLog.add(appContext, LogEvent(now, EventKind.PAUSED, until = value.takeIf { it != PausePolicy.UNTIL_LIFTED }))
+                isPaused -> EventLog.add(appContext, LogEvent(now, EventKind.PAUSE_LIFTED))
+            }
             prefs.edit().putLong(KEY_MUTE_UNTIL, value).apply()
             ShortcutWidget.refresh(appContext)
             CallMonitorService.getInstance()?.refreshNotification()
@@ -225,6 +230,7 @@ class PrefsManager(context: Context) {
                 put("callAlertMode", c.callAlertMode.name)
             })
         }
+        EventLog.add(appContext, EventLogPolicy.vipChanges(getContacts(), contacts, System.currentTimeMillis()))
         setCallPreference(KEY_CONTACTS, arr.toString())
     }
 

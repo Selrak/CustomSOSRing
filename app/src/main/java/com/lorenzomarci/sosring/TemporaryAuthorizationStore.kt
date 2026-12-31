@@ -28,13 +28,15 @@ class TemporaryAuthorizationStore(context: Context) {
 
     /** An access whose people changed must recognise its conversations again. */
     fun save(list: List<TemporaryAuthorization>) {
-        val changed = TemporaryAuthorizationPolicy.withOtherPeople(all(), list)
+        val before = all()
+        val changed = TemporaryAuthorizationPolicy.withOtherPeople(before, list)
         if (changed.isNotEmpty()) {
             val bindings = obj(KEY_BINDINGS)
             bindings.keys().asSequence().toList().filter { bindings.optString(it) in changed }.forEach { bindings.remove(it) }
             put(KEY_BINDINGS, bindings)
         }
         prefs.edit().putString(KEY_LIST, TemporaryAuthorizationCodec.encode(list)).apply()
+        EventLog.add(appContext, EventLogPolicy.accessChanges(before, list, System.currentTimeMillis()))
         ShortcutWidget.refresh(appContext)
         CallMonitorService.getInstance()?.refreshNotification()
     }

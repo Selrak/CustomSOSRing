@@ -19,8 +19,8 @@ Un appel WhatsApp compte comme un appel standard ([spécification](SPECIFICATION
 - **Une option dans « Plus de réglages » pour les distinguer** : à préciser, par exemple les ignorer dans un laisser-passer donné.
 - **Compte WhatsApp inactif** du téléphone : la notification de l'appel ne montre pas l'appelant dans son titre ; son texte pendant la sonnerie reste à voir.
 
-### R43. Journal des évènements dans l'application — idée, 31/12/2026
-Un journal complet, lisible dans l'application : appels et messages vus, décision prise et pourquoi, alertes, laisser-passer créés, prolongés, arrêtés ou expirés, pause, surveillance arrêtée ou relancée, autorisations perdues. Décidé : conservé **60 jours**, consultable dans l'application, effaçable et exportable ; noms affichés, jamais les numéros ni le texte des messages. À préciser : ce que montre chaque ligne, filtres, format de l'export, présence dans la sauvegarde.
+### R36. Boutons de la notification cachés jusqu'au toucher — idée, 31/12/2026
+Demandé : tirer une ligne vers la droite pour révéler « +30 min » et « Arrêter ». Android ne transmet pas ce geste à l'application : il balaye toute la notification. Variante possible : un petit bouton « ⋯ » par ligne, qui montre ces boutons. La place gagnée irait aux noms et à un texte plus grand, au prix d'un toucher de plus.
 
 ### R39. Choisir le nombre d'appels qui fait sonner un VIP — idée, 31/12/2026
 Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas risquer de casser l'alerte des VIP**, dont le mode « au 2ᵉ appel » est éprouvé. Premier examen du code, sans rien changer :
@@ -66,9 +66,6 @@ Pouvoir choisir un groupe Telegram dans un laisser-passer ou un raccourci ; Selr
 
 ### R32. Nommer un groupe de personnes — idée, 31/12/2026
 Un nom donné à un ensemble de personnes, montré partout à la place de leurs noms : raccourcis, laisser-passer en cours et finis, notification, widget. Le renommer change l'affichage partout, y compris pour ce qui est déjà lancé ou arrêté. À préciser : le nom suit-il les mêmes personnes partout où elles sont réunies, ou seulement un raccourci et ce qu'il a lancé ? Ajouter une personne au groupe modifie-t-il les laisser-passer en cours ?
-
-### R36. Boutons de la notification cachés jusqu'au toucher — idée, 31/12/2026
-Demandé : tirer une ligne vers la droite pour révéler « +30 min » et « Arrêter ». Android ne transmet pas ce geste à l'application : il balaye toute la notification. Variante possible : un petit bouton « ⋯ » par ligne, qui montre ces boutons. La place gagnée irait aux noms et à un texte plus grand, au prix d'un toucher de plus.
 
 ### R5. Revue des écrans — idée, 20/12/2026
 L'accueil et le panneau sont refaits. Reste :
