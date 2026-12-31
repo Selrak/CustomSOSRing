@@ -34,6 +34,20 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 31/12/2026 — Premier essai sur un émulateur (T51)
+
+Émulateur Android 17 à part, sans fenêtre ni son, 2 Go de mémoire ; numéros fictifs, appels simulés par `adb emu gsm`. Démarrage en 8 s environ, quatre scénarios en 72 s.
+
+| Scénario | Résultat |
+|---|---|
+| VIP, deux appels (comme T2) | 1ᵉʳ silencieux, 2ᵉ alerte et vibration, état remis : comme sur le S25 |
+| Même VIP en `06…` puis en `+33 6…` | Comptés ensemble, alerte au 2ᵉ |
+| 1ᵉʳ appel décroché, puis un 2ᵉ | Pas d'alerte |
+| Deux appels d'un inconnu | Pas d'alerte |
+| Deux appels, écran éteint avant chacun, volume d'alarme à 2 sur 7 | Alerte au 2ᵉ, volume monté à 80 % puis remis |
+
+Piège : le volume d'alarme de l'émulateur va jusqu'à 7 et 80 % y valent 5. Partir d'une autre valeur, sinon la hausse est invisible.
+
 ## 31/12/2026 — Un VIP appelle deux fois le compte WhatsApp inactif (T50, première partie)
 
 VIP absent du répertoire, 16 s entre les deux appels, téléphone en silencieux ; il avait aussi un laisser-passer « vibre ».
