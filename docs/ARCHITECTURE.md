@@ -80,6 +80,7 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - **Retour après un balayage** : Android ne permet plus de notification impossible à balayer. Une seule alarme exacte, qui ne réveille pas le téléphone, sert au retour et à chaque début ou fin d'accès.
 - **Widget** : redessiné à chaque écriture des accès, des raccourcis ou de la pause, et à la prochaine échéance par une alarme qui ne réveille pas le téléphone. Tuiles ajoutées une à une plutôt qu'une liste défilante, qui demanderait un service de plus.
 - **Suggestions** lues dans le répertoire et le journal d'appels à l'ouverture du panneau, jamais enregistrées.
+- **« Vibre » et « Sonne » cochés à part** : l'ancien « Sonne » faisait déjà les deux. Les valeurs enregistrées n'ont pas changé de sens, une troisième s'ajoute pour le son seul ; les anciens réglages s'affichent donc « Vibre » + « Sonne ».
 
 ### Relancer
 - **Alarmes exactes** (`USE_EXACT_ALARM`) : seul moyen de tenir une fréquence en minutes quand le téléphone est en veille. Repli sur des alarmes approximatives si refusé.

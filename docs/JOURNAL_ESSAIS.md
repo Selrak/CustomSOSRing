@@ -23,6 +23,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
 | T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
 | T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche avec photo visible | Seul « vibre » est essayé. Refaire aussi T2 : le code des appels a changé |
+| T46 | Laisser-passer « Sonne » seul (aucune vibration), puis « Vibre » + « Sonne » : un appel et un message chacun | Tests unitaires seulement |
 | T45 | Appel WhatsApp avec les notifications de WhatsApp bloquées, sous un laisser-passer court ; appel ordinaire masqué ; appel Telegram | Secours des appels non identifiés : tests unitaires seulement |
 | T43 | Message Telegram d'une personne en laisser-passer | Telegram jamais essayé ; Twilio ne le propose pas |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |

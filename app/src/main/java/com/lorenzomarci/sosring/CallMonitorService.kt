@@ -127,15 +127,15 @@ class CallMonitorService : Service() {
          * Moderate alert for a temporary authorization's message (lot 4): one notification sound at
          * [volumePercent] with a short vibration, or the vibration alone. Never the emergency maximum.
          */
-        fun playTemporaryMessageAlert(context: Context, volumePercent: Int, vibrateOnly: Boolean) {
+        fun playTemporaryMessageAlert(context: Context, volumePercent: Int, alert: TemporaryMessageAlert) {
             instance?.let {
-                it.overrideTemporaryMessageAlert(volumePercent, vibrateOnly)
+                it.overrideTemporaryMessageAlert(volumePercent, alert)
                 return
             }
             launch(context, Intent(context, CallMonitorService::class.java).apply {
                 action = ACTION_TEMPORARY_MESSAGE_ALERT
                 putExtra(EXTRA_VOLUME_PERCENT, volumePercent)
-                putExtra(EXTRA_VIBRATE_ONLY, vibrateOnly)
+                putExtra(EXTRA_ALERT, alert.name)
             })
         }
 
@@ -143,7 +143,7 @@ class CallMonitorService : Service() {
         private const val TEMPORARY_CALL_VOLUME_PERCENT = 50
         private const val ACTION_TEMPORARY_MESSAGE_ALERT = "fr.selrak.appelsurgents.TEMPORARY_MESSAGE_ALERT"
         private const val EXTRA_VOLUME_PERCENT = "volume_percent"
-        private const val EXTRA_VIBRATE_ONLY = "vibrate_only"
+        private const val EXTRA_ALERT = "alert"
 
         private var instance: CallMonitorService? = null
         fun getInstance(): CallMonitorService? = instance
@@ -365,7 +365,7 @@ class CallMonitorService : Service() {
             ACTION_TOGGLE_OVERRIDE_SILENCE -> toggleOverrideSilence()
             ACTION_TEMPORARY_MESSAGE_ALERT -> overrideTemporaryMessageAlert(
                 intent.getIntExtra(EXTRA_VOLUME_PERCENT, EscalationPlan.FIRST_VOLUME_PERCENT),
-                intent.getBooleanExtra(EXTRA_VIBRATE_ONLY, false)
+                TemporaryMessageAlert.parse(intent.getStringExtra(EXTRA_ALERT))
             )
         }
         return START_STICKY
@@ -458,10 +458,13 @@ class CallMonitorService : Service() {
 
         // Start vibration
         startVibration()
+        restartVibration = { startVibration() }
         notificationManager.notify(OVERRIDE_NOTIFICATION_ID, buildOverrideNotification())
     }
 
     private var temporaryCallVibration = false
+    /** When the user brings back the sound of an alert they had silenced. */
+    private var restartVibration: () -> Unit = {}
 
     /** Ring and vibrate normally, or vibrate only, for a call covered by a temporary authorization. */
     private fun startTemporaryCallAlert(number: String?, caller: AppCaller?) {
@@ -475,13 +478,14 @@ class CallMonitorService : Service() {
     private fun startTemporaryCallAlert(mode: TemporaryCallMode, number: String) {
         if (!PausePolicy.allowsAlert(fromVip = false, paused = prefs.isPaused)) return
         when (mode) {
-            TemporaryCallMode.RING_AND_VIBRATE -> {
+            TemporaryCallMode.RING_AND_VIBRATE, TemporaryCallMode.RING_ONLY -> {
                 if (!beginAudioOverride(number, OverrideKind.CALL, TEMPORARY_CALL_VOLUME_PERCENT, fromVip = false)) return
                 startOverrideSound(null)
                 startOverrideVolumeMonitor()
-                startVibration(strong = false)
+                if (mode.vibrates) startVibration(strong = false)
+                restartVibration = { if (mode.vibrates) startVibration(strong = false) }
                 notificationManager.notify(OVERRIDE_NOTIFICATION_ID, buildOverrideNotification())
-                Log.i(TAG, "Temporary authorization call: ring and vibrate at $TEMPORARY_CALL_VOLUME_PERCENT%")
+                Log.i(TAG, "Temporary authorization call: $mode at $TEMPORARY_CALL_VOLUME_PERCENT%")
             }
             TemporaryCallMode.VIBRATE_ONLY -> {
                 startVibration(strong = false)
@@ -498,11 +502,11 @@ class CallMonitorService : Service() {
         stopVibrationOnly()
     }
 
-    private fun overrideTemporaryMessageAlert(volumePercent: Int, vibrateOnly: Boolean) {
+    private fun overrideTemporaryMessageAlert(volumePercent: Int, alert: TemporaryMessageAlert) {
         if (repeatCalls.busy || !isCallStateIdle()) return
         if (!PausePolicy.allowsAlert(fromVip = false, paused = prefs.isPaused)) return
-        vibrateBriefly()
-        if (vibrateOnly) return
+        if (alert.vibrates) vibrateBriefly()
+        if (!alert.rings) return
         if (!beginAudioOverride("", OverrideKind.MESSAGE, volumePercent.coerceIn(5, 100), fromVip = false)) return
         val candidates = listOfNotNull(
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)?.let { it to "default notification" },
@@ -699,7 +703,7 @@ class CallMonitorService : Service() {
         } catch (e: IllegalStateException) {
             Log.w(TAG, "Cannot restore override player: ${e.message}")
         }
-        startVibration()
+        restartVibration()
         Log.i(TAG, "VIP override sound restored")
     }
 

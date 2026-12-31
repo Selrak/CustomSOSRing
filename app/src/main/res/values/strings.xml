@@ -160,8 +160,9 @@
     <string name="widget_empty">Add shortcuts in the app</string>
     <string name="everyone">Everyone</string>
     <string name="other_contact">Someone else…</string>
-    <string name="vibrates_or_rings_vibrates">vibrates</string>
-    <string name="vibrates_or_rings_rings">rings</string>
+    <string name="alert_vibrates_lower">vibrates</string>
+    <string name="alert_rings_lower">rings</string>
+    <string name="alert_both_lower">vibrates and rings</string>
     <string name="until_moment">until %1$s</string>
     <string name="from_moment">from %1$s</string>
     <string name="from_to">from %1$s to %2$s</string>

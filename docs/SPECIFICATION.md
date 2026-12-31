@@ -62,7 +62,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 |---|---|
 | Qui | Une ou plusieurs personnes, ou **tout le monde** seul |
 | Durée | 30 min, **1 h**, 2 h, 4 h, jusqu'à ce soir, jusqu'à…, sans fin |
-| Alerte | **Vibre** ou Sonne, un seul choix pour appels et messages |
+| Alerte | **Vibre**, Sonne, ou les deux ; le même choix pour appels et messages |
 | Appels, Messages | **Autorisés** ; chacun peut être coupé. « Messages » réunit WhatsApp, SMS/RCS et Telegram |
 | Relance jusqu'à lecture | **Désactivée**, ou durée jusqu'à 100 % + fréquence ; le nombre d'alertes s'affiche |
 | Début | **Maintenant**, ou date et heure |
@@ -104,8 +104,8 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 
 ### 3.5 Les alertes
 
-- **Message** : son de notification une fois, à 40 % du volume d'alarme, et vibration brève. Une fois par nouveau message.
-- **Appel** : sonnerie à 50 % et vibration normale, ou vibration seule. N'avance jamais le compteur des VIP.
+- **Message** : son de notification une fois, à 40 % du volume d'alarme, vibration brève, ou les deux. Une fois par nouveau message.
+- **Appel** : sonnerie à 50 %, vibration normale, ou les deux. N'avance jamais le compteur des VIP.
 - Un VIP garde son alerte d'urgence, que l'accès temporaire ne peut ni affaiblir ni remplacer.
 - Aucune alerte de message pendant un appel.
 

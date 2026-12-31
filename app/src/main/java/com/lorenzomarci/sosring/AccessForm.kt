@@ -23,6 +23,8 @@ data class AccessDraft(
     val end: DraftEnd? = DraftEnd.After(60),
     /** Null: now. */
     val startMillis: Long? = null,
+    /** One of the two at least. */
+    val vibrates: Boolean = true,
     val rings: Boolean = false,
     val calls: Boolean = true,
     val messages: Boolean = true,
@@ -62,11 +64,16 @@ object AccessForm {
                 DraftEnd.Never -> null
                 null -> current?.endMillis
             },
-            messageAlert = if (d.rings) TemporaryMessageAlert.SOUND_AND_VIBRATE else TemporaryMessageAlert.VIBRATE_ONLY,
+            messageAlert = when {
+                !d.rings -> TemporaryMessageAlert.VIBRATE_ONLY
+                d.vibrates -> TemporaryMessageAlert.SOUND_AND_VIBRATE
+                else -> TemporaryMessageAlert.SOUND_ONLY
+            },
             callMode = when {
                 !d.calls -> TemporaryCallMode.NONE
-                d.rings -> TemporaryCallMode.RING_AND_VIBRATE
-                else -> TemporaryCallMode.VIBRATE_ONLY
+                !d.rings -> TemporaryCallMode.VIBRATE_ONLY
+                d.vibrates -> TemporaryCallMode.RING_AND_VIBRATE
+                else -> TemporaryCallMode.RING_ONLY
             },
             escalation = if (d.reminder && d.messages)
                 EscalationSettings(d.reminderDuration ?: 0, d.reminderFrequency ?: 0, d.afterMaximum) else null,
@@ -142,7 +149,8 @@ object AccessForm {
         calls: TemporaryCallMode, escalation: EscalationSettings?, end: DraftEnd?
     ) = AccessDraft(
         people, everyone, end, null,
-        rings = calls == TemporaryCallMode.RING_AND_VIBRATE || (apps.isNotEmpty() && alert == TemporaryMessageAlert.SOUND_AND_VIBRATE),
+        vibrates = calls.vibrates || (apps.isNotEmpty() && alert.vibrates),
+        rings = calls.rings || (apps.isNotEmpty() && alert.rings),
         calls = calls != TemporaryCallMode.NONE, messages = apps.isNotEmpty(), reminder = escalation != null,
         reminderDuration = escalation?.durationToMaxMinutes ?: 30, reminderFrequency = escalation?.frequencyMinutes ?: 5,
         afterMaximum = escalation?.afterMaximum

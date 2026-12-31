@@ -21,10 +21,18 @@ object AccessLabels {
     fun each(people: List<AccessPerson>): List<String> =
         people.map { it.name.ifBlank { it.numbers.firstOrNull().orEmpty() } }.filter { it.isNotBlank() }
 
-    fun alert(context: Context, rings: Boolean): String = context.getString(if (rings) R.string.vibrates_or_rings_rings else R.string.vibrates_or_rings_vibrates)
+    /** "vibrates", "rings", "vibrates and rings". */
+    private fun alert(context: Context, alert: TemporaryMessageAlert, calls: TemporaryCallMode, apps: Set<MessageApp>): String {
+        val rings = calls.rings || (apps.isNotEmpty() && alert.rings)
+        val vibrates = calls.vibrates || (apps.isNotEmpty() && alert.vibrates)
+        return context.getString(when {
+            !rings -> R.string.alert_vibrates_lower
+            vibrates -> R.string.alert_both_lower
+            else -> R.string.alert_rings_lower
+        })
+    }
 
-    fun rings(alert: TemporaryMessageAlert, calls: TemporaryCallMode, apps: Set<MessageApp>) =
-        calls == TemporaryCallMode.RING_AND_VIBRATE || (apps.isNotEmpty() && alert == TemporaryMessageAlert.SOUND_AND_VIBRATE)
+    private fun alert(context: Context, a: TemporaryAuthorization) = alert(context, a.messageAlert, a.callMode, a.apps)
 
     fun clock(context: Context, minuteOfDay: Int): String = DateFormat.getTimeFormat(context).format(
         Date(Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, minuteOfDay / 60); set(Calendar.MINUTE, minuteOfDay % 60) }.timeInMillis))
@@ -58,7 +66,7 @@ object AccessLabels {
         if (days == 0) context.getString(R.string.same_day) else context.resources.getQuantityString(R.plurals.days, days, days)
 
     /** Second line of a shortcut that is not running: "vibrates · 1 h". */
-    fun shortcut(context: Context, s: AccessShortcut): String = alert(context, rings(s.messageAlert, s.callMode, s.apps)) + " · " + when (val e = s.end) {
+    fun shortcut(context: Context, s: AccessShortcut): String = alert(context, s.messageAlert, s.callMode, s.apps) + " · " + when (val e = s.end) {
         is ShortcutEnd.After -> duration(context, e.minutes)
         is ShortcutEnd.Days -> clock(context, e.minuteOfDay).let {
             if (e.days == 0) context.getString(R.string.until_moment, it) else context.getString(R.string.days_end_at, days(context, e.days), it)
@@ -69,16 +77,16 @@ object AccessLabels {
     }
 
     fun running(context: Context, a: TemporaryAuthorization, now: Long): String =
-        alert(context, rings(a.messageAlert, a.callMode, a.apps)) + " " + until(context, a.endMillis, now)
+        alert(context, a) + " " + until(context, a.endMillis, now)
 
     /** "vibrates · Thu 14 Jan 23:00", where [running] is too long. */
     fun runningShort(context: Context, a: TemporaryAuthorization, now: Long): String =
-        alert(context, rings(a.messageAlert, a.callMode, a.apps)) + " · " + (a.endMillis?.let { moment(context, it, now) } ?: context.getString(R.string.no_end_lower))
+        alert(context, a) + " · " + (a.endMillis?.let { moment(context, it, now) } ?: context.getString(R.string.no_end_lower))
 
     /** Second line of an access: how, until when, and what differs from the usual settings. */
     fun access(context: Context, line: AccessLine, now: Long): String {
         val a = line.access
-        val how = alert(context, rings(a.messageAlert, a.callMode, a.apps))
+        val how = alert(context, a)
         val first = when (line.state) {
             AccessState.RUNNING -> running(context, a, now)
             AccessState.PLANNED -> how + " " + (a.endMillis?.let {

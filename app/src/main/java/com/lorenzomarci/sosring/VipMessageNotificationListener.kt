@@ -258,7 +258,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
             else name.isNotEmpty() && contacts.any { TemporaryAuthorizationPolicy.normalizeName(it.name) == name }
         Log.i(TAG, "Message under a temporary authorization; app=${app.storageId}")
         CallMonitorService.playTemporaryMessageAlert(
-            this, EscalationPlan.FIRST_VOLUME_PERCENT, auth.messageAlert == TemporaryMessageAlert.VIBRATE_ONLY
+            this, EscalationPlan.FIRST_VOLUME_PERCENT, auth.messageAlert
         )
         auth.escalation?.let { settings ->
             TemporaryEscalation.start(this, PendingEscalation(sbn.key, auth.id, now, contactIsVip, app, senderName, senderNumber), settings)

@@ -62,7 +62,9 @@ object TemporaryEscalation {
             Log.i(TAG, "Escalating reminder: minute $elapsed silent, another access applies")
         } else {
             Log.i(TAG, "Escalating reminder: minute $elapsed at $volume%")
-            CallMonitorService.playTemporaryMessageAlert(context, volume, vibrateOnly = false)
+            // The reminder always sounds; without vibration only if the access is set so.
+            CallMonitorService.playTemporaryMessageAlert(context, volume,
+                if (auth.messageAlert.vibrates) TemporaryMessageAlert.SOUND_AND_VIBRATE else TemporaryMessageAlert.SOUND_ONLY)
         }
         scheduleNext(context, pending, settings, elapsed)
     }

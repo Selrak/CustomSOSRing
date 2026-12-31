@@ -154,8 +154,9 @@
     <string name="widget_empty">Ajoute des raccourcis dans l’application</string>
     <string name="everyone">Tout le monde</string>
     <string name="other_contact">Autre contact…</string>
-    <string name="vibrates_or_rings_vibrates">vibre</string>
-    <string name="vibrates_or_rings_rings">sonne</string>
+    <string name="alert_vibrates_lower">vibre</string>
+    <string name="alert_rings_lower">sonne</string>
+    <string name="alert_both_lower">vibre et sonne</string>
     <string name="until_moment">jusqu’à %1$s</string>
     <string name="from_moment">à partir de %1$s</string>
     <string name="from_to">de %1$s à %2$s</string>
