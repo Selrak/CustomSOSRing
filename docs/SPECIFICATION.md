@@ -75,23 +75,40 @@ Un numéro est nécessaire pour les SMS et les appels, facultatif pour WhatsApp.
 
 - **SMS et appels** : par le numéro, quel que soit son format (`06…`, `+33 6…`, `0033…`, `+33 (0)6…`).
 - **WhatsApp** : par le nom affiché, sans tenir compte des accents ni de la casse, dès le premier message.
-- Deux accès pour la même personne, ou au même nom : le message alerte, avec les réglages les plus insistants. Exception : si la conversation est déjà associée à l'un d'eux, celui-là s'applique seul jusqu'à sa fin. Pour les appels, l'option la plus sonore l'emporte.
 - Une personne non autorisée qui porte exactement le même nom affiché alerte aussi. À l'inverse, un nom différent de celui de WhatsApp n'alerte pas.
 - Les groupes sont ignorés.
 
-### 3.4 Les alertes
+### 3.4 Plusieurs accès pour la même personne
+
+- « Sam vibre jusqu'à dimanche » et « Sam sonne pendant 30 min » coexistent. **Le dernier activé s'applique**, puis l'autre reprend, même si le dernier est plus discret.
+- Un accès ne compte que pour ce qu'il laisse passer à cet instant. S'il exclut les appels ou les messages, ou s'il n'a pas commencé, le suivant s'applique.
+- Un accès prévu pour plus tard compte comme activé à son début.
+- La règle vaut aussi pour deux personnes différentes de même nom sur WhatsApp, que l'application ne peut pas distinguer.
+- Une relance se tait tant qu'un accès plus récent s'applique à la même personne, puis reprend si elle n'est pas finie.
+
+### 3.5 Les alertes
 
 - **Message** : son de notification une fois, à 40 % du volume d'alarme, et vibration brève. Une fois par nouveau message.
 - **Appel** : sonnerie à 50 % et vibration normale, ou vibration seule. N'avance jamais le compteur des VIP.
 - Un VIP garde son alerte d'urgence, que l'accès temporaire ne peut ni affaiblir ni remplacer.
 - Aucune alerte de message pendant un appel.
 
-### 3.5 Relance jusqu'à lecture
+### 3.6 Relance jusqu'à lecture
 
 - Première alerte à 40 %, puis de plus en plus fort jusqu'à 100 %, à la fréquence choisie.
 - À 100 % : continuer ou s'arrêter. Par défaut, continuer si le contact est aussi VIP, s'arrêter sinon.
 - S'arrête quand le message est lu, quand l'accès finit ou est révoqué. Balayer la notification compte comme une lecture si le texte était visible.
 - Une seule relance à la fois : un nouveau message autorisé avec relance remplace la précédente.
+
+### 3.7 Règles prêtes, sans écran pour l'instant
+
+Le moteur les applique déjà ; les commandes arrivent avec la refonte de l'interface (R1 de la [roadmap](ROADMAP.md)).
+
+- **Plusieurs personnes** dans un même accès.
+- **Tout le monde** : tout numéro, connu ou non, masqué compris, pour les appels téléphoniques et les messages WhatsApp, SMS et Telegram. Même ordre de priorité que les autres accès : si « Tout le monde sonne » est activé après « Sam vibre », Sam sonne.
+- **Prolonger** : de quelques minutes, ou d'un ou plusieurs jours en gardant la même heure. Proposé d'abord : +30 min, ou +1 jour pour un accès « jusqu'à tel jour ». L'ordre de priorité ne change pas.
+- **Sauf la nuit** : cet accès, et lui seul, se tait pendant la nuit (23 h à 7 h par défaut). Le suivant s'applique alors, s'il y en a un. Un message reçu la nuit n'alerte pas non plus le matin ; une relance s'arrête.
+- **Raccourcis** : une touche démarre l'accès. S'il est déjà en cours, il est prolongé de la même durée (ou d'un jour) ; dans les deux cas, il passe en premier. « Jusqu'à dimanche » vise toujours le prochain dimanche.
 
 ## 4. Suspendre l'application
 

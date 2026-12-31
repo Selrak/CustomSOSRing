@@ -160,8 +160,9 @@ class CallMonitorService : Service() {
                     val decision = repeatCalls.onRinging(vipContact)
                     if (decision?.shouldRing == true && vipContact != null) {
                         overrideAudio(vipContact.number, decision)
-                    } else if (number != null) {
+                    } else {
                         // Lot 4: a temporary authorization may let this call through, moderately.
+                        // No number: hidden caller, only an "everyone" access covers it.
                         startTemporaryCallAlert(number)
                     }
                 }
@@ -369,11 +370,12 @@ class CallMonitorService : Service() {
     private var temporaryCallVibration = false
 
     /** Ring and vibrate normally, or vibrate only, for a call covered by a temporary authorization. */
-    private fun startTemporaryCallAlert(number: String) {
+    private fun startTemporaryCallAlert(number: String?) {
         if (!AlertGatePolicy.allowsCall(prefs.isServiceEnabled, prefs.isMuted, prefs.isInQuietPeriod())) return
-        when (TemporaryAuthorizationPolicy.callMode(TemporaryAuthorizationStore(this).all(), System.currentTimeMillis(), number)) {
+        val store = TemporaryAuthorizationStore(this)
+        when (TemporaryAuthorizationPolicy.callMode(store.all(), System.currentTimeMillis(), number, store.nightHours)) {
             TemporaryCallMode.RING_AND_VIBRATE -> {
-                if (!beginAudioOverride(number, OverrideKind.CALL, TEMPORARY_CALL_VOLUME_PERCENT)) return
+                if (!beginAudioOverride(number.orEmpty(), OverrideKind.CALL, TEMPORARY_CALL_VOLUME_PERCENT)) return
                 startOverrideSound(null)
                 startOverrideVolumeMonitor()
                 startVibration(strong = false)

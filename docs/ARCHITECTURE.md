@@ -20,7 +20,8 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 | Surveillance des appels, son, vibration, restauration | `CallMonitorService` |
 | Compteur d'appels répétés | `RepeatCallPolicy`, `RepeatCallStore` |
 | Lecture des notifications de messages | `VipMessageNotificationListener` |
-| Accès temporaires : règles et format | `TemporaryAuthorization.kt` |
+| Accès temporaires : priorité, reconnaissance et format | `TemporaryAuthorization.kt` |
+| Accès temporaires : nuit, prolongation, raccourcis | `TemporaryAccessRules.kt` |
 | Accès temporaires : saisie, stockage, écran | `TemporaryAuthorizationForm`, `…Store`, `…sFragment` |
 | Relance | `EscalationPlan`, `TemporaryEscalation`, `SwipeReadPolicy` |
 | Création par partage | `ShareToTemporaryActivity`, `SharedContactParser`, `PhoneBookLookup` |
@@ -41,9 +42,12 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - **Processus mort pendant un appel** : issue inconnue, donc appel oublié plutôt que supposé manqué.
 
 ### Reconnaître un contact
-- **WhatsApp par le nom** : la notification ne donne qu'un identifiant anonyme (`…@lid`), pas de numéro. Après la première reconnaissance, on mémorise le lien entre l'empreinte de la conversation et l'accès.
+- **WhatsApp par le nom** : la notification ne donne qu'un identifiant anonyme (`…@lid`), pas de numéro. Après la première reconnaissance, on mémorise le lien entre l'empreinte de la conversation et l'accès. Ce lien ne sert qu'à reconnaître un contact dont le nom affiché change : il ne passe jamais devant un accès plus récent, et il est oublié quand l'accès est modifié.
 - **Pas d'appairage** pour les accès temporaires : il consommerait le premier message, souvent le seul.
-- **Homonymes : le plus insistant gagne** : le message vient forcément d'un contact autorisé, mieux vaut trop alerter que se taire.
+- **Une seule règle de priorité, le dernier activé** : pour une même personne, pour « Tout le monde » et pour les homonymes. Pas de question à l'utilisateur, pas d'exception à retenir. « Le plus insistant gagne » est abandonné : il aurait fait sonner Sam en pleine réunion malgré un « Sam vibre 30 min » tout récent.
+- **Priorité portée par une heure d'activation**, distincte du début et de l'ordre de la liste : un raccourci touché de nouveau repasse premier sans recréer l'accès.
+- **Un raccourci reconnaît son accès par un identifiant**, pas par la personne : deux raccourcis pour Sam donnent bien deux accès côte à côte.
+- **Pause de nuit jugée aussi sur l'heure du message** : une messagerie peut republier la même notification le matin.
 - **Partage par « Exporter la discussion »** : seul chemin de WhatsApp vers le menu de partage d'Android ; « Partager le contact » reste interne à WhatsApp. On ne lit que le sujet, jamais l'archive. Modifier WhatsApp est exclu (conditions d'utilisation, risque pour le compte).
 - **Partage reçu** : contenus `content://` seulement, 64 Ko au plus, pour qu'une autre application ne puisse pas nous faire lire un fichier quelconque.
 
@@ -59,7 +63,8 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - Contrepartie : les numéros des VIP sont lisibles avant déverrouillage par l'application. Sans eux, impossible de reconnaître l'appelant.
 
 ### Stocker
-- Préférences Android et JSON : volumes minuscules, pas besoin de base. Les accès temporaires ont leur propre fichier, séparé des VIP. L'ancien format à un seul numéro reste lu.
+- Préférences Android et JSON : volumes minuscules, pas besoin de base. Les accès temporaires ont leur propre fichier, séparé des VIP. Les anciens formats, à une seule personne ou à un seul numéro, restent lus. Raccourcis et heures de nuit sont dans ce même fichier : l'écran et le widget liront la même liste.
+- L'expéditeur d'un message relancé est enregistré le temps de la relance, pour savoir quel accès s'applique à lui, puis effacé.
 - Une liste illisible n'est jamais réécrite : un défaut de lecture ne doit pas effacer les données.
 
 ## 4. Compiler, signer, vérifier

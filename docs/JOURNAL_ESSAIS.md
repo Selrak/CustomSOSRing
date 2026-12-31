@@ -14,11 +14,17 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T20 | Deux accès au même nom, une réponse WhatsApp | Campagne finale. Attendu : réglages les plus insistants |
 | T11b | A puis B sur la même ligne | Campagne finale. Demande un 2ᵉ téléphone |
 | T31 | Changer la sonnerie, redémarrer, appel VIP avant déverrouillage (ancienne sonnerie) ; déverrouiller, redémarrer, rappeler (nouvelle) | Campagne finale, une seule fois |
+| T32 | Accès « vibre » puis accès « sonne » de 30 min pour le même contact : message, appel, puis de nouveau à la fin du second | Le dernier activé s'applique, l'autre reprend |
+| T33 | Appel masqué avec un accès « Tout le monde » (après la refonte de l'interface) | Android transmet-il bien l'appel sans numéro ? |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 31/12/2026 — Moteur des accès, sans téléphone
+
+404 tests unitaires réussis, `assembleCustomDebug` compile. Couvert : ordre de priorité, « Tout le monde », plusieurs personnes, nuit, changement d'heure, prolongation, raccourcis, lecture des anciens accès. **Rien n'est encore essayé sur le téléphone** : T32 et T33.
 
 ## 31/12/2026 — Relecture du code pour la spécification
 

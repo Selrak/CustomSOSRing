@@ -13,6 +13,8 @@ class TemporaryAuthorizationTest {
                      apps: Set<MessageApp> = wa, calls: TemporaryCallMode = TemporaryCallMode.NONE, revoked: Boolean = false) =
         TemporaryAuthorization(id, name, listOfNotNull(number), apps, start, end, callMode = calls, revoked = revoked)
 
+    private fun found(a: TemporaryAuthorization) = Match.Found(a, a.people.single())
+
     // --- activity window
     @Test fun windowIsStartInclusiveEndExclusive() {
         val a = auth("a", "Jean", start = 100, end = 200)
@@ -30,30 +32,8 @@ class TemporaryAuthorizationTest {
     // --- recognising a message
     @Test fun nameMatchIgnoresCaseAccentsSpacesAndInvisibleMarks() {
         val list = listOf(auth("a", "Hélène  Dupont"))
-        assertEquals(Match.Found(list[0]),
+        assertEquals(found(list[0]),
             TemporaryAuthorizationPolicy.matchMessage(list, 10, MessageApp.WHATSAPP, "\u2068helene dupont\u2069", null, null))
-    }
-
-    @Test fun authorizedHomonymsAlertWithTheMostInsistentSettings() {
-        val quiet = auth("a", "Paul").copy(messageAlert = TemporaryMessageAlert.VIBRATE_ONLY)
-        val loud = auth("b", "paul").copy(messageAlert = TemporaryMessageAlert.SOUND_AND_VIBRATE)
-        val m = TemporaryAuthorizationPolicy.matchMessage(listOf(quiet, loud), 10, MessageApp.WHATSAPP, "Paul", null, null)
-        assertTrue(m is Match.Found)
-        assertEquals("b", (m as Match.Found).authorization.id)
-        assertEquals(2, m.candidates.size)
-    }
-
-    @Test fun mostInsistentPrefersSoundThenEscalationThenLongestWindow() {
-        val vib = auth("v", "P").copy(messageAlert = TemporaryMessageAlert.VIBRATE_ONLY,
-            escalation = EscalationSettings(60, 5))
-        val sound = auth("s", "P")
-        val soundEsc = auth("e", "P").copy(escalation = EscalationSettings(10, 5))
-        val soundLongEsc = auth("l", "P").copy(escalation = EscalationSettings(30, 5))
-        val endless = auth("n", "P", end = null).copy(escalation = EscalationSettings(30, 5))
-        assertEquals("s", TemporaryAuthorizationPolicy.mostInsistent(listOf(vib, sound)).id)
-        assertEquals("e", TemporaryAuthorizationPolicy.mostInsistent(listOf(sound, soundEsc)).id)
-        assertEquals("l", TemporaryAuthorizationPolicy.mostInsistent(listOf(soundEsc, soundLongEsc)).id)
-        assertEquals("n", TemporaryAuthorizationPolicy.mostInsistent(listOf(soundLongEsc, endless)).id)
     }
 
     @Test fun unknownNameExpiredOrOtherAppDoesNotMatch() {
@@ -63,14 +43,9 @@ class TemporaryAuthorizationTest {
         assertEquals(Match.None, TemporaryAuthorizationPolicy.matchMessage(list, 10, MessageApp.WHATSAPP, "Inconnu", null, null))
     }
 
-    @Test fun boundConversationWinsOverNames() {
-        val list = listOf(auth("a", "Paul"), auth("b", "Paul"))
-        assertEquals(Match.Found(list[1]), TemporaryAuthorizationPolicy.matchMessage(list, 10, MessageApp.WHATSAPP, "Paul", null, "b"))
-    }
-
     @Test fun smsMatchesBySenderNumberInAnyFormat() {
         val list = listOf(auth("a", "Marie", number = "+33612345678", apps = setOf(MessageApp.SMS)))
-        assertEquals(Match.Found(list[0]), TemporaryAuthorizationPolicy.matchMessage(list, 10, MessageApp.SMS, null, "06 12 34 56 78", null))
+        assertEquals(found(list[0]), TemporaryAuthorizationPolicy.matchMessage(list, 10, MessageApp.SMS, null, "06 12 34 56 78", null))
     }
 
     // --- calls during the window
@@ -79,12 +54,6 @@ class TemporaryAuthorizationTest {
         assertEquals(TemporaryCallMode.VIBRATE_ONLY, TemporaryAuthorizationPolicy.callMode(list, 50, "0612345678"))
         assertEquals(TemporaryCallMode.NONE, TemporaryAuthorizationPolicy.callMode(list, 150, "0612345678"))
         assertEquals(TemporaryCallMode.NONE, TemporaryAuthorizationPolicy.callMode(listOf(auth("b", "X", number = "+33612345678")), 50, "0612345678"))
-    }
-
-    @Test fun mostAudibleCallModeWins() {
-        val list = listOf(auth("a", "P", number = "+33612345678", calls = TemporaryCallMode.VIBRATE_ONLY),
-            auth("b", "P", number = "+33612345678", calls = TemporaryCallMode.RING_AND_VIBRATE))
-        assertEquals(TemporaryCallMode.RING_AND_VIBRATE, TemporaryAuthorizationPolicy.callMode(list, 10, "+33612345678"))
     }
 
     // --- escalating reminder
@@ -135,10 +104,10 @@ class TemporaryAuthorizationTest {
     }
 
     @Test fun oneAuthorizationCoversSeveralNumbers() {
-        val a = auth("a", "Marie").copy(numbers = listOf("+33612345678", "+4915123456789"),
+        val a = auth("a", "Marie").copy(people = listOf(AccessPerson("Marie", listOf("+33612345678", "+4915123456789"))),
             apps = setOf(MessageApp.SMS), callMode = TemporaryCallMode.VIBRATE_ONLY)
         assertEquals(TemporaryCallMode.VIBRATE_ONLY, TemporaryAuthorizationPolicy.callMode(listOf(a), 10, "0151 23456789"))
-        assertEquals(Match.Found(a), TemporaryAuthorizationPolicy.matchMessage(listOf(a), 10, MessageApp.SMS, null, "06 12 34 56 78", null))
+        assertEquals(found(a), TemporaryAuthorizationPolicy.matchMessage(listOf(a), 10, MessageApp.SMS, null, "06 12 34 56 78", null))
     }
 
     @Test fun legacySingleNumberIsRead() {
