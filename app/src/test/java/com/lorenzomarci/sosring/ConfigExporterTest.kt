@@ -11,19 +11,14 @@ import java.util.Calendar
 class ConfigExporterTest {
 
     private fun sampleConfig(): AppConfig = ConfigExporter.buildConfig(
-        passphrase = "dGVzdC1wYXNzcGhyYXNlLWZvci10ZXN0aW5nLW9ubHk=",
-        passphraseCreatedAt = 1784000000000L,
-        ownPhoneNumber = "+393932077480",
-        ntfyServerUrl = "https://ntfy.example.com",
-        ntfyAuthToken = "tk_test123",
         volumePercent = 75,
         overrideSoundType = 1,
         messageVolumePercent = 65,
         messageSoundEnabled = false,
         messageSoundType = PrefsManager.MESSAGE_SOUND_CONTACT,
         contacts = listOf(
-            VipContact(name = "Clizia", number = "+393515713262", locationEnabled = true, ringtoneEnabled = true),
-            VipContact(name = "Mamma", number = "+393515713260", locationEnabled = false, ringtoneEnabled = false)
+            VipContact(name = "Clizia", number = "+393515713262", ringtoneEnabled = true),
+            VipContact(name = "Mamma", number = "+393515713260", ringtoneEnabled = false)
         ),
         quietRules = listOf(
             QuietRule(days = setOf(Calendar.MONDAY, Calendar.TUESDAY), startHour = 22, startMinute = 0, endHour = 6, endMinute = 0)
@@ -47,7 +42,6 @@ class ConfigExporterTest {
         val json = ConfigExporter.export(config)
         val parsed = org.json.JSONObject(json)
         assertEquals(1, parsed.getInt("version"))
-        assertEquals("+393932077480", parsed.getString("ownPhoneNumber"))
         assertEquals(75, parsed.getInt("volumePercent"))
         assertEquals(65, parsed.getInt("messageVolumePercent"))
         assertFalse(parsed.getBoolean("messageSoundEnabled"))
@@ -78,11 +72,10 @@ class ConfigExporterTest {
     }
 
     @Test
-    fun importHandlesNullPassphrase() {
+    fun backupsMadeWithLocationSharingAreStillRead() {
         val json = """{"version":1,"exportedAt":0,"passphrase":null,"passphraseCreatedAt":0,"ownPhoneNumber":"","ntfyServerUrl":"","ntfyAuthToken":"","volumePercent":100,"overrideSoundType":0,"contacts":[],"quietRules":[]}"""
         val restored = ConfigExporter.import(json)
         assertNotNull(restored)
-        assertNull(restored!!.passphrase)
     }
 
     @Test
@@ -97,8 +90,7 @@ class ConfigExporterTest {
         val json = """{"version":1}"""
         val restored = ConfigExporter.import(json)
         assertNotNull(restored)
-        assertEquals("", restored!!.ownPhoneNumber)
-        assertTrue(restored.contacts.isEmpty())
+        assertTrue(restored!!.contacts.isEmpty())
         assertTrue(restored.quietRules.isEmpty())
         assertEquals(PrefsManager.DEFAULT_MESSAGE_VOLUME_PERCENT, restored.messageVolumePercent)
         assertEquals(PrefsManager.DEFAULT_MESSAGE_SOUND_ENABLED, restored.messageSoundEnabled)

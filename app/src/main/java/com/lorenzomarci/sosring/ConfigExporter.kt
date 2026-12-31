@@ -6,11 +6,6 @@ import org.json.JSONObject
 data class AppConfig(
     val version: Int,
     val exportedAt: Long,
-    val passphrase: String?,
-    val passphraseCreatedAt: Long,
-    val ownPhoneNumber: String,
-    val ntfyServerUrl: String,
-    val ntfyAuthToken: String,
     val volumePercent: Int,
     val overrideSoundType: Int,
     val messageVolumePercent: Int,
@@ -39,11 +34,6 @@ object ConfigExporter {
     }
 
     fun buildConfig(
-        passphrase: String?,
-        passphraseCreatedAt: Long,
-        ownPhoneNumber: String,
-        ntfyServerUrl: String,
-        ntfyAuthToken: String,
         volumePercent: Int,
         overrideSoundType: Int,
         messageVolumePercent: Int,
@@ -59,11 +49,6 @@ object ConfigExporter {
     ): AppConfig = AppConfig(
         version = CURRENT_VERSION,
         exportedAt = System.currentTimeMillis(),
-        passphrase = passphrase,
-        passphraseCreatedAt = passphraseCreatedAt,
-        ownPhoneNumber = ownPhoneNumber,
-        ntfyServerUrl = ntfyServerUrl,
-        ntfyAuthToken = ntfyAuthToken,
         volumePercent = volumePercent,
         overrideSoundType = overrideSoundType,
         messageVolumePercent = messageVolumePercent,
@@ -84,7 +69,6 @@ object ConfigExporter {
             contactsArr.put(JSONObject().apply {
                 put("name", c.name)
                 put("number", c.number)
-                put("locationEnabled", c.locationEnabled)
                 put("ringtoneEnabled", c.ringtoneEnabled)
                 put("callAlertMode", c.callAlertMode.name)
             })
@@ -102,11 +86,6 @@ object ConfigExporter {
         val root = JSONObject().apply {
             put("version", config.version)
             put("exportedAt", config.exportedAt)
-            put("passphrase", config.passphrase ?: JSONObject.NULL)
-            put("passphraseCreatedAt", config.passphraseCreatedAt)
-            put("ownPhoneNumber", config.ownPhoneNumber)
-            put("ntfyServerUrl", config.ntfyServerUrl)
-            put("ntfyAuthToken", config.ntfyAuthToken)
             put("volumePercent", config.volumePercent)
             put("overrideSoundType", config.overrideSoundType)
             put("messageVolumePercent", config.messageVolumePercent)
@@ -131,15 +110,6 @@ object ConfigExporter {
             val root = JSONObject(json)
             val version = root.optInt("version", CURRENT_VERSION)
             val exportedAt = root.optLong("exportedAt", 0L)
-            val passphrase = if (root.has("passphrase") && !root.isNull("passphrase")) {
-                root.getString("passphrase")
-            } else {
-                null
-            }
-            val passphraseCreatedAt = root.optLong("passphraseCreatedAt", 0L)
-            val ownPhoneNumber = root.optString("ownPhoneNumber", "")
-            val ntfyServerUrl = root.optString("ntfyServerUrl", "")
-            val ntfyAuthToken = root.optString("ntfyAuthToken", "")
             val volumePercent = root.optInt("volumePercent", PrefsManager.DEFAULT_VOLUME_PERCENT)
             val overrideSoundType = root.optInt("overrideSoundType", PrefsManager.SOUND_TYPE_RINGTONE)
             val messageVolumePercent = root.optInt(
@@ -160,7 +130,6 @@ object ConfigExporter {
                     contacts.add(VipContact(
                         name = obj.optString("name", ""),
                         number = obj.optString("number", ""),
-                        locationEnabled = obj.optBoolean("locationEnabled", false),
                         ringtoneEnabled = obj.optBoolean("ringtoneEnabled", true),
                         callAlertMode = CallAlertMode.parse(obj.optString("callAlertMode"), CallAlertMode.INHERIT)
                     ))
@@ -198,11 +167,6 @@ object ConfigExporter {
             AppConfig(
                 version = version,
                 exportedAt = exportedAt,
-                passphrase = passphrase,
-                passphraseCreatedAt = passphraseCreatedAt,
-                ownPhoneNumber = ownPhoneNumber,
-                ntfyServerUrl = ntfyServerUrl,
-                ntfyAuthToken = ntfyAuthToken,
                 volumePercent = volumePercent,
                 overrideSoundType = overrideSoundType,
                 messageVolumePercent = messageVolumePercent,

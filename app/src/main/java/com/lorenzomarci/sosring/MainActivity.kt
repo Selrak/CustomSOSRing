@@ -1,15 +1,9 @@
 package com.lorenzomarci.sosring
 
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.os.Bundle
-import android.util.Log
-import android.widget.Toast
 import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.core.view.GravityCompat
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.lorenzomarci.sosring.databinding.ActivityMainBinding
 
@@ -18,15 +12,6 @@ class MainActivity : BaseActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var prefs: PrefsManager
     private lateinit var toggle: ActionBarDrawerToggle
-
-    private val contactsUpdatedReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val current = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
-            if (current is HomeFragment) {
-                current.onResume()
-            }
-        }
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,9 +33,7 @@ class MainActivity : BaseActivity() {
                 R.id.nav_home -> loadFragment(HomeFragment(), getString(R.string.nav_home))
                 R.id.nav_temporary -> loadFragment(TemporaryAuthorizationsFragment(), getString(R.string.nav_temporary))
                 R.id.nav_settings -> loadFragment(SettingsFragment(), getString(R.string.nav_settings))
-                R.id.nav_location_log -> loadFragment(LocationLogFragment(), getString(R.string.nav_location_log))
                 R.id.nav_privacy -> loadFragment(PrivacyFragment(), getString(R.string.nav_privacy))
-                R.id.nav_security -> loadFragment(SecurityFragment(), getString(R.string.security_title))
             }
             menuItem.isChecked = true
             binding.drawerLayout.closeDrawer(GravityCompat.START)
@@ -62,7 +45,6 @@ class MainActivity : BaseActivity() {
             binding.navigationView.setCheckedItem(R.id.nav_home)
         }
 
-        handleUpdateIntent(intent)
         handleTemporaryIntent(intent)
         if (prefs.callRampPromptPending) showCallRampPrompt()
     }
@@ -84,27 +66,8 @@ class MainActivity : BaseActivity() {
         prefs.callRampPromptPending = false
     }
 
-    override fun onResume() {
-        super.onResume()
-        LocalBroadcastManager.getInstance(this).registerReceiver(
-            contactsUpdatedReceiver,
-            IntentFilter(Push.ACTION_CONTACTS_UPDATED)
-        )
-        CallMonitorService.getInstance()?.pushEngine?.runDiscovery()
-        Push.ensureRegistered(this)
-        if (BuildConfig.UPDATE_URL.isNotBlank()) {
-            UpdateChecker(this).checkAndNotify()
-        }
-    }
-
-    override fun onPause() {
-        super.onPause()
-        LocalBroadcastManager.getInstance(this).unregisterReceiver(contactsUpdatedReceiver)
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleUpdateIntent(intent)
         handleTemporaryIntent(intent)
     }
 
@@ -122,27 +85,6 @@ class MainActivity : BaseActivity() {
         const val EXTRA_OPEN_TEMPORARY = "fr.selrak.appelsurgents.OPEN_TEMPORARY"
         const val EXTRA_PREFILL_NAME = "fr.selrak.appelsurgents.PREFILL_NAME"
         const val EXTRA_PREFILL_NUMBER = "fr.selrak.appelsurgents.PREFILL_NUMBER"
-    }
-
-    private fun handleUpdateIntent(intent: Intent?) {
-        if (intent?.action == "com.lorenzomarci.sosring.ACTION_DOWNLOAD_UPDATE") {
-            if (!isSelfOriginatedUpdateIntent(intent)) {
-                Log.w("MainActivity", "Ignoring update intent from foreign source")
-                return
-            }
-            val apkUrl = intent.getStringExtra("apk_url") ?: return
-            Toast.makeText(this, getString(R.string.update_downloading), Toast.LENGTH_SHORT).show()
-            UpdateChecker(this).downloadAndInstall(apkUrl)
-        }
-    }
-
-    private fun isSelfOriginatedUpdateIntent(intent: Intent): Boolean {
-        if (intent.component?.packageName != packageName) return false
-        val token = intent.getStringExtra("update_token")
-        val expectedToken = prefs.pendingUpdateToken
-        if (token.isNullOrBlank() || expectedToken.isNullOrBlank() || token != expectedToken) return false
-        prefs.pendingUpdateToken = null
-        return true
     }
 
     private fun loadFragment(fragment: androidx.fragment.app.Fragment, title: String) {

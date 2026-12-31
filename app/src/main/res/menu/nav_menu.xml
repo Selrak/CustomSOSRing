@@ -14,16 +14,8 @@
             android:icon="@drawable/ic_sliders"
             android:title="@string/nav_settings" />
         <item
-            android:id="@+id/nav_location_log"
-            android:icon="@drawable/ic_history"
-            android:title="@string/nav_location_log" />
-        <item
             android:id="@+id/nav_privacy"
             android:icon="@drawable/ic_info"
             android:title="@string/nav_privacy" />
-        <item
-            android:id="@+id/nav_security"
-            android:icon="@drawable/ic_lock"
-            android:title="@string/nav_security" />
     </group>
 </menu>

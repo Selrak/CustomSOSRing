@@ -125,11 +125,10 @@ S'applique aux VIP comme aux accès temporaires.
 - Sauvegarde et restauration chiffrées des réglages et des VIP. Les accès temporaires n'en font pas partie.
 - S'installe à côté du SOS Ring officiel.
 - Interface en anglais et en italien ; les écrans des accès temporaires n'existent qu'en anglais. Thèmes clair et sombre, quatre palettes.
-- Confidentialité : ni compte, ni publicité, ni suivi. Le texte des messages n'est pas enregistré.
+- Confidentialité : ni compte, ni publicité, ni suivi, **ni accès à Internet, à la position ou à l'appareil photo**. Le texte des messages n'est pas enregistré.
 
 ## 6. Hérité de SOS Ring, encore présent
 
-- Partage de position entre proches, chiffré, et suivi en direct sur une carte. Facultatif et désactivé par défaut.
 - Association d'une conversation WhatsApp, SMS ou Telegram à un VIP, et réglages de son des messages : **sans effet** depuis que les messages des VIP n'alertent plus (§ 2.3).
 
 ## 7. Règles d'interface
