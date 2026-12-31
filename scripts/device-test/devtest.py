@@ -136,7 +136,7 @@ def save_backup(xml, keep=20):
     with open(path, "w") as f:
         f.write(xml)
     os.chmod(path, 0o600)
-    for old in sorted(os.listdir(BACKUP_DIR))[:-keep]:
+    for old in sorted(f for f in os.listdir(BACKUP_DIR) if f.startswith("prefs-"))[:-keep]:
         os.remove(os.path.join(BACKUP_DIR, old))
 
 
@@ -489,10 +489,26 @@ TEMP_PREFS = "shared_prefs/temporary_authorizations.xml"
 
 
 def write_temp_authorizations(items):
-    """Replace the app's temporary authorizations (lot 4) while it is stopped, then restart it."""
-    payload = json.dumps(items, ensure_ascii=False).replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
-    xml = ("<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n"
-           f'    <string name="list">{payload}</string>\n</map>\n')
+    """Replace the app's list of accesses while it is stopped, then restart it.
+
+    The same file holds the shortcuts and the night hours: only the list is touched.
+    """
+    raw = adb("exec-out", f"run-as {PKG} cat {TEMP_PREFS}", check=False)
+    if "</map>" not in raw:
+        raw = "<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map>\n</map>\n"
+    os.makedirs(BACKUP_DIR, exist_ok=True)
+    path = os.path.join(BACKUP_DIR, time.strftime("accesses-%Y%m%d-%H%M%S.xml"))
+    with open(path, "w") as f:
+        f.write(raw)
+    os.chmod(path, 0o600)
+    payload = html.escape(json.dumps(items, ensure_ascii=False))
+    entry = f'<string name="list">{payload}</string>'
+    pattern = re.compile(r'<string name="list">.*?</string>', re.S)
+    # A function as replacement: the text may contain backslashes.
+    xml = pattern.sub(lambda _: entry, raw, count=1) if pattern.search(raw) else raw.replace("</map>", f"    {entry}\n</map>", 1)
+    others = lambda x: sorted(re.findall(r'<\w+ name="(?!list")[^>]*>[^<]*', x))
+    if others(xml) != others(raw):
+        sys.exit("the other settings would change: nothing written")
     tmp = "/data/local/tmp/appelsurgents_temp.xml"
     for _ in range(2):
         adb("shell", f"am force-stop {PKG}")
@@ -502,7 +518,10 @@ def write_temp_authorizations(items):
     time.sleep(4)
     adb("shell", "input keyevent KEYCODE_HOME")
     back = adb("exec-out", f"run-as {PKG} cat {TEMP_PREFS}", check=False)
-    return {"written": len(items), "verified": all(i["id"] in back for i in items)}
+    shortcuts = lambda x: re.findall(r'<string name="shortcuts">.*?</string>', x, re.S)
+    if shortcuts(back) != shortcuts(raw):
+        sys.exit(f"the shortcuts changed: restore {path}")
+    return {"written": len(items), "verified": all(i["id"] in back for i in items), "backup": path}
 
 
 def temp_add(name, number, apps, minutes, calls, message, escalation):
@@ -678,7 +697,7 @@ def main():
     nc.add_argument("--late", type=int, default=10, help="minutes of delay after which the call is cancelled")
     ip = sub.add_parser("idle-proof", help="T19: screen, deep idle and app use around a call")
     ip.add_argument("--at", required=True, help="call time, HH:MM today or MM-DD HH:MM")
-    t = sub.add_parser("temp-add", help="replace the temporary authorizations with one (lot 4)")
+    t = sub.add_parser("temp-add", help="add one temporary access to the list, keeping the others")
     t.add_argument("--name", required=True, help="contact name as WhatsApp shows it")
     t.add_argument("--number")
     t.add_argument("--apps", default="whatsapp", help="comma list: whatsapp,google_messages")

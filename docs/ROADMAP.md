@@ -12,7 +12,12 @@ Chaque entrée dit d'où elle vient : **idée** (demande de Selrak) ou **constat
 L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste :
 
 - **R18.4 Heures de nuit reprises d'Android** : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
-- **R18.6 « Tout le monde », appels des autres applications** : les appels WhatsApp et autres ne sont pas gérés et ne se voient que par leur notification. À étudier application par application, en dernier. Groupes : voir R19.
+- **R18.6 « Tout le monde », appels des autres applications** : à étudier application par application, en dernier. Appels WhatsApp : voir R37. Groupes : voir R19.
+
+### R37. Appels WhatsApp — idée, 31/12/2026
+Un appel WhatsApp compte **par défaut comme un appel standard**. Une option dans « Plus de réglages » permettra de les distinguer. Aujourd'hui ils ne sont pas gérés, ni pour les VIP ni pour les laisser-passer.
+- À vérifier d'abord sur le S25 : ce que contient la notification d'un appel WhatsApp (nom, début, fin, appel manqué), seul moyen de le détecter ; WhatsApp ne donne pas de numéro, la personne serait reconnue par son nom.
+- À préciser : la règle vaut-elle aussi pour les VIP, et un appel WhatsApp suivi d'un appel standard fait-il deux appels pour « au 2ᵉ appel » ? Pendant l'alerte, WhatsApp sonne déjà lui-même si le téléphone n'est pas en silencieux.
 
 ### R2. Un VIP n'alerte pas au maximum — constat, 31/12/2026
 La décision du 18/12 dit : un VIP déclenche toujours le maximum. Or la montée progressive héritée de SOS Ring est active à l'installation et plafonne à **80 %**, en partant de 10 %. C'est le cas sur le S25. À décider : la désactiver par défaut, ou la faire monter à 100 %.
@@ -30,6 +35,9 @@ Si deux laisser-passer finis se ressemblent, le nouveau remplace l'ancien : mêm
 
 ### R23. La montée progressive ne monte presque pas sur le S25 — constat, 31/12/2026
 Au 2ᵉ appel de T2, réglée de 10 à 80 %, elle a commencé à un gain de 0,97, donc presque au niveau final. Un VIP sonne fort tout de suite, ce qui n'est pas gênant, mais le réglage ne tient pas sa promesse. Cause probable, à vérifier : les niveaux en décibels que le téléphone Samsung donne pour le volume d'alarme. À traiter avec R2.
+
+### R38. Un SMS compté deux fois — constat, 31/12/2026
+Pour un seul SMS, Google Messages publie la notification puis la met à jour avec un message de plus au compteur, et l'application y voit deux nouveaux messages (T42). Un seul son, mais peut-être deux vibrations, et une relance qui repart. Cause probable : l'empreinte d'un message contient le nombre de messages affichés. Proposition : ne garder que la conversation et l'heure du dernier message.
 
 ### R20. Un ancien message peut alerter — constat, 31/12/2026
 Si une messagerie republie la notification d'un message arrivé **avant** l'activation d'un accès, il peut alerter comme un nouveau. Gênant surtout avec « Tout le monde ». Trouvé en lisant le code, à confirmer sur le téléphone.
