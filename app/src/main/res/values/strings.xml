@@ -234,4 +234,9 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="until_next">Until next…</string>
+    <string name="home_over">Stopped or expired</string>
+    <string name="several_contacts">Several contacts</string>
+    <string name="discard_changes">Discard the changes in progress?</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
 </resources>

@@ -16,7 +16,10 @@ import java.util.Date
 object AccessLabels {
     fun names(context: Context, people: List<AccessPerson>, everyone: Boolean): String =
         if (everyone) context.getString(R.string.everyone)
-        else people.map { it.name.ifBlank { it.numbers.firstOrNull().orEmpty() } }.filter { it.isNotBlank() }.joinToString(", ")
+        else each(people).joinToString(", ")
+
+    fun each(people: List<AccessPerson>): List<String> =
+        people.map { it.name.ifBlank { it.numbers.firstOrNull().orEmpty() } }.filter { it.isNotBlank() }
 
     fun alert(context: Context, rings: Boolean): String = context.getString(if (rings) R.string.vibrates_or_rings_rings else R.string.vibrates_or_rings_vibrates)
 
@@ -67,6 +70,10 @@ object AccessLabels {
 
     fun running(context: Context, a: TemporaryAuthorization, now: Long): String =
         alert(context, rings(a.messageAlert, a.callMode, a.apps)) + " " + until(context, a.endMillis, now)
+
+    /** "vibrates · Thu 14 Jan 23:00", where [running] is too long. */
+    fun runningShort(context: Context, a: TemporaryAuthorization, now: Long): String =
+        alert(context, rings(a.messageAlert, a.callMode, a.apps)) + " · " + (a.endMillis?.let { moment(context, it, now) } ?: context.getString(R.string.no_end_lower))
 
     /** Second line of an access: how, until when, and what differs from the usual settings. */
     fun access(context: Context, line: AccessLine, now: Long): String {

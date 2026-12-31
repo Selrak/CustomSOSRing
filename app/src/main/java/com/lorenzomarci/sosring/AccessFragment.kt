@@ -30,6 +30,7 @@ import java.util.UUID
 /** What the panel holds while it is open, kept when the screen turns. */
 class AccessPanelModel : ViewModel() {
     var draft: AccessDraft? = null
+    var initial: AccessDraft? = null
     var offered: List<AccessPerson> = emptyList()
     var suggestionsLoaded = false
     var tick = false
@@ -52,6 +53,9 @@ class AccessFragment : Fragment() {
         editedId == null -> R.string.shortcut_new
         else -> R.string.shortcut_edit
     }
+
+    /** Something would be lost by leaving the panel now. */
+    val hasChanges: Boolean get() = ::model.isInitialized && (model.draft != model.initial || model.tick)
 
     private var draft: AccessDraft
         get() = model.draft!!
@@ -81,6 +85,7 @@ class AccessFragment : Fragment() {
                 return
             }
             model.draft = initial
+            model.initial = initial
             model.offered = initial.people
         }
         loadSuggestions()

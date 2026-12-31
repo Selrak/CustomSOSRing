@@ -230,4 +230,9 @@
         <item quantity="other">%1$d jours</item>
     </plurals>
     <string name="until_next">Jusqu’au prochain…</string>
+    <string name="home_over">Arrêtés ou expirés</string>
+    <string name="several_contacts">Plusieurs contacts</string>
+    <string name="discard_changes">Abandonner les modifications en cours ?</string>
+    <string name="discard">Abandonner</string>
+    <string name="keep_editing">Continuer</string>
 </resources>

@@ -97,8 +97,17 @@ class MainActivity : BaseActivity() {
     var accessToShow: String? = null
 
     private fun handleShowAccess(intent: Intent?) {
-        accessToShow = intent?.getStringExtra(EXTRA_SHOW_ACCESS) ?: return
+        val id = intent?.getStringExtra(EXTRA_SHOW_ACCESS) ?: return
         intent.removeExtra(EXTRA_SHOW_ACCESS)
+        val panel = supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? AccessFragment
+        if (panel?.hasChanges != true) return showAccess(id)
+        MaterialAlertDialogBuilder(this).setMessage(R.string.discard_changes)
+            .setPositiveButton(R.string.discard) { _, _ -> showAccess(id) }
+            .setNegativeButton(R.string.keep_editing, null).show()
+    }
+
+    private fun showAccess(id: String) {
+        accessToShow = id
         supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
     }
 

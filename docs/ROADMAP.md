@@ -88,6 +88,9 @@ Après la V1. Juger l'urgence d'un message d'un contact autorisé. En complémen
 ### R17. Tests automatiques d'interface — constat, 20/12/2026
 Aucun test ne couvre les écrans. À faire une fois la refonte stabilisée ; Robolectric les dessine sur le Mac en 10 à 20 s (voir T34).
 
+### R31. Retour arrière depuis le panneau : modifications perdues sans question — constat, 31/12/2026
+Toucher un nom dans la notification demande maintenant s'il faut abandonner les modifications ; le retour arrière et la flèche les perdent toujours sans rien dire. Proposition : poser la même question.
+
 ### R29. Photo du contact dans le widget — constat, 31/12/2026
 Les photos sont dans l'application seulement. Les tuiles du widget sont étroites : à essayer si le besoin se confirme.
 

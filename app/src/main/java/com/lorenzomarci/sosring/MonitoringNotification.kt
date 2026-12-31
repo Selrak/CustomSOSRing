@@ -6,14 +6,23 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 
 /** The single permanent notification: the VIPs, and once unfolded the running accesses with their buttons. */
 object MonitoringNotification {
+    // As in notif_access_row.xml.
+    private const val NAME_SP = 15f
+    private const val DETAIL_SP = 13f
+    private const val BUTTON_SP = 13f
+    private const val BUTTON_SPACE_DP = 22
+    private const val PANEL_MARGINS_DP = 96
     private const val FLAGS = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
     fun build(context: Context, channelId: String): Notification {
@@ -64,10 +73,14 @@ object MonitoringNotification {
         running.take(shown).forEach { a ->
             val names = AccessLabels.names(context, a.people, a.everyone)
             val row = RemoteViews(pkg, R.layout.notif_access_row)
-            row.setTextViewText(R.id.notifName, names)
-            row.setTextViewText(R.id.notifDetail, AccessLabels.running(context, a, now))
-            row.setOnClickPendingIntent(R.id.notifAccess, open(context, a.id))
             val extension = AccessLabels.extension(context, TemporaryAccessRules.defaultExtension(a))
+            val width = textWidth(context, listOfNotNull(extension.takeIf { a.endMillis != null }, context.getString(R.string.access_stop)))
+            row.setTextViewText(R.id.notifName, if (a.everyone) names else NoticeText.names(AccessLabels.each(a.people),
+                context.getString(R.string.several_contacts)) { measure(context, it, NAME_SP, true) <= width })
+            row.setTextViewText(R.id.notifDetail, AccessLabels.running(context, a, now).takeIf { measure(context, it, DETAIL_SP, false) <= width }
+                ?: AccessLabels.runningShort(context, a, now))
+            row.setContentDescription(R.id.notifAccess, names + ", " + AccessLabels.running(context, a, now))
+            row.setOnClickPendingIntent(R.id.notifAccess, open(context, a.id))
             row.setTextViewText(R.id.notifExtend, extension)
             row.setContentDescription(R.id.notifExtend, "$extension, $names")
             row.setViewVisibility(R.id.notifExtend, if (a.endMillis == null) View.GONE else View.VISIBLE)
@@ -81,6 +94,18 @@ object MonitoringNotification {
         if (others > 0) root.setTextViewText(R.id.notifMore, context.resources.getQuantityString(R.plurals.notif_others, others, others))
         return root
     }
+
+    /** Room left by the buttons on a line. The panel is as wide as the phone held upright, even when it is turned. */
+    private fun textWidth(context: Context, buttons: List<String>): Float {
+        val density = context.resources.displayMetrics.density
+        return (context.resources.configuration.smallestScreenWidthDp - PANEL_MARGINS_DP) * density -
+            buttons.sumOf { (measure(context, it, BUTTON_SP, true) + BUTTON_SPACE_DP * density).toDouble() }.toFloat()
+    }
+
+    private fun measure(context: Context, text: String, sp: Float, bold: Boolean): Float = Paint().apply {
+        typeface = Typeface.create("sans-serif-medium".takeIf { bold } ?: "sans-serif", Typeface.NORMAL)
+        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, context.resources.displayMetrics)
+    }.measureText(text)
 
     private fun open(context: Context, accessId: String?): PendingIntent = PendingIntent.getActivity(context, 0,
         Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP).apply {

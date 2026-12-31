@@ -21,12 +21,17 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T36 | En pause : appel VIP (alerte attendue), puis appel d'un contact en accès temporaire (silence attendu) | Nouvelle règle de la pause |
 | T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
 | T39 | Photos : fiche contact, puis message WhatsApp d'une personne ajoutée dont la fiche n'a pas de photo ; `adb logcat` : « WhatsApp notification photo » | On ne sait pas encore si les notifications de WhatsApp portent la photo |
-| T41 | Notification permanente sur le S25 : la déplier, « +30 min », « Arrêter », toucher un nom ; la balayer, attendre 5 min ; écran verrouillé, thème sombre | Dessinée sur le Mac ; sur le S25, seulement vu qu'elle est affichée |
+| T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 31/12/2026 — Notification dépliable sur le S25 (T41, première partie)
+
+- Essai de l'utilisateur : « +30 min » et toucher un nom fonctionnent. Lignes lisibles mais petites, noms multiples coupés : texte agrandi et noms raccourcis ensuite.
+- **Fond différent des autres** : luminosité mesurée au bord des lignes, 144 pour la nôtre, 160 à 171 pour ses voisines (sur 255). Refait avec le modèle standard d'Android : même fond que les voisines. Avec un contenu dessiné mais sans le cadre standard : fond différent. Le contenu dessiné par l'application est donc la cause.
 
 ## 31/12/2026 — Relance de la surveillance après une installation (T40)
 

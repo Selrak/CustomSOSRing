@@ -155,8 +155,17 @@ class HomeFragment : Fragment() {
         binding.homeStatus.isVisible = status != null
         binding.homeStatus.text = status
         showShortcuts(shortcuts, accesses, now)
-        binding.homeAccesses.removeAllViews()
-        if (lines.isEmpty()) binding.homeAccesses.addView(emptyText(R.string.home_no_access))
+        val (current, over) = lines.partition { it.state == AccessState.RUNNING || it.state == AccessState.PLANNED }
+        showLines(binding.homeAccesses, current, now)
+        if (current.isEmpty()) binding.homeAccesses.addView(emptyText(R.string.home_no_access))
+        showLines(binding.homeOver, over, now)
+        binding.homeOverTitle.isVisible = over.isNotEmpty()
+        showVips(vips)
+        blinking?.let { (id, until) -> blink(id, until) }
+    }
+
+    private fun showLines(list: LinearLayout, lines: List<AccessLine>, now: Long) {
+        list.removeAllViews()
         val numbered = lines.any { it.number != null }
         lines.forEachIndexed { i, line ->
             val view = row(line, now, numbered)
@@ -164,11 +173,9 @@ class HomeFragment : Fragment() {
             if (i > 0 && line.group != lines[i - 1].group) {
                 (view.layoutParams as LinearLayout.LayoutParams).topMargin = resources.getDimensionPixelSize(R.dimen.conflict_gap)
             }
-            binding.homeAccesses.addView(view)
+            list.addView(view)
         }
-        align(binding.homeAccesses.children.mapNotNull { it.findViewById<ImageView>(R.id.rowPhoto) }.toList())
-        showVips(vips)
-        blinking?.let { (id, until) -> blink(id, until) }
+        align(list.children.mapNotNull { it.findViewById<ImageView>(R.id.rowPhoto) }.toList())
     }
 
     private var blinking: Pair<String, Long>? = null
@@ -176,7 +183,7 @@ class HomeFragment : Fragment() {
     /** Shows which access was touched in the notification. Goes on if the list is redrawn meanwhile. */
     private fun blink(id: String, until: Long) {
         val left = until - System.currentTimeMillis()
-        val row = binding.homeAccesses.children.firstOrNull { it.tag == id }
+        val row = (binding.homeAccesses.children + binding.homeOver.children).firstOrNull { it.tag == id }
         blinking = if (left <= 0 || row == null) null else id to until
         if (blinking == null) return
         row!!.post { row.requestRectangleOnScreen(Rect(0, 0, row.width, row.height)) }
