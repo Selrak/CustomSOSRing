@@ -15,12 +15,14 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste 
 - **R18.6 « Tout le monde », appels des autres applications** : les appels WhatsApp et autres ne sont pas gérés et ne se voient que par leur notification. À étudier application par application, en dernier. Groupes : voir R19.
 
 ### R24. Notifications des laisser-passer actifs — idée, 31/12/2026
-- **Notification générale** persistante : « Des laisser-passer sont actifs ». La toucher ouvre l'application.
-- **Notifications individuelles**, en option dans les préférences : une par laisser-passer actif. La toucher ouvre l'application et fait clignoter le laisser-passer concerné.
-- À préciser avant de coder :
-  - « persistante, mettons remise » : compris comme « remise en place si on la balaie », car Android récent permet de balayer une notification permanente. À confirmer.
-  - L'application a déjà une notification permanente de surveillance : changer son texte, ou en ajouter une seconde ?
-  - Garder la générale quand les individuelles sont affichées ? Que dire pendant une pause ?
+Décidé avec l'utilisateur :
+- **Une seule notification permanente**, celle de la surveillance, avec un texte concis qui dit à la fois qu'il y a des VIP et des laisser-passer actifs. La toucher ouvre l'application.
+- Balayée, elle **revient** sans son ni vibration, après un délai à définir : Android et One UI ne permettent plus une vraie notification permanente.
+- **Pendant une pause** : « Laisser-passer en pause jusqu'à 15:00 », et aucun détail par laisser-passer.
+- **Par laisser-passer** : « +30 min » (ou « +1 jour ») et « Arrêter ». Toucher le laisser-passer ouvre l'application et le fait clignoter.
+- **Notifications individuelles** : option jugée trop chargée pour l'écran verrouillé, que l'utilisateur ne compte pas utiliser. Il préférerait une seule notification qui se déplie.
+
+À préciser avant de coder : le délai du retour ; si la notification dépliable remplace l'option des notifications individuelles ; le texte exact.
 
 ### R2. Un VIP n'alerte pas au maximum — constat, 31/12/2026
 La décision du 18/12 dit : un VIP déclenche toujours le maximum. Or la montée progressive héritée de SOS Ring est active à l'installation et plafonne à **80 %**, en partant de 10 %. C'est le cas sur le S25. À décider : la désactiver par défaut, ou la faire monter à 100 %.
