@@ -23,7 +23,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
 | T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
 | T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche avec photo visible | « Vibre » et VIP deux fois par WhatsApp sont essayés |
-| T50 | Compte WhatsApp inactif : un VIP du répertoire (son nom est-il dans le texte ?) ; appel vidéo ; appel décroché ; durée de l'alerte une fois décidée | Deux appels d'un VIP absent du répertoire : essayés |
+| T50 | Compte WhatsApp inactif : un VIP du répertoire (son nom est-il dans le texte ?) ; appel vidéo ; appel décroché | Deux appels d'un VIP absent du répertoire : essayés |
 | T46 | Laisser-passer « Sonne » seul (aucune vibration), puis « Vibre » + « Sonne » : un appel et un message chacun | Tests unitaires seulement |
 | T45b | Appel ordinaire masqué, puis appel Telegram : le secours des appels WhatsApp non identifiés ne doit pas se déclencher | Tests unitaires seulement |
 | T47 | Journal des évènements en réel : un appel et un message de chaque sorte, exporter, effacer ; appel d'un VIP avant déverrouillage | Simulé sur le Mac ; sur le S25, seule l'écriture au démarrage est vérifiée |
@@ -41,6 +41,7 @@ VIP absent du répertoire, 16 s entre les deux appels, téléphone en silencieux
 - 1ᵉʳ appel : vibration du laisser-passer. 2ᵉ appel : alerte d'urgence. Appelant reconnu les deux fois, confirmé par Selrak. État remis.
 - **Trop long** : l'alerte a continué après le raccroché, 29 s en tout, puis s'est arrêtée seule. Selrak a cru qu'elle ne s'arrêtait pas.
 - La notification dure **environ 29 s à chaque appel** (quatre mesures), quel que soit le raccroché. L'« appel manqué » n'arrive qu'à ce moment-là : rien ne signale la fin réelle de l'appel.
+- Décision de Selrak : ne pas raccourcir l'alerte, 60 s au plus. 15 s proposées, non retenues.
 
 ## 31/12/2026 — Appel vers le compte WhatsApp inactif : l'appelant est dans le texte (T49)
 

@@ -31,7 +31,7 @@ Deux mécanismes distincts :
 - Changer un réglage d'appel ou la liste des VIP remet les compteurs à zéro. Un redémarrage aussi. La pause, non.
 - **Un appel WhatsApp, vocal ou vidéo, compte comme un appel ordinaire** : un appel WhatsApp puis un appel ordinaire de la même personne font deux appels. De même pour les accès temporaires (§ 3.3). Exception : les appels de groupe.
 - **Un appel vers le compte WhatsApp inactif du téléphone** suit les mêmes règles, avec trois différences :
-  - l'alerte s'arrête quand WhatsApp retire sa notification, jusqu'à environ 30 s après le raccroché, et au bout de 60 s dans tous les cas ;
+  - l'alerte s'arrête quand WhatsApp retire sa notification, environ 29 s après le début de l'appel même si l'appelant a raccroché, et au bout de 60 s dans tous les cas ;
   - il compte comme un appel sans réponse, et le journal ne dit pas s'il a été décroché ;
   - si l'appelant n'est pas reconnu, seul un laisser-passer « Tout le monde » alerte. Le journal note l'appel.
 - Les appels Telegram ne comptent pas.
