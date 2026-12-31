@@ -23,6 +23,8 @@ import com.lorenzomarci.sosring.databinding.FragmentAccessBinding
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
+import java.time.temporal.WeekFields
+import java.util.Locale
 import java.util.UUID
 
 /** What the panel holds while it is open, kept when the screen turns. */
@@ -141,14 +143,21 @@ class AccessFragment : Fragment() {
             else render()
             chooseDay()
         }
-        accessUntilDay.setOnClickListener { if (isShortcut) chooseDays() else chooseDay() }
+        accessWeekday.isVisible = isShortcut
+        accessWeekday.setOnClickListener {
+            render()   // the chip is only checked once a day is chosen
+            chooseWeekday()
+        }
+        accessUntilDay.setOnClickListener { if (weekday() != null) chooseWeekday() else if (isShortcut) chooseDays() else chooseDay() }
         accessUntilHour.setOnClickListener {
+            weekday()?.let { w -> return@setOnClickListener pickTime(w.minuteOfDay) { draft = draft.copy(end = w.copy(minuteOfDay = it)) } }
             days()?.let { d -> return@setOnClickListener pickTime(d.minuteOfDay) { draft = draft.copy(end = d.copy(minuteOfDay = it)) } }
             val u = until() ?: return@setOnClickListener
             val at = Instant.ofEpochMilli(u.endMillis).atZone(ZoneId.systemDefault())
             pickTime(at.hour * 60 + at.minute) { draft = draft.copy(end = u.copy(endMillis = at.toLocalDate().atMinute(it))) }
         }
         accessExceptNight.setOnClickListener {
+            weekday()?.let { draft = draft.copy(end = it.copy(exceptNight = accessExceptNight.isChecked)) }
             days()?.let { draft = draft.copy(end = it.copy(exceptNight = accessExceptNight.isChecked)) }
             until()?.let { draft = draft.copy(end = it.copy(exceptNight = accessExceptNight.isChecked)) }
         }
@@ -190,6 +199,17 @@ class AccessFragment : Fragment() {
 
     /** The number of days of a shortcut, which has no date. */
     private fun days(): DraftEnd.Days? = draft.end as? DraftEnd.Days
+
+    private fun weekday(): DraftEnd.Weekday? = draft.end as? DraftEnd.Weekday
+
+    private fun chooseWeekday() {
+        val first = WeekFields.of(Locale.getDefault()).firstDayOfWeek
+        val week = (0L..6L).map { first.plus(it) }
+        val w = weekday()
+        choose(week.map { AccessLabels.weekday(it) }, week.indexOf(w?.day)) { i ->
+            draft = draft.copy(end = w?.copy(day = week[i]) ?: DraftEnd.Weekday(week[i], TemporaryAccessRules.DEFAULT_END_MINUTE, true))
+        }
+    }
 
     private fun chooseDays() {
         val d = days() ?: return
@@ -239,6 +259,7 @@ class AccessFragment : Fragment() {
         val chip = when (val e = draft.end) {
             is DraftEnd.After -> when (e.minutes) { 30 -> b.accessM30; 60 -> b.accessH1; 120 -> b.accessH2; 240 -> b.accessH4; else -> null }
             is DraftEnd.Until, is DraftEnd.Days -> b.accessUntil
+            is DraftEnd.Weekday -> b.accessWeekday
             DraftEnd.Tonight -> b.accessTonight
             DraftEnd.Never -> b.accessNever
             null -> when {
@@ -250,7 +271,13 @@ class AccessFragment : Fragment() {
         }
         if (chip == null) b.accessDuration.clearCheck() else b.accessDuration.check(chip.id)
         val d = days()
-        b.accessUntilBox.isVisible = u != null || d != null
+        val w = weekday()
+        b.accessUntilBox.isVisible = u != null || d != null || w != null
+        w?.let {
+            b.accessUntilDay.text = AccessLabels.weekday(it.day)
+            b.accessUntilHour.text = AccessLabels.clock(requireContext(), it.minuteOfDay)
+            b.accessExceptNight.isChecked = it.exceptNight
+        }
         d?.let {
             b.accessUntilDay.text = AccessLabels.days(requireContext(), it.days)
             b.accessUntilHour.text = AccessLabels.clock(requireContext(), it.minuteOfDay)
@@ -263,7 +290,7 @@ class AccessFragment : Fragment() {
             b.accessExceptNight.isChecked = it.exceptNight
         }
         val tonight = built.untilNight
-        b.accessEnd.isVisible = u == null && d == null && built.endMillis != null && (!isShortcut || tonight || chip == null)
+        b.accessEnd.isVisible = u == null && d == null && w == null && built.endMillis != null && (!isShortcut || tonight || chip == null)
         b.accessEnd.text = if (isShortcut && !tonight) (draft.end as? DraftEnd.After)?.let { AccessLabels.duration(requireContext(), it.minutes) }
             else AccessLabels.until(requireContext(), built.endMillis, now)
         b.accessAlert.check(if (draft.rings) b.accessRings.id else b.accessVibrates.id)

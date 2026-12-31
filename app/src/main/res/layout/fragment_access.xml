@@ -73,6 +73,13 @@
                 android:text="@string/until_choose" />
 
             <com.google.android.material.chip.Chip
+                android:id="@+id/accessWeekday"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/until_next" />
+
+            <com.google.android.material.chip.Chip
                 android:id="@+id/accessNever"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"

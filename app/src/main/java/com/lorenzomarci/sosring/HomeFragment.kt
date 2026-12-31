@@ -133,7 +133,15 @@ class HomeFragment : Fragment() {
         showShortcuts(shortcuts, accesses, now)
         binding.homeAccesses.removeAllViews()
         if (lines.isEmpty()) binding.homeAccesses.addView(emptyText(R.string.home_no_access))
-        lines.forEach { binding.homeAccesses.addView(row(it, now)) }
+        val numbered = lines.any { it.number != null }
+        lines.forEachIndexed { i, line ->
+            val view = row(line, now, numbered)
+            // A gap between the groups in conflict, and before those without any.
+            if (i > 0 && line.group != lines[i - 1].group) {
+                (view.layoutParams as LinearLayout.LayoutParams).topMargin = resources.getDimensionPixelSize(R.dimen.conflict_gap)
+            }
+            binding.homeAccesses.addView(view)
+        }
         showVips(vips)
     }
 
@@ -183,10 +191,11 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private fun row(line: AccessLine, now: Long): View {
+    private fun row(line: AccessLine, now: Long, numbered: Boolean): View {
         val a = line.access
         val current = line.state == AccessState.RUNNING || line.state == AccessState.PLANNED
         return ItemHomeRowBinding.inflate(layoutInflater, binding.homeAccesses, false).apply {
+            rowNumber.isVisible = numbered
             rowNumber.text = line.number?.toString().orEmpty()
             rowTitle.text = AccessLabels.names(requireContext(), a.people, a.everyone)
             rowDetail.text = AccessLabels.access(requireContext(), line, now)

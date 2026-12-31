@@ -293,6 +293,42 @@ class TemporaryAccessRulesTest {
             TemporaryAccessRules.tap(end(at(31, 18)), s, at(31, 19), "2", NightHours.DEFAULT, paris).single().endMillis)
     }
 
+    @Test fun untilSundayAimsAtTheNextSunday() {
+        val s = shortcut("s", vibrate, ShortcutEnd.Weekday(DayOfWeek.SUNDAY, TemporaryAccessRules.DEFAULT_END_MINUTE, true))
+        fun tap(list: List<TemporaryAuthorization>, now: Long) = TemporaryAccessRules.tap(list, s, now, "1", NightHours.DEFAULT, paris)
+        val first = tap(emptyList(), at(31, 18))
+        assertEquals(at(34, 23), first.single().endMillis)
+        assertTrue(first.single().untilDay && first.single().exceptNight)
+        assertEquals("on Sunday, the same day", at(34, 23), tap(emptyList(), at(34, 9)).single().endMillis)
+        assertEquals("its time is past: a week later", at(41, 23), tap(emptyList(), at(34, 23, 30)).single().endMillis)
+        val again = tap(first, at(32, 9)).single()
+        assertEquals("already running: same end, first place", at(34, 23) to at(32, 9), again.endMillis to again.activatedMillis)
+    }
+
+    @Test fun onlyConflictsAreNumbered() {
+        fun lea(id: String, alert: TemporaryMessageAlert, start: Long) = access(id, "Léa", alert, start, null, "+33687654321")
+        fun lines(vararg list: TemporaryAuthorization) = TemporaryAccessRules.display(list.toList(), 100).map { Triple(it.access.id, it.number, it.group) }
+        val list = arrayOf(access("sam1", "Sam", vibrate, 10, null), lea("lea1", sound, 20), access("alex", "Alex", vibrate, 50, null, "+33611111111"),
+            lea("lea2", vibrate, 30), access("sam2", "Sam", sound, 40, null))
+        assertEquals("one numbering, group by group, the others last", listOf(Triple("sam2", 1, 0), Triple("sam1", 2, 0),
+            Triple("lea2", 3, 1), Triple("lea1", 4, 1), Triple("alex", null, null)), lines(*list))
+        assertEquals("everyone links those it treats differently", listOf(Triple("all", 1, 0), Triple("lea1", 2, 0), Triple("sam1", null, null)),
+            lines(access("sam1", "Sam", vibrate, 10, null), lea("lea1", sound, 20), everyone("all", vibrate, 60, null)))
+    }
+
+    @Test fun whatIsAConflict() {
+        val a = access("a", "Sam", vibrate, 0, null)
+        val b = access("b", "Sam", sound, 0, null)
+        fun conflict(x: TemporaryAuthorization, y: TemporaryAuthorization) =
+            TemporaryAccessRules.inConflict(x, y).also { assertEquals("same both ways", it, TemporaryAccessRules.inConflict(y, x)) }
+        assertTrue(conflict(a, b))
+        assertFalse("same treatment", conflict(a, a.copy(id = "c", exceptNight = true)))
+        assertFalse("one for calls, the other for messages", conflict(a.copy(apps = emptySet()), b.copy(callMode = TemporaryCallMode.NONE)))
+        assertTrue("a reminder is a difference", conflict(a, a.copy(id = "c", escalation = EscalationSettings(30, 5))))
+        assertTrue("same name, no number", conflict(a, access("c", "SAM", sound, 0, null, null)))
+        assertFalse("someone else", conflict(a, access("c", "Léa", sound, 0, null, "+33687654321")))
+    }
+
     @Test fun aWeekdayShortcutBecomesDays() {
         val json = """[{"id":"s","people":[],"everyone":true,"apps":[],"message":"VIBRATE_ONLY","calls":"VIBRATE_ONLY","day":7,"at":1380,"exceptNight":true}]"""
         val end = TemporaryAuthorizationCodec.decodeShortcuts(json, at(31, 18), paris).single().end as ShortcutEnd.Days
@@ -316,6 +352,7 @@ class TemporaryAccessRulesTest {
         val list = listOf(a, everyone("all", vibrate, 0, null))
         assertEquals(list, TemporaryAuthorizationCodec.decode(TemporaryAuthorizationCodec.encode(list)))
         val shortcuts = listOf(shortcut("1", sound, ShortcutEnd.After(60)), shortcut("2", vibrate, ShortcutEnd.Never), shortcut("4", vibrate, ShortcutEnd.Tonight),
+            shortcut("5", vibrate, ShortcutEnd.Weekday(DayOfWeek.SUNDAY, 1380, true)),
             shortcut("3", vibrate, ShortcutEnd.Days(3, 1380, true)).copy(escalation = EscalationSettings(30, 5, AfterMaximum.STOP)))
         assertEquals(shortcuts, TemporaryAuthorizationCodec.decodeShortcuts(TemporaryAuthorizationCodec.encodeShortcuts(shortcuts)))
     }

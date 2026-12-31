@@ -3,9 +3,12 @@ package com.lorenzomarci.sosring
 import android.content.Context
 import android.text.format.DateFormat
 import android.text.format.DateUtils
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
+import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 import java.util.Calendar
 import java.util.Date
 
@@ -45,6 +48,8 @@ object AccessLabels {
         else -> context.getString(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
     }
 
+    fun weekday(day: DayOfWeek, style: TextStyle = TextStyle.FULL): String = day.getDisplayName(style, Locale.getDefault())
+
     /** "3 days"; 0 is the same day. */
     fun days(context: Context, days: Int): String =
         if (days == 0) context.getString(R.string.same_day) else context.resources.getQuantityString(R.plurals.days, days, days)
@@ -55,6 +60,7 @@ object AccessLabels {
         is ShortcutEnd.Days -> clock(context, e.minuteOfDay).let {
             if (e.days == 0) context.getString(R.string.until_moment, it) else context.getString(R.string.days_end_at, days(context, e.days), it)
         }
+        is ShortcutEnd.Weekday -> context.getString(R.string.until_moment, weekday(e.day, TextStyle.SHORT) + " " + clock(context, e.minuteOfDay))
         ShortcutEnd.Tonight -> context.getString(R.string.until_tonight_lower)
         ShortcutEnd.Never -> context.getString(R.string.no_end_lower)
     }

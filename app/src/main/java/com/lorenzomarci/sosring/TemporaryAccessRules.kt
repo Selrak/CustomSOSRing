@@ -31,6 +31,8 @@ sealed interface ShortcutEnd {
     object Tonight : ShortcutEnd
     /** That many days later, at that time; 0: the next time the clock shows it. */
     data class Days(val days: Int, val minuteOfDay: Int, val exceptNight: Boolean) : ShortcutEnd
+    /** The next such day; today if the time is still to come. */
+    data class Weekday(val day: DayOfWeek, val minuteOfDay: Int, val exceptNight: Boolean) : ShortcutEnd
 }
 
 /** A permanent one-tap access: what it lets through, for whom and for how long. */
@@ -47,8 +49,11 @@ data class AccessShortcut(
 
 enum class AccessState { RUNNING, PLANNED, ENDED, STOPPED }
 
-/** One line of the home screen. [number]: its priority among the running accesses. */
-data class AccessLine(val access: TemporaryAuthorization, val state: AccessState, val number: Int? = null)
+/**
+ * One line of the home screen. [number]: only for the running accesses in conflict, the smallest wins.
+ * [group]: the accesses in conflict with one another, directly or through a third one.
+ */
+data class AccessLine(val access: TemporaryAuthorization, val state: AccessState, val number: Int? = null, val group: Int? = null)
 
 /** Extending an access and starting one from a shortcut. The lists are returned, never stored here. */
 object TemporaryAccessRules {
@@ -123,7 +128,7 @@ object TemporaryAccessRules {
     /**
      * One tap on a shortcut. Its access takes the first place with the shortcut's settings; if it is
      * already running it is extended by the same duration (at least one day for days; not
-     * an "until tonight", which already has its end), otherwise it starts now.
+     * an "until tonight" or a day of the week, which already have their end), otherwise it starts now.
      */
     fun tap(
         list: List<TemporaryAuthorization>, shortcut: AccessShortcut, now: Long, newId: String, night: NightHours,
@@ -135,11 +140,13 @@ object TemporaryAccessRules {
         val endMillis = if (running != null) when (end) {
             is ShortcutEnd.After -> extend(running, AccessExtension.Minutes(end.minutes), now, zone).endMillis
             is ShortcutEnd.Days -> extend(running, AccessExtension.Days(end.days.coerceAtLeast(1)), now, zone).endMillis
-            ShortcutEnd.Tonight -> running.endMillis
+            ShortcutEnd.Tonight -> running.endMillis ?: tonight(now, night, zone)
+            is ShortcutEnd.Weekday -> running.endMillis ?: nextOccurrence(end.day, end.minuteOfDay, now, zone)
             ShortcutEnd.Never -> null
         } else when (end) {
             is ShortcutEnd.After -> now + end.minutes * 60_000L
             is ShortcutEnd.Days -> inDays(end.days, end.minuteOfDay, now, zone)
+            is ShortcutEnd.Weekday -> nextOccurrence(end.day, end.minuteOfDay, now, zone)
             ShortcutEnd.Tonight -> tonight(now, night, zone)
             ShortcutEnd.Never -> null
         }
@@ -154,8 +161,8 @@ object TemporaryAccessRules {
             callMode = shortcut.callMode,
             escalation = shortcut.escalation,
             activatedMillis = now,
-            untilDay = end is ShortcutEnd.Days,
-            exceptNight = end is ShortcutEnd.Days && end.exceptNight,
+            untilDay = end is ShortcutEnd.Days || end is ShortcutEnd.Weekday,
+            exceptNight = (end is ShortcutEnd.Days && end.exceptNight) || (end is ShortcutEnd.Weekday && end.exceptNight),
             untilNight = end == ShortcutEnd.Tonight && running?.untilNight != false,
             shortcutId = shortcut.id
         )
@@ -175,11 +182,44 @@ object TemporaryAccessRules {
     fun prune(list: List<TemporaryAuthorization>, now: Long): List<TemporaryAuthorization> =
         list.filter { a -> isCurrent(a, now) || visibleUntil(a).let { it != null && now < it } }
 
-    /** Running accesses by priority, numbered; then the planned ones, soonest first; then the ended ones, latest first. */
+    /** Both apply to someone, for calls or for messages, and would treat them differently. */
+    fun inConflict(a: TemporaryAuthorization, b: TemporaryAuthorization): Boolean {
+        val calls = a.callMode != TemporaryCallMode.NONE && b.callMode != TemporaryCallMode.NONE && a.callMode != b.callMode
+        val messages = a.apps.any { it in b.apps } && (a.messageAlert != b.messageAlert || a.escalation != b.escalation)
+        return (calls || messages) && (a.everyone || b.everyone || a.people.any { p -> b.people.any { samePerson(p, it) } })
+    }
+
+    private fun samePerson(a: AccessPerson, b: AccessPerson): Boolean =
+        a.numbers.any { b.covers(it) } ||
+            TemporaryAuthorizationPolicy.normalizeName(a.name).let { it.isNotEmpty() && it == TemporaryAuthorizationPolicy.normalizeName(b.name) }
+
+    /** The accesses linked by conflicts, each group and the groups themselves by priority. Those without conflict are alone. */
+    private fun conflictGroups(byPriority: List<TemporaryAuthorization>): List<List<TemporaryAuthorization>> {
+        val left = byPriority.toMutableList()
+        return buildList {
+            while (left.isNotEmpty()) {
+                val group = mutableListOf(left.removeAt(0))
+                while (true) {
+                    val linked = left.filter { a -> group.any { inConflict(a, it) } }.ifEmpty { break }
+                    group += linked
+                    left -= linked.toSet()
+                }
+                add(byPriority.filter { it in group })
+            }
+        }
+    }
+
+    /**
+     * Running accesses: those in conflict first, group by group, with one numbering; then the others.
+     * Then the planned ones, soonest first; then the ended ones, latest first.
+     */
     fun display(list: List<TemporaryAuthorization>, now: Long): List<AccessLine> {
         val (current, over) = prune(list, now).partition { isCurrent(it, now) }
         val (running, planned) = current.partition { it.startMillis <= now }
-        return TemporaryAuthorizationPolicy.byPriority(running).mapIndexed { i, a -> AccessLine(a, AccessState.RUNNING, i + 1) } +
+        val (conflicts, alone) = conflictGroups(TemporaryAuthorizationPolicy.byPriority(running)).partition { it.size > 1 }
+        return conflicts.flatMapIndexed { group, list -> list.map { it to group } }
+            .mapIndexed { i, (a, group) -> AccessLine(a, AccessState.RUNNING, i + 1, group) } +
+            alone.flatten().map { AccessLine(it, AccessState.RUNNING) } +
             planned.sortedBy { it.startMillis }.map { AccessLine(it, AccessState.PLANNED) } +
             over.sortedByDescending { it.stoppedMillis ?: it.endMillis }
                 .map { AccessLine(it, if (it.stoppedMillis != null) AccessState.STOPPED else AccessState.ENDED) }
