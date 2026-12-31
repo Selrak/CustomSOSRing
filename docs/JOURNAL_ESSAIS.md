@@ -23,7 +23,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T39 | Photos : fiche contact, puis message WhatsApp d'une personne ajoutée dont la fiche n'a pas de photo ; `adb logcat` : « WhatsApp notification photo » | On ne sait pas encore si les notifications de WhatsApp portent la photo |
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
 | T42 | Suite : WhatsApp du bac à sable Twilio sous un laisser-passer, puis arrêté ; SMS d'un vrai numéro de mobile | WhatsApp demande le compte français dans l'application ; Twilio remplace son numéro par un numéro court en France |
-| T44 | Appel WhatsApp reçu, passé par un proche : contenu et durée de vie de la notification | Préalable à R37 de la [roadmap](ROADMAP.md) |
+| T44 | Appel WhatsApp reçu, passé par un proche ou par le compte FR ouvert sur un ordinateur vers le compte DE : contenu et durée de vie de la notification | Préalable à R37 de la [roadmap](ROADMAP.md) |
 | T43 | Message Telegram d'une personne en laisser-passer | Telegram jamais essayé ; Twilio ne le propose pas |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 

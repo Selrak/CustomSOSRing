@@ -16,8 +16,17 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste 
 
 ### R37. Appels WhatsApp — idée, 31/12/2026
 Un appel WhatsApp compte **par défaut comme un appel standard**. Une option dans « Plus de réglages » permettra de les distinguer. Aujourd'hui ils ne sont pas gérés, ni pour les VIP ni pour les laisser-passer.
+- Essai prévu : WhatsApp du compte FR ouvert sur un ordinateur, qui appelle le compte DE du S25 (T44).
 - À vérifier d'abord sur le S25 : ce que contient la notification d'un appel WhatsApp (nom, début, fin, appel manqué), seul moyen de le détecter ; WhatsApp ne donne pas de numéro, la personne serait reconnue par son nom.
-- À préciser : la règle vaut-elle aussi pour les VIP, et un appel WhatsApp suivi d'un appel standard fait-il deux appels pour « au 2ᵉ appel » ? Pendant l'alerte, WhatsApp sonne déjà lui-même si le téléphone n'est pas en silencieux.
+- Décidé : la règle vaut aussi pour les VIP, et un appel WhatsApp compte dans « au 2ᵉ appel » (un appel WhatsApp puis un appel standard font deux appels).
+- À régler : pendant l'alerte, WhatsApp sonne déjà lui-même si le téléphone n'est pas en silencieux.
+
+### R39. Choisir le nombre d'appels qui fait sonner un VIP — idée, 31/12/2026
+Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas risquer de casser l'alerte des VIP**, dont le mode « au 2ᵉ appel » est éprouvé. Premier examen du code, sans rien changer :
+- **Risque de code limité** : le seuil se décide en un seul endroit et le compteur va déjà jusqu'à 4. Une valeur illisible retombe sur « dès le 1ᵉʳ appel », donc du côté sûr. Mais plusieurs écrans supposent qu'il n'existe que deux choix, et l'alerte avant déverrouillage, qui utilise le même compteur, ne le garde qu'en mémoire.
+- **Risque d'usage plus sérieux** : à 3 appels, un VIP pressé doit rappeler deux fois dans la même fenêtre, qui part du 1ᵉʳ appel. Le compte repart de zéro si un réglage ou l'heure du téléphone change, si l'application est tuée pendant un appel, ou si un appel est décroché. Plus le seuil est haut, plus une alerte peut manquer.
+- Proposition : 1, 2 ou 3 appels, pas plus ; avertissement au choix de 3 ; les deux modes actuels et leurs tests inchangés ; essais réels T2 et T6 refaits, puis les mêmes à 3 appels, avant toute fusion.
+- À préciser : réglage général, VIP par VIP, ou les deux ; à faire avant ou après R37, qui touche au même compteur.
 
 ### R2. Un VIP n'alerte pas au maximum — constat, 31/12/2026
 La décision du 18/12 dit : un VIP déclenche toujours le maximum. Or la montée progressive héritée de SOS Ring est active à l'installation et plafonne à **80 %**, en partant de 10 %. C'est le cas sur le S25. À décider : la désactiver par défaut, ou la faire monter à 100 %.
