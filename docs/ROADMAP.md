@@ -24,6 +24,13 @@ Le moteur est prêt. Au stade des maquettes ; l'essentiel est validé par Selrak
 - **R1.6 Vibre ou Sonne** : un seul choix pour les appels et les messages, chacun pouvant être coupé dans « Plus de réglages ».
 - **R1.7 Heures de nuit** réglables dans les préférences.
 - **R1.8 Supprimer les heures calmes** héritées de SOS Ring, avec leur écran : elles coupent aussi les VIP. La pause manuelle reste.
+- **R1.9 Ligne d'état** tout en haut : « Actif » ou « En pause jusqu'à 15:00 », à toucher pour changer. **La pause ne concerne que les accès temporaires : les VIP alertent toujours.** Aujourd'hui, la pause et l'interrupteur général coupent aussi les VIP, y compris avant le premier déverrouillage.
+  - À confirmer : supprimer l'interrupteur général et ne garder que la pause, avec une durée « jusqu'à ce que je la lève ».
+- **R1.10 Accès expirés** : ils restent en fin de liste « En cours », en italique, mention « expiré », pendant **la moitié de la durée qu'ils avaient** (30 min → 15 min, 4 jours → 2 jours). Modifiables dans le panneau. « +30 min » et les autres prolongations repartent alors **de maintenant**. Appui long : supprimer, et autres actions.
+  - À confirmer : accès arrêté à la main, accès sans fin, heure de fin après « +1 jour ».
+- **R1.11 Langues** : nouveaux écrans en français et en anglais, sans l'italien.
+- **R1.12 VIP** : « Ajouter » dans la ligne dépliée, avec le parcours actuel.
+- **R1.13 Partage de position** hérité de SOS Ring : retiré de l'accueil, accessible dans les préférences.
 - **R1.5 Widget** d'écran d'accueil Android, avec les mêmes raccourcis.
 
 ### R2. Un VIP n'alerte pas au maximum — constat, 31/12/2026
