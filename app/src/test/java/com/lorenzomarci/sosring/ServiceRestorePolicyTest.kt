@@ -19,6 +19,12 @@ class ServiceRestorePolicyTest {
         assertFalse(ServiceRestorePolicy.shouldRestore(Intent.ACTION_PACKAGE_REPLACED))
     }
 
+    @Test fun startsOnlyIfSetUpAndNotRunning() {
+        assertTrue(ServiceRestorePolicy.shouldStart(setUp = true, running = false))
+        assertFalse(ServiceRestorePolicy.shouldStart(setUp = true, running = true))
+        assertFalse(ServiceRestorePolicy.shouldStart(setUp = false, running = false))
+    }
+
     @Test fun missingAction_doesNotRestore() {
         assertFalse(ServiceRestorePolicy.shouldRestore(null))
     }

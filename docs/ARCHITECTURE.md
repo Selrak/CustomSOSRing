@@ -61,6 +61,7 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 ### Accès, raccourcis et pause
 - **La pause ne passe pas par le moteur des VIP** : elle n'est vérifiée que pour les accès temporaires. Elle n'a donc rien à faire dans la copie lue avant déverrouillage, ni d'alarme de fin : on compare l'heure au moment d'alerter.
 - **Plus d'interrupteur ni d'heures calmes** (31/12/2026) : ils pouvaient couper les VIP. Il reste une marque « surveillance déjà démarrée », qui évite de lancer le service au redémarrage avant que l'utilisateur ait donné les autorisations.
+- **Deux déclencheurs pour relancer la surveillance** : l'ordre d'Android (démarrage, mise à jour) et la reconnexion de l'écoute des notifications. Android a déjà supprimé le premier sans le livrer (31/12/2026). Sans l'accès aux notifications, seul le premier existe. Tout démarrage passe par `CallMonitorService.launch`, qui avertit en cas de refus au lieu de planter.
 - **Arrêter garde l'heure de l'arrêt**, au lieu d'un simple « révoqué » : elle sert à calculer combien de temps l'accès reste affiché.
 - **« Jusqu'à ce soir » est une heure calculée, plus une marque** (`untilNight`). La marque permet de déplacer la fin quand la nuit change ; prolonger l'enlève.
 - **Un même panneau et un même brouillon** (`AccessDraft`) pour un accès et un raccourci. Une fin non touchée reste vide dans le brouillon : modifier « Vibre » ne relance pas la durée.

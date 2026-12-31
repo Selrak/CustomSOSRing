@@ -143,7 +143,7 @@ Réglable dans les préférences, 23 h à 7 h par défaut. Elle sert à « sauf 
 
 ## 5. Vie de l'application
 
-- Redémarre seule après un redémarrage du téléphone, une mise à jour ou un arrêt par le système. Une notification permanente indique qu'elle surveille.
+- Redémarre seule après un redémarrage du téléphone, une mise à jour ou un arrêt par le système. Une notification permanente indique qu'elle surveille. Si Android refuse de la relancer, une notification « Surveillance arrêtée » le dit ; la toucher ouvre l'application, ce qui relance la surveillance.
 - L'accueil signale une autorisation manquante, l'économie de batterie et le retrait automatique des autorisations, avec un bouton pour corriger.
 - Sauvegarde et restauration chiffrées des réglages et des VIP. Les accès temporaires, les raccourcis et la nuit n'en font pas partie.
 - S'installe à côté du SOS Ring officiel.
