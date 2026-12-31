@@ -17,7 +17,7 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste 
 ### R37. Appels WhatsApp, suite — idée, 31/12/2026
 Un appel WhatsApp compte comme un appel standard ([spécification](SPECIFICATION.md), § 2.1). Reste :
 - **Une option dans « Plus de réglages » pour les distinguer** : à préciser, par exemple les ignorer dans un laisser-passer donné.
-- **Compte WhatsApp inactif** du téléphone : un VIP qui l'appelle n'alerte jamais, même au 2ᵉ appel (vu le 31/12/2026). La notification de l'appel ne montre pas l'appelant dans son titre ; son texte pendant la sonnerie reste à voir (T49).
+- **Compte WhatsApp inactif** du téléphone : un VIP qui l'appelle n'alerte jamais, même au 2ᵉ appel (vu le 31/12/2026). **Faisable** : le texte de la notification contient l'appelant pendant la sonnerie (T49).
 
 ### R39. Choisir le nombre d'appels qui fait sonner un VIP — idée, 31/12/2026
 Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas risquer de casser l'alerte des VIP**, dont le mode « au 2ᵉ appel » est éprouvé. Premier examen du code, sans rien changer :

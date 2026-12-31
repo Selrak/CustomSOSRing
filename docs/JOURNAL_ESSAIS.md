@@ -23,7 +23,6 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
 | T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
 | T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche avec photo visible | « Vibre » et VIP deux fois par WhatsApp sont essayés |
-| T49 | Un appel vers le compte WhatsApp inactif du S25 : relever, pendant la sonnerie, si le texte de la notification contient le nom de l'appelant | Décide si R37 est faisable |
 | T46 | Laisser-passer « Sonne » seul (aucune vibration), puis « Vibre » + « Sonne » : un appel et un message chacun | Tests unitaires seulement |
 | T45b | Appel ordinaire masqué, puis appel Telegram : le secours des appels WhatsApp non identifiés ne doit pas se déclencher | Tests unitaires seulement |
 | T47 | Journal des évènements en réel : un appel et un message de chaque sorte, exporter, effacer ; appel d'un VIP avant déverrouillage | Simulé sur le Mac ; sur le S25, seule l'écriture au démarrage est vérifiée |
@@ -33,6 +32,17 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 31/12/2026 — Appel vers le compte WhatsApp inactif : l'appelant est dans le texte (T49)
+
+Un appel d'un VIP absent du répertoire, vers le compte inactif du S25. Pendant la sonnerie :
+
+- titre : le numéro du compte appelé, entre crochets ; **texte : « Appel vocal de » suivi du numéro de l'appelant**, reconnu comme celui du VIP ;
+- `category=call`, canal `critical_app_alerts`, balise contenant `ringing_call`, mais **pas de `callType`** : c'est pourquoi l'application l'ignore ;
+- Android ne signale toujours aucun appel.
+- La notification a duré 29 s. Au premier essai du jour, celle du 1ᵉʳ appel était encore là quand le 2ᵉ est arrivé, 19 s après : elle semble survivre au raccroché, jusqu'à environ 30 s.
+
+Pas encore vu : le texte pour un appelant du répertoire (sans doute son nom) et pour un appel vidéo ou de groupe.
 
 ## 31/12/2026 — VIP qui appelle par WhatsApp (T44b, première partie)
 
