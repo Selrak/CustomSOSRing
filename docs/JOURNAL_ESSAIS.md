@@ -23,6 +23,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
 | T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
 | T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche avec photo visible | « Vibre » et VIP deux fois par WhatsApp sont essayés |
+| T50 | Compte WhatsApp inactif : un VIP absent du répertoire appelle deux fois, puis un VIP du répertoire (son nom est-il dans le texte ?) ; appel vidéo ; fin de l'alerte après le raccroché ; appel décroché | Tests unitaires et simulation sur le Mac seulement |
 | T46 | Laisser-passer « Sonne » seul (aucune vibration), puis « Vibre » + « Sonne » : un appel et un message chacun | Tests unitaires seulement |
 | T45b | Appel ordinaire masqué, puis appel Telegram : le secours des appels WhatsApp non identifiés ne doit pas se déclencher | Tests unitaires seulement |
 | T47 | Journal des évènements en réel : un appel et un message de chaque sorte, exporter, effacer ; appel d'un VIP avant déverrouillage | Simulé sur le Mac ; sur le S25, seule l'écriture au démarrage est vérifiée |

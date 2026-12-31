@@ -45,6 +45,8 @@ class RepeatCallStore(context: Context, private val prefs: PrefsManager, phoneBu
 
     fun onAnswered() { checkClock(); tracker.onAnswered(); save() }
     fun onIdle() { checkClock(); tracker.onIdle(checkedElapsed); save() }
+    /** The end of a call known only by its notification, which outlives it: the next call is never a re-delivery. */
+    fun onNotifiedCallOver() { checkClock(); tracker.onIdle(null); save() }
     fun reset() { tracker.resetHistory(); save() }
 
     /** A changed clock or a long silence forgets the past calls. Nothing suspends the VIPs. */
