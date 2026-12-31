@@ -48,18 +48,6 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private val liveRefreshHandler = Handler(Looper.getMainLooper())
-    private val liveRefreshRunnable = object : Runnable {
-        override fun run() {
-            if (_binding != null && ::adapter.isInitialized) {
-                // chiude le sessioni scadute prima di ridisegnare le icone
-                Push.liveEngine()?.heartbeat(System.currentTimeMillis())
-                adapter.notifyDataSetChanged()
-                liveRefreshHandler.postDelayed(this, 10_000)
-            }
-        }
-    }
-
     private val runtimePermissions = buildList {
         add(Manifest.permission.READ_PHONE_STATE)
         add(Manifest.permission.READ_CALL_LOG)
@@ -67,8 +55,6 @@ class HomeFragment : Fragment() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             add(Manifest.permission.POST_NOTIFICATIONS)
         }
-        add(Manifest.permission.ACCESS_COARSE_LOCATION)
-        add(Manifest.permission.ACCESS_FINE_LOCATION)
     }.toTypedArray()
 
     private val contactPickerLauncher = registerForActivityResult(
@@ -113,7 +99,6 @@ class HomeFragment : Fragment() {
         if (prefs.isMuted) {
             countdownHandler.post(countdownRunnable)
         }
-        liveRefreshHandler.post(liveRefreshRunnable)
         resumePairingAfterAccessSettings()
     }
 
@@ -133,14 +118,12 @@ class HomeFragment : Fragment() {
     override fun onPause() {
         super.onPause()
         countdownHandler.removeCallbacks(countdownRunnable)
-        liveRefreshHandler.removeCallbacks(liveRefreshRunnable)
         (binding.imgHeroPulse.drawable as? android.graphics.drawable.Animatable)?.stop()
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
         countdownHandler.removeCallbacks(countdownRunnable)
-        liveRefreshHandler.removeCallbacks(liveRefreshRunnable)
         _binding = null
     }
 
@@ -149,13 +132,7 @@ private fun setupRecyclerView() {
             onEdit = { position, contact -> showEditDialog(position, contact) },
             onCallMode = { contact -> showContactCallMode(contact) },
             onDelete = { position -> deleteContact(position) },
-            onTrackTap = { contact -> showTrackChoiceDialog(contact) },
-            onStop = { contact -> stopLiveTrackingFor(contact) },
-            onViewPath = { contact -> viewContactPath(contact) },
-            onMessageAlertTap = { contact, app -> handleMessageAlert(contact, app) },
-            liveTrackingNumber = {
-                Push.liveEngine()?.liveContactNumber
-            }
+            onMessageAlertTap = { contact, app -> handleMessageAlert(contact, app) }
         )
         binding.rvContacts.layoutManager = LinearLayoutManager(requireContext())
         binding.rvContacts.adapter = adapter
@@ -234,84 +211,6 @@ private fun setupRecyclerView() {
         }
     )
 
-    private fun showTrackChoiceDialog(contact: VipContact) {
-        if (!Push.supportsLiveTracking) {
-            requestContactLocation(contact)
-            return
-        }
-        val options = arrayOf(
-            getString(R.string.track_choice_single),
-            getString(R.string.track_choice_follow)
-        )
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.track_choice_title, contact.name))
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> requestContactLocation(contact)
-                    1 -> startLiveFollow(contact)
-                }
-            }
-            .show()
-    }
-
-    private fun startLiveFollow(contact: VipContact) {
-        val engine = Push.liveEngine()
-        if (engine == null && Push.supportsServerConfig) {
-            showLocationShareUnavailable()
-            return
-        }
-        val activeNumber = engine?.liveContactNumber
-        if (activeNumber != null && activeNumber != contact.number) {
-            Toast.makeText(requireContext(), getString(R.string.live_track_already_active), Toast.LENGTH_LONG).show()
-            return
-        }
-        val ctx = requireContext()
-        val view = LayoutInflater.from(ctx).inflate(R.layout.dialog_live_track_duration, null)
-        val npDuration = view.findViewById<NumberPicker>(R.id.npDuration)
-        npDuration.minValue = LiveTrackingUiPolicy.MIN_DURATION_MINUTES
-        npDuration.maxValue = LiveTrackingUiPolicy.MAX_DURATION_MINUTES
-        npDuration.value = LiveTrackingUiPolicy.DEFAULT_DURATION_MINUTES
-        npDuration.wrapSelectorWheel = false
-        view.findViewById<android.widget.TextView>(R.id.tvDurationLabel).text =
-            getString(R.string.live_track_duration_label)
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle(getString(R.string.live_track_dialog_title))
-            .setView(view)
-            .setMessage(getString(R.string.live_track_dialog_message, npDuration.value))
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val minutes = npDuration.value
-                if (Push.startLiveTracking(ctx, contact, minutes)) {
-                    Toast.makeText(ctx, getString(R.string.live_track_started, minutes), Toast.LENGTH_SHORT).show()
-                    adapter.notifyDataSetChanged()
-                } else if (Push.supportsServerConfig) {
-                    Toast.makeText(ctx, getString(R.string.live_track_already_active), Toast.LENGTH_LONG).show()
-                } else {
-                    Toast.makeText(ctx, getString(R.string.location_service_not_running), Toast.LENGTH_LONG).show()
-                }
-            }
-            .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
-    }
-
-    private fun stopLiveTrackingFor(contact: VipContact) {
-        val ntfy = Push.liveEngine() ?: return
-        if (ntfy.liveContactNumber == contact.number) {
-            ntfy.stopLiveTracking()
-            Toast.makeText(requireContext(), getString(R.string.location_live_stopped), Toast.LENGTH_SHORT).show()
-            adapter.notifyDataSetChanged()
-        }
-    }
-
-    private fun viewContactPath(contact: VipContact) {
-        val ntfy = Push.liveEngine()
-        val activeSession = ntfy?.getLiveSessionId()
-        if (activeSession == null || ntfy.liveContactNumber != contact.number) {
-            Toast.makeText(requireContext(), getString(R.string.live_track_no_session), Toast.LENGTH_SHORT).show()
-            return
-        }
-        startActivity(LiveMapActivity.intent(requireContext(), activeSession, contact.name, true))
-    }
-
     private fun setupListeners() {
         binding.btnCallModeSummary.setOnClickListener {
             CallAlertSettingsUi.show(requireContext(), prefs) { updateCallModeSummary() }
@@ -331,12 +230,7 @@ private fun setupRecyclerView() {
         }
 
         binding.btnRequestRuntime.setOnClickListener {
-            if (hasForegroundLocationPermission() && !hasBackgroundLocationPermission()) {
-                Toast.makeText(requireContext(), getString(R.string.location_bg_perm_needed), Toast.LENGTH_LONG).show()
-                openAppSettings()
-            } else {
-                permissionLauncher.launch(runtimePermissions)
-            }
+            permissionLauncher.launch(runtimePermissions)
         }
 
         binding.btnRequestDnd.setOnClickListener {
@@ -461,71 +355,6 @@ private fun setupRecyclerView() {
         contacts.clear()
         contacts.addAll(prefs.getContacts())
         adapter.submitList(contacts.toList())
-    }
-
-    private fun requestContactLocation(contact: VipContact) {
-        val block = Push.locationBlock(requireContext(), contact)
-        if (block != null) {
-            Toast.makeText(requireContext(), block, Toast.LENGTH_LONG).show()
-            return
-        }
-        if (Push.requestLocation(requireContext(), contact)) {
-            if (!Push.supportsServerConfig) {
-                Toast.makeText(requireContext(), getString(R.string.location_request_sent, contact.name), Toast.LENGTH_SHORT).show()
-            }
-        } else {
-            Toast.makeText(requireContext(), getString(R.string.location_service_not_running), Toast.LENGTH_LONG).show()
-        }
-    }
-
-    private fun locationShareBlockReason(): LocationShareBlockReason {
-        return LocationShareReadiness.check(
-            ownPhoneNumber = prefs.ownPhoneNumber,
-            serverUrl = prefs.ntfyServerUrl,
-            encryptionConfigured = CryptoHelper.isConfigured()
-        )
-    }
-
-    private fun showLocationShareUnavailable() {
-        val blocker = locationShareBlockReason()
-        if (blocker != LocationShareBlockReason.NONE) {
-            Toast.makeText(requireContext(), locationShareBlockMessage(blocker), Toast.LENGTH_LONG).show()
-            return
-        }
-
-        Thread {
-            val status = Push.verifySetup(requireContext())
-            activity?.runOnUiThread {
-                if (_binding == null) return@runOnUiThread
-                Toast.makeText(
-                    requireContext(),
-                    liveUnavailableMessageFor(status),
-                    Toast.LENGTH_LONG
-                ).show()
-            }
-        }.start()
-    }
-
-    private fun liveUnavailableMessageFor(status: PushSetupStatus): String {
-        return when (status) {
-            PushSetupStatus.TOKEN_REQUIRED -> getString(R.string.location_status_token_required)
-            PushSetupStatus.TOKEN_REJECTED -> getString(R.string.location_status_token_rejected)
-            PushSetupStatus.INVALID_URL -> getString(R.string.location_server_invalid)
-            PushSetupStatus.MISSING_OWN_NUMBER -> getString(R.string.location_no_number)
-            PushSetupStatus.SERVER_UNREACHABLE -> getString(R.string.location_status_fail)
-            PushSetupStatus.CONNECTED_NO_AUTH_TOKEN_IGNORED -> getString(R.string.location_status_token_ignored)
-            PushSetupStatus.RATE_LIMITED -> getString(R.string.location_status_rate_limited)
-            else -> getString(R.string.grant_perms_first)
-        }
-    }
-
-    private fun locationShareBlockMessage(reason: LocationShareBlockReason): String {
-        return when (reason) {
-            LocationShareBlockReason.MISSING_OWN_NUMBER -> getString(R.string.location_no_number)
-            LocationShareBlockReason.MISSING_SERVER -> getString(R.string.location_server_missing)
-            LocationShareBlockReason.MISSING_KEY -> getString(R.string.location_key_missing)
-            LocationShareBlockReason.NONE -> getString(R.string.location_status_ok)
-        }
     }
 
     private fun showAddChoiceDialog() {
@@ -886,23 +715,6 @@ private fun setupRecyclerView() {
             }
             .setNegativeButton(getString(R.string.btn_cancel), null)
             .show()
-    }
-
-    private fun hasForegroundLocationPermission(): Boolean {
-        val ctx = requireContext()
-        return ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED ||
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun hasBackgroundLocationPermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_BACKGROUND_LOCATION) ==
-                PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
     }
 
     private fun openAppSettings() {

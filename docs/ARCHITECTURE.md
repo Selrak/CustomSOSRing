@@ -6,7 +6,8 @@ Pourquoi le code est fait ainsi, au vu de la [spécification](SPECIFICATION.md).
 
 - **Amont** : JackRushante/SOSRing, tag v2.25.1, commit `f4b962c`. Licence GPL-3.0-or-later, mentions conservées.
 - **Branches** : `main` garde la référence amont ; `development` reçoit le travail du fork, par PR fusionnées avec un commit de fusion.
-- **Variante `custom`** : reprend les sources de la variante `fdroid`, avec son propre identifiant (`fr.selrak.appelsurgents`) pour s'installer à côté de l'original. Le paquet Kotlin garde le nom d'origine, ce qui facilite les comparaisons avec l'amont.
+- **Variante `custom`** : mêmes sources que la variante `fdroid`, avec son propre identifiant (`fr.selrak.appelsurgents`) pour s'installer à côté de l'original. Le paquet Kotlin garde le nom d'origine, ce qui facilite les comparaisons avec l'amont.
+- **Partage de position retiré** (31/12/2026), avec tout ce qui ne servait qu'à lui : carte, chiffrement entre téléphones, QR codes, serveur, mise à jour automatique et variante `internal`. Les variantes `fdroid` et `custom` ont maintenant les mêmes sources. Les données laissées par cette fonction sont effacées au démarrage. Les anciennes sauvegardes restent lisibles.
 - **Aucune fusion automatique** de l'amont : chaque intégration est une décision. Un cherry-pick partiel ne fait pas avancer la référence.
 - **Moteur d'appels d'origine conservé** (`RepeatCallTracker`), modifié seulement sur besoin démontré et couvert par des tests.
 - Ancien projet `Selrak/urgence-sonnerie` : laissé intact, sa spec a servi de source.

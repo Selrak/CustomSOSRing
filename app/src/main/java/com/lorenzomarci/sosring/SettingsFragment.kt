@@ -1,6 +1,5 @@
 package com.lorenzomarci.sosring
 
-import android.content.res.ColorStateList
 import android.content.DialogInterface
 import android.os.Bundle
 import android.text.InputType
@@ -56,7 +55,6 @@ class SettingsFragment : Fragment() {
         setupSoundType()
         setupMessageAlerts()
         setupQuietHours()
-        setupLocationSharing()
         setupBackup()
     }
 
@@ -220,71 +218,7 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    private fun setupLocationSharing() {
-        if (!Push.supportsServerConfig) {
-            binding.cardLocation.visibility = View.GONE
-            return
-        }
-        binding.cardLocation.visibility = View.VISIBLE
-        binding.tvLocationServer.text = getString(R.string.location_server_label, prefs.ntfyServerUrl)
-        updateLocationNumberUI()
-
-        binding.btnSaveNumber.setOnClickListener {
-            if (prefs.ownPhoneNumber.isNotBlank() && !binding.etOwnNumber.isEnabled) {
-                binding.etOwnNumber.isEnabled = true
-                binding.etOwnNumber.requestFocus()
-                binding.btnSaveNumber.text = getString(R.string.location_save)
-            } else {
-                val number = binding.etOwnNumber.text.toString().trim()
-                if (number.startsWith("+") && number.length >= 10) {
-                    prefs.ownPhoneNumber = number
-                    Toast.makeText(requireContext(), getString(R.string.location_number_saved), Toast.LENGTH_SHORT).show()
-                    updateLocationNumberUI()
-                    if (prefs.isServiceEnabled) {
-                        CallMonitorService.stop(requireContext())
-                        CallMonitorService.start(requireContext())
-                    }
-                    checkNtfyHealth()
-                } else {
-                    Toast.makeText(requireContext(), getString(R.string.location_number_invalid), Toast.LENGTH_LONG).show()
-                }
-            }
-        }
-
-        binding.etNtfyServer.setText(prefs.ntfyServerUrl)
-        binding.btnSaveServer.setOnClickListener {
-            val url = binding.etNtfyServer.text.toString().trim()
-            if (url.startsWith("http://") || url.startsWith("https://")) {
-                prefs.ntfyServerUrl = url
-                Toast.makeText(requireContext(), getString(R.string.location_server_saved), Toast.LENGTH_SHORT).show()
-                binding.tvLocationServer.text = getString(R.string.location_server_label, url)
-                checkNtfyHealth()
-                if (prefs.isServiceEnabled) {
-                    CallMonitorService.getInstance()?.let { svc ->
-                        svc.pushEngine?.stop()
-                        if (Push.canStart(requireContext())) {
-                            Push.start(requireContext())
-                        }
-                    }
-                }
-            } else {
-                Toast.makeText(requireContext(), getString(R.string.location_server_invalid), Toast.LENGTH_LONG).show()
-            }
-        }
-
-        binding.etNtfyToken.setText(prefs.ntfyAuthToken)
-        binding.btnSaveToken.setOnClickListener {
-            prefs.ntfyAuthToken = binding.etNtfyToken.text.toString().trim()
-            CallMonitorService.getInstance()?.pushEngine?.resubscribe()
-            Toast.makeText(requireContext(), getString(R.string.location_token_saved), Toast.LENGTH_SHORT).show()
-            checkNtfyHealth()
-        }
-    }
-
     private fun setupBackup() {
-        if (!Push.supportsServerConfig) {
-            addBackupNoPairingsNote()
-        }
         binding.btnExportConfig.setOnClickListener {
             promptExportPassword { password ->
                 pendingExportPassword = password
@@ -306,32 +240,12 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    private fun addBackupNoPairingsNote() {
-        val exportButton = binding.btnExportConfig
-        val parent = exportButton.parent as? LinearLayout ?: return
-        val density = resources.displayMetrics.density
-        val note = TextView(requireContext()).apply {
-            text = getString(R.string.backup_no_pairings_note)
-            textSize = 12f
-            setTextColor(requireContext().getColor(R.color.status_missing))
-            val bottom = (8 * density).toInt()
-            setPadding(0, 0, 0, bottom)
-        }
-        val index = parent.indexOfChild(exportButton)
-        parent.addView(note, index)
-    }
-
     private fun exportConfig(uri: android.net.Uri) {
         val password = pendingExportPassword
         pendingExportPassword = null
         if (password.isNullOrEmpty()) return
         try {
             val config = ConfigExporter.buildConfig(
-                passphrase = prefs.userPassphrase,
-                passphraseCreatedAt = prefs.passphraseCreatedAt,
-                ownPhoneNumber = prefs.ownPhoneNumber,
-                ntfyServerUrl = prefs.ntfyServerUrl,
-                ntfyAuthToken = prefs.ntfyAuthToken,
                 volumePercent = prefs.volumePercent,
                 overrideSoundType = prefs.overrideSoundType,
                 messageVolumePercent = prefs.messageVolumePercent,
@@ -445,11 +359,6 @@ class SettingsFragment : Fragment() {
     }
 
     private fun applyImportedConfig(config: AppConfig) {
-        config.passphrase?.let { prefs.userPassphrase = it }
-        if (config.passphraseCreatedAt > 0) prefs.passphraseCreatedAt = config.passphraseCreatedAt
-        if (config.ownPhoneNumber.isNotBlank()) prefs.ownPhoneNumber = config.ownPhoneNumber
-        if (config.ntfyServerUrl.isNotBlank()) prefs.ntfyServerUrl = config.ntfyServerUrl
-        prefs.ntfyAuthToken = config.ntfyAuthToken
         prefs.volumePercent = config.volumePercent
         prefs.overrideSoundType = config.overrideSoundType
         prefs.messageVolumePercent = config.messageVolumePercent
@@ -471,76 +380,6 @@ class SettingsFragment : Fragment() {
         if (prefs.isServiceEnabled) {
             CallMonitorService.stop(requireContext())
             CallMonitorService.start(requireContext())
-        }
-    }
-
-    private fun updateLocationNumberUI() {
-        val saved = prefs.ownPhoneNumber
-        if (saved.isNotBlank()) {
-            binding.etOwnNumber.setText(saved)
-            binding.etOwnNumber.isEnabled = false
-            binding.btnSaveNumber.text = getString(R.string.location_edit)
-            checkNtfyHealth()
-        } else {
-            binding.etOwnNumber.setText("")
-            binding.etOwnNumber.isEnabled = true
-            binding.btnSaveNumber.text = getString(R.string.location_save)
-            binding.layoutLocationStatus.visibility = View.GONE
-        }
-    }
-
-    private fun checkNtfyHealth() {
-        binding.layoutLocationStatus.visibility = View.VISIBLE
-        binding.tvLocationStatus.text = getString(R.string.location_status_checking)
-        binding.ivLocationStatus.setImageResource(android.R.drawable.ic_popup_sync)
-        binding.ivLocationStatus.imageTintList = ColorStateList.valueOf(
-            ThemeManager.color(requireContext(), R.attr.tokenAccent)
-        )
-
-        Thread {
-            val status = Push.verifySetup(requireContext())
-            activity?.runOnUiThread {
-                if (_binding == null) return@runOnUiThread
-                renderNtfyStatus(status)
-            }
-        }.start()
-    }
-
-    private fun renderNtfyStatus(status: PushSetupStatus) {
-        val keyMissing = !CryptoHelper.isConfigured()
-        val success = status == PushSetupStatus.CONNECTED_AUTH ||
-            status == PushSetupStatus.CONNECTED_NO_AUTH
-
-        binding.ivLocationStatus.setImageResource(
-            if (success && !keyMissing) android.R.drawable.presence_online else android.R.drawable.presence_busy
-        )
-        binding.ivLocationStatus.imageTintList = ColorStateList.valueOf(
-            ThemeManager.color(
-                requireContext(),
-                if (success && !keyMissing) R.attr.tokenStatusOk else com.google.android.material.R.attr.colorError
-            )
-        )
-        binding.tvLocationStatus.setTextColor(
-            ThemeManager.color(
-                requireContext(),
-                if (success && !keyMissing) R.attr.tokenStatusOk else com.google.android.material.R.attr.colorError
-            )
-        )
-
-        binding.tvLocationStatus.text = when {
-            status == PushSetupStatus.CONNECTED_NO_AUTH_TOKEN_IGNORED && keyMissing -> getString(R.string.location_status_token_ignored_key_missing)
-            status == PushSetupStatus.CONNECTED_NO_AUTH_TOKEN_IGNORED -> getString(R.string.location_status_token_ignored)
-            status == PushSetupStatus.CONNECTED_AUTH && keyMissing -> getString(R.string.location_status_ok_auth_key_missing)
-            status == PushSetupStatus.CONNECTED_NO_AUTH && keyMissing -> getString(R.string.location_status_ok_no_auth_key_missing)
-            status == PushSetupStatus.CONNECTED_AUTH -> getString(R.string.location_status_ok_auth)
-            status == PushSetupStatus.CONNECTED_NO_AUTH -> getString(R.string.location_status_ok_no_auth)
-            status == PushSetupStatus.RATE_LIMITED -> getString(R.string.location_status_rate_limited)
-            status == PushSetupStatus.TOKEN_REQUIRED -> getString(R.string.location_status_token_required)
-            status == PushSetupStatus.TOKEN_REJECTED -> getString(R.string.location_status_token_rejected)
-            status == PushSetupStatus.MISSING_OWN_NUMBER -> getString(R.string.location_no_number)
-            status == PushSetupStatus.INVALID_URL -> getString(R.string.location_server_invalid)
-            status == PushSetupStatus.SERVER_UNREACHABLE -> getString(R.string.location_status_fail)
-            else -> getString(R.string.location_status_fail)
         }
     }
 

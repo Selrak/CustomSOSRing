@@ -13,12 +13,8 @@ import java.util.Locale
 class VipNumbersAdapter(
     private val onEdit: (Int, VipContact) -> Unit,
     private val onDelete: (Int) -> Unit,
-    private val onTrackTap: ((VipContact) -> Unit)? = null,
-    private val onStop: ((VipContact) -> Unit)? = null,
-    private val onViewPath: ((VipContact) -> Unit)? = null,
     private val onMessageAlertTap: ((VipContact, MessageApp) -> Unit)? = null,
-    private val onCallMode: ((VipContact) -> Unit)? = null,
-    private val liveTrackingNumber: () -> String? = { null }
+    private val onCallMode: ((VipContact) -> Unit)? = null
 ) : ListAdapter<VipContact, VipNumbersAdapter.ViewHolder>(DiffCallback) {
 
     object DiffCallback : DiffUtil.ItemCallback<VipContact>() {
@@ -36,24 +32,7 @@ class VipNumbersAdapter(
             binding.tvName.text = contact.name
             binding.tvNumber.text = contact.number
 
-            val icons = VipRowIcons.rowIcons(
-                canRequest = Push.canRequestLocation(binding.root.context, contact.number),
-                locationEnabled = contact.locationEnabled,
-                isLiveForThisContact = liveTrackingNumber() == contact.number
-            )
             val tint = binding.tvName.currentTextColor
-
-            binding.btnGps.visibility = if (icons.showGps && onTrackTap != null) View.VISIBLE else View.GONE
-            binding.btnGps.setColorFilter(tint)
-            binding.btnGps.setOnClickListener { onTrackTap?.invoke(contact) }
-
-            binding.btnStop.visibility = if (icons.showStop && onStop != null) View.VISIBLE else View.GONE
-            binding.btnStop.setColorFilter(tint)
-            binding.btnStop.setOnClickListener { onStop?.invoke(contact) }
-
-            binding.btnMap.visibility = if (icons.showMap && onViewPath != null) View.VISIBLE else View.GONE
-            binding.btnMap.setColorFilter(tint)
-            binding.btnMap.setOnClickListener { onViewPath?.invoke(contact) }
 
             binding.btnMore.setColorFilter(tint)
             binding.btnMore.setOnClickListener { anchor -> showMoreMenu(anchor, position, contact) }

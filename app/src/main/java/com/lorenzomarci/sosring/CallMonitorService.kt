@@ -114,13 +114,6 @@ class CallMonitorService : Service() {
         override fun onChange(selfChange: Boolean) = RingtoneCache.refreshAsync(this@CallMonitorService, prefs)
     }
 
-    var pushEngine: PushEngine? = null
-        private set
-
-    private var updateChecker: UpdateChecker? = null
-    private val updateHandler = android.os.Handler(android.os.Looper.getMainLooper())
-    private val updateInterval = 12 * 60 * 60 * 1000L // 12 hours
-
     private var isOverriding = false
     private var overrideKind: OverrideKind? = null
     private var savedAlarmVolume = 0
@@ -222,16 +215,6 @@ class CallMonitorService : Service() {
         }
 
         Log.i(TAG, "Service started. Monitoring ${prefs.getVipNumbers().size} VIP numbers.")
-
-        if (Push.canStart(this)) {
-            Push.start(this)
-            pushEngine = Push.engine()
-        }
-
-        if (BuildConfig.UPDATE_URL.isNotBlank()) {
-            updateChecker = UpdateChecker(this)
-            scheduleUpdateCheck()
-        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -247,40 +230,10 @@ class CallMonitorService : Service() {
         return START_STICKY
     }
 
-    fun setLocationForegroundType(active: Boolean) {
-        val hasLocation = androidx.core.content.ContextCompat.checkSelfPermission(
-            this, android.Manifest.permission.ACCESS_FINE_LOCATION
-        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
-        val type = if (active && hasLocation) {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-        } else {
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
-        }
-        try {
-            startForeground(NOTIFICATION_ID, buildPersistentNotification(), type)
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to update FGS type: ${e.message}")
-        }
-    }
-
-    private fun scheduleUpdateCheck() {
-        updateHandler.postDelayed(object : Runnable {
-            override fun run() {
-                updateChecker?.checkAndNotify()
-                if (instance != null) {
-                    updateHandler.postDelayed(this, updateInterval)
-                }
-            }
-        }, updateInterval)
-    }
-
     override fun onDestroy() {
         prefs.unregisterChangeListener(callPreferencesListener)
         contentResolver.unregisterContentObserver(ringtoneObserver)
-        updateHandler.removeCallbacksAndMessages(null)
         overrideHandler.removeCallbacksAndMessages(null)
-        pushEngine?.stop()
-        pushEngine = null
         stopRingtoneAndVibration()
         if (isOverriding) restoreAudio()
         unregisterReceiver(phoneReceiver)

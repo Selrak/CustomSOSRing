@@ -12,9 +12,7 @@
     <string name="mode_light">Light</string>
     <string name="mode_dark">Dark</string>
     <string name="subtitle">Force ringtone for important calls</string>
-    <string name="service_label">Monitoring active</string>
     <string name="home_monitoring_label">MONITORING</string>
-    <string name="home_service_title">Call monitoring</string>
     <string name="home_service_state_on">Active</string>
     <string name="home_service_state_off">Paused</string>
     <string name="home_service_hint_off">Turn on monitoring to make VIPs ring even in silent mode.</string>
@@ -22,10 +20,10 @@
     <string name="hero_vibrate">Vibrate</string>
     <string name="hero_dnd">DND</string>
     <string name="privacy_chip_no_tracking">No tracking</string>
-    <string name="privacy_chip_encrypted">Encrypted</string>
+    <string name="privacy_chip_encrypted">No Internet access</string>
     <string name="privacy_chip_no_ads">No advertising</string>
     <string name="permissions_title">Required permissions</string>
-    <string name="runtime_perm_label">Phone, call log, contacts and location</string>
+    <string name="runtime_perm_label">Phone, call log and contacts</string>
     <string name="dnd_perm_label">Do Not Disturb (DND)</string>
     <string name="authorize">Authorize</string>
     <string name="configure">Configure</string>
@@ -47,7 +45,6 @@
     <string name="btn_save">Save</string>
     <string name="btn_cancel">Cancel</string>
     <string name="btn_remove">Remove</string>
-    <string name="btn_close">Close</string>
     <string name="btn_continue">Continue</string>
     <string name="edit_contact_title">Edit contact</string>
     <string name="remove_contact_title">Remove contact</string>
@@ -72,7 +69,6 @@
     <string name="notif_override_silenced">VIP call incoming — sound silenced</string>
     <string name="notif_override_silence">Silence</string>
     <string name="notif_override_restore">Resume</string>
-    <string name="empty_contacts">No VIP contacts yet. Tap + to add one.</string>
     <!-- Quiet Hours -->
     <string name="quiet_hours_title">Quiet Hours</string>
     <string name="quiet_hours_subtitle">SOS Ring pauses during these times</string>
@@ -85,7 +81,6 @@
     <string name="quiet_delete_title">Remove quiet rule</string>
     <string name="quiet_delete_msg">Remove this quiet rule?\n%1$s  %2$s - %3$s</string>
     <string name="quiet_max_rules">Maximum rules reached</string>
-    <string name="quiet_select_day">Select at least one day</string>
     <string name="quiet_invalid_rule">Select at least one day and different start/end times</string>
     <string name="quiet_every_day">Every day</string>
     <string name="day_mon">Mon</string>
@@ -95,91 +90,12 @@
     <string name="day_fri">Fri</string>
     <string name="day_sat">Sat</string>
     <string name="day_sun">Sun</string>
-    <!-- Location Sharing -->
-    <string name="location_title">Location Sharing</string>
-    <string name="location_subtitle">Share position with VIP contacts who have SOS Ring</string>
-    <string name="location_your_number">Your phone number</string>
-    <string name="location_your_number_hint">+39…</string>
-    <string name="location_server_label">Server: %1$s</string>
-    <string name="location_save">Save</string>
-    <string name="location_number_saved">Number saved</string>
-    <string name="location_number_invalid">Enter a valid number with country code (e.g. +39…)</string>
-    <string name="location_request_sent">Location request sent to %1$s</string>
-    <string name="location_pending">Getting position of %1$s…</string>
-    <string name="location_received">Position of %1$s (±%2$dm)</string>
-    <string name="location_no_response">No response from %1$s</string>
-    <string name="location_unavailable_off">Position of %1$s unavailable: location is turned off on their phone</string>
-    <string name="location_unavailable_no_fix">Position of %1$s unavailable: no GPS, Wi-Fi or cell signal</string>
-    <string name="location_unavailable_permission">Position of %1$s unavailable: SOS Ring cannot use location in the background on their phone</string>
-    <string name="location_unavailable_service">Position of %1$s unavailable: SOS Ring monitoring is off on their phone</string>
-    <string name="location_request_blocked_off">%1$s asked for your position, but location is off. Tap to turn it on.</string>
-    <string name="location_request_blocked_permission">%1$s asked for your position, but SOS Ring cannot use it in the background. Tap and allow location all the time.</string>
-    <string name="location_live_started">Live tracking: %1$s (%2$d min)</string>
-    <string name="location_live_stopped">Live tracking stopped</string>
-    <string name="location_live_button">Track live (%1$d min)</string>
-    <string name="live_track_duration_label">Duration in minutes</string>
-    <string name="location_live_stop">Stop live</string>
-    <string name="location_path_view">View path</string>
-    <string name="location_no_number">Set your phone number first</string>
-    <string name="location_server_missing">Set the ntfy server first</string>
-    <string name="location_key_missing">Encryption key missing: open Security and generate or import the family key</string>
-    <string name="location_perm_needed">Location permission required</string>
-    <string name="location_bg_perm_needed">Background location permission required for auto-response</string>
-    <string name="location_icon_desc">Request position</string>
-    <string name="location_edit">Edit</string>
-    <string name="location_status_ok">Connected to server</string>
-    <string name="location_status_fail">Server unreachable</string>
-    <string name="location_status_checking">Checking server…</string>
-    <!-- Location Log -->
-    <string name="location_log_button">Who requested my location?</string>
-    <string name="location_log_hide">Hide history</string>
-    <string name="location_log_empty">No recent requests</string>
-    <string name="location_log_incoming">%1$s requested your location</string>
-    <string name="location_log_denied">%1$s requested your location — denied (sharing off)</string>
-    <!-- Auto-Update -->
-    <string name="update_available">Update available: v%1$s — tap to install</string>
-    <string name="update_downloading">Downloading update…</string>
-    <!-- Icon descriptions -->
-    <string name="ringtone_toggle_desc">Toggle ringtone for this contact</string>
-    <string name="edit_icon_desc">Edit contact</string>
-    <string name="delete_icon_desc">Delete contact</string>
-    <string name="live_track_desc">Start/stop live tracking</string>
-    <string name="view_path_desc">View tracked path</string>
-    <string name="live_track_dialog_title">Live tracking</string>
-    <string name="live_track_dialog_message">Track this contact for %1$d minutes?\n\nSends a location fix every 10s and saves the path locally.</string>
-    <string name="live_track_started">Live tracking started (%1$d min)</string>
-    <string name="live_track_already_active">Live tracking already active</string>
-    <string name="live_track_no_session">No tracked path available for this contact</string>
-    <string name="back">Back</string>
-    <string name="live_map_recenter">Recenter map</string>
-    <string name="live_map_attribution">© OpenStreetMap contributors</string>
-    <string name="live_map_title">Live map</string>
-    <string name="live_map_status_waiting">Waiting for first position...</string>
-    <string name="live_map_status_no_points">No points available</string>
-    <string name="live_map_status_ended">Session ended</string>
-    <string name="live_map_status_live_now">Live - updated now</string>
-    <string name="live_map_status_live_ago">Live - last update %1$ds ago</string>
-    <string name="live_map_status_stalled">Live - no updates for %1$ds</string>
-    <string name="live_updates_stalled">No live updates from %1$s for %2$ds</string>
-    <string name="live_send_stalled">Live tracking: GPS stalled, restarting updates</string>
-    <string name="live_map_status_history_one">History: 1 point</string>
-    <string name="live_map_status_history_many">History: %1$d points</string>
-    <string name="live_map_stats">%1$s · %2$s · avg %3$s</string>
-    <string name="live_map_stats_recent">%1$s · %2$s · avg %3$s · now %4$s</string>
-    <string name="live_map_duration_min">%1$d min</string>
-    <string name="live_map_duration_h">%1$d h %2$02d min</string>
-    <string name="live_map_distance_m">%1$d m</string>
-    <string name="live_map_distance_km">%1$.1f km</string>
-    <string name="live_map_speed">%1$.1f km/h</string>
-    <string name="live_map_no_maps_app">No maps app available</string>
-    <string name="path_open_external">Open with maps app</string>
     <!-- Mute Timer -->
     <string name="mute_button">Pause monitoring</string>
     <string name="mute_button_cancel">Resume monitoring</string>
     <string name="mute_subtitle">Temporary pause 1–12 h</string>
     <string name="mute_dialog_title">Pause VIP alerts</string>
-    <string name="mute_dialog_message">VIP ringtone and message sounds will be disabled for the selected duration. GPS location sharing will remain active.</string>
-    <string name="mute_dialog_hours">hours</string>
+    <string name="mute_dialog_message">VIP ringtone and message sounds will be disabled for the selected duration.</string>
     <string name="mute_countdown">VIP alerts paused — resume in %1$dh %2$dm</string>
     <string name="mute_activated">VIP alerts paused for %1$d hours</string>
     <string name="mute_cancelled">VIP alerts resumed</string>
@@ -187,70 +103,25 @@
     <string name="settings_sound_title">Override sound</string>
     <string name="settings_sound_ringtone">Phone ringtone</string>
     <string name="settings_sound_notification">Notification sound</string>
-    <!-- Ntfy Server -->
-    <string name="location_server_hint">https://ntfy.example.com</string>
-    <string name="location_server_save">Save server</string>
-    <string name="location_server_saved">Server saved</string>
-    <string name="location_server_invalid">Enter a valid URL (http:// or https://)</string>
-    <string name="location_token_hint">ntfy auth token (if required by server)</string>
-    <string name="location_token_helper">Leave empty for servers without auth. The QR key encrypts locations; the token only controls access to the ntfy server.</string>
-    <string name="location_token_save">Save token</string>
-    <string name="location_token_saved">Token saved</string>
-    <string name="location_status_ok_auth">Server ready. Auth token accepted.</string>
-    <string name="location_status_ok_auth_key_missing">Server ready. Auth token accepted. Generate or import the family key in Security.</string>
-    <string name="location_status_ok_no_auth">Server ready without auth. Data is encrypted, but anyone who knows the topic can send ntfy messages.</string>
-    <string name="location_status_ok_no_auth_key_missing">Server ready without auth. Generate or import the family key in Security.</string>
-    <string name="location_status_token_ignored">This server does not require auth. The token is ignored; leave it empty.</string>
-    <string name="location_status_token_ignored_key_missing">This server does not require auth. The token is ignored; leave it empty. Generate or import the family key in Security.</string>
-    <string name="location_status_token_required">This ntfy server requires an auth token.</string>
-    <string name="location_status_token_rejected">Auth token rejected by ntfy server.</string>
     <!-- Navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_settings">Settings</string>
-    <string name="nav_location_log">Location log</string>
     <string name="nav_privacy">Privacy &amp; licenses</string>
-    <string name="nav_security">Security</string>
 
     <!-- Security -->
-    <string name="security_title">Security &amp; keys</string>
-    <string name="security_your_key_title">Your encryption key</string>
-    <string name="security_your_key_description">Generated locally on this device. Never sent to any server. Share it only with trusted family via QR image or copy.</string>
-    <string name="security_no_key">No key configured. Tap Generate to create one.</string>
-    <string name="security_key_created">Created on %1$s</string>
-    <string name="security_show_key">Show key (QR)</string>
-    <string name="security_generate">Generate</string>
-    <string name="security_import">Import key</string>
-    <string name="security_import_choose">Choose import method</string>
-    <string name="security_import_paste">Paste base64 key</string>
-    <string name="security_import_qr_image">Read QR image</string>
-    <string name="security_import_qr_camera">Scan QR with camera</string>
-    <string name="security_copy_key">Copy to clipboard</string>
-    <string name="security_change_phone">Change phone (rotate key)</string>
-    <string name="security_warning_save">Save this key in a secure place (password manager, encrypted file, USB, email to yourself). If you lose your phone without backup, encrypted messages cannot be recovered.</string>
-    <string name="security_warning_rotate">Rotating the key will invalidate all messages encrypted with the old key. All family members must import the new key.</string>
-    <string name="security_key_copied">Key copied to clipboard</string>
-    <string name="security_key_imported">Key imported successfully</string>
-    <string name="security_key_import_failed">Invalid key: must be 32 bytes base64-encoded</string>
-    <string name="security_key_rotated_received">Family member rotated their key. Import the new one to stay in sync.</string>
-    <string name="security_key_mismatch_title">Key mismatch</string>
-    <string name="security_key_mismatch">Contact has a different key. They may have rotated it. Ask for their new key.</string>
-    <string name="qr_scanner_hint">Point the camera at the SOS Ring key QR</string>
-    <string name="camera_permission_needed">Camera permission required to scan QR</string>
-    <string name="qr_scan_failed">Could not start QR scanner</string>
 
     <!-- Backup -->
     <string name="backup_title">Backup &amp; restore</string>
     <string name="backup_export">Export configuration</string>
     <string name="backup_import">Import configuration</string>
     <string name="backup_export_confirm_title">Secret backup</string>
-    <string name="backup_export_confirm">The backup is encrypted with your password and contains your encryption key, ntfy token, phone number, contacts, and settings. Keep the password safe: without it the backup cannot be restored.</string>
+    <string name="backup_export_confirm">The backup is encrypted with your password and contains your contacts and settings. Keep the password safe: without it the backup cannot be restored.</string>
     <string name="backup_export_success">Backup exported successfully</string>
     <string name="backup_export_failed">Export failed: %1$s</string>
     <string name="backup_import_success">Configuration imported successfully</string>
     <string name="backup_import_failed">Import failed: invalid file</string>
     <string name="backup_import_confirm">Importing will overwrite your current configuration. Continue?</string>
     <string name="backup_import_confirm_title">Confirm import</string>
-    <string name="backup_no_pairings_note">Note: this backup includes your settings and contacts, but NOT your paired contacts. After restoring you will need to pair your contacts again.</string>
     <string name="nav_temporary">Temporary access</string>
     <string name="temp_share_label">Temporary access (Appels urgents)</string>
     <string name="temp_intro">Let a contact reach you for a while: their messages (and, if you want, their calls) make the phone vibrate or ring normally, even in silent mode. VIPs still get the emergency alert by calling twice.</string>
@@ -308,21 +179,14 @@
     <!-- Privacy -->
     <string name="privacy_title">Privacy &amp; licenses</string>
     <string name="privacy_data_title">Data handling</string>
-    <string name="privacy_data_body">SOS Ring processes call and contact data on your device. If you enable VIP message alerts, notification metadata is processed locally to identify paired direct conversations; message text, contact names and phone numbers from notifications are never stored. Only hashed conversation identifiers and technical deduplication fingerprints are saved.\n\nLocation sharing uses a peer-to-peer channel (ntfy). Coordinates are encrypted end-to-end with AES-256-GCM using a per-device key generated locally and shared with trusted family via QR.\n\nThe server (ntfy) never knows your key. If you lose your phone without a key backup, encrypted messages cannot be recovered.\n\nThis is NOT forward-secret and does NOT protect against a compromised phone, malware, screenshots, or keyloggers.\n\nNo analytics, no tracking, no ads.</string>
+    <string name="privacy_data_body">SOS Ring processes call and contact data on your device. If you enable VIP message alerts, notification metadata is processed locally to identify paired direct conversations; message text, contact names and phone numbers from notifications are never stored. Only hashed conversation identifiers and technical deduplication fingerprints are saved.\n\nThe app has no Internet access: nothing leaves the phone.\n\nNo analytics, no tracking, no ads.</string>
     <string name="privacy_license_title">License</string>
     <string name="privacy_license_body">SOS Ring is free software licensed under GPL-3.0-or-later.\n\nSource code: github.com/JackRushante/SOSRing</string>
     <string name="privacy_contact_title">Contact</string>
     <string name="privacy_contact_body">Developer: Lorenzo Marci</string>
     <string name="menu_edit">Edit</string>
     <string name="menu_delete">Delete</string>
-    <string name="track_choice_title">Track %1$s</string>
-    <string name="track_choice_single">Single location</string>
-    <string name="track_choice_follow">Follow movements</string>
-    <string name="gps_icon_desc">Location</string>
-    <string name="stop_icon_desc">Stop tracking</string>
     <string name="more_icon_desc">More</string>
-    <string name="location_status_rate_limited">Server busy, try again shortly</string>
-    <string name="location_service_not_running">Service not running: enable the service in Home and check the key in Security</string>
     <string name="perm_revoked_notif_title">SOS Ring needs attention</string>
     <string name="perm_revoked_notif_text">Permissions revoked: VIP ringing is not working. Open SOS Ring and grant them again.</string>
     <string name="home_warn_perms_revoked">Permissions revoked: VIP ringing is not working.</string>
@@ -337,14 +201,8 @@
     <string name="notif_service_channel_desc">Persistent notification for the SOS Ring service</string>
     <string name="notif_override_channel_name">Override active</string>
     <string name="notif_override_channel_desc">Notification when the ringtone is forced</string>
-    <string name="notif_location_channel_name">Location sharing</string>
-    <string name="notif_location_channel_desc">Location sharing notifications</string>
     <string name="dialog_name_hint">Name</string>
     <string name="dialog_phone_hint">Phone number</string>
-    <string name="import_key_hint">base64 key</string>
-    <string name="notif_update_channel_name">App updates</string>
-    <string name="notif_update_channel_desc">Notifications for app updates</string>
-    <string name="update_download_failed">Update download failed</string>
     <string name="backup_password_hint">Password</string>
     <string name="backup_password_confirm_hint">Confirm password</string>
     <string name="backup_password_empty">Enter a password</string>
@@ -353,20 +211,9 @@
     <string name="backup_import_password_message">Enter the backup password.</string>
     <string name="backup_import_wrong_password">Wrong password or corrupted file</string>
     <string name="backup_import_legacy_rejected">This backup is not encrypted and is no longer supported. Create a new backup.</string>
-    <!-- WhatsApp VIP alerts (internal flavor only) -->
-    <string name="whatsapp_listener_label">SOS Ring — WhatsApp VIP alerts</string>
-    <string name="whatsapp_pair">Pair WhatsApp chat</string>
-    <string name="whatsapp_unpair">Disable WhatsApp alert</string>
-    <string name="whatsapp_pair_cancel">Cancel WhatsApp pairing</string>
-    <string name="whatsapp_access_title">Notification access</string>
-    <string name="whatsapp_access_message">To recognize messages from this WhatsApp chat, allow SOS Ring to access notifications. Then return here and send a direct WhatsApp message from the VIP. SOS Ring processes only WhatsApp metadata and never stores message text.</string>
-    <string name="whatsapp_pair_title">Pair WhatsApp chat</string>
-    <string name="whatsapp_pair_message">With WhatsApp closed, send a direct message from %1$s. The next direct WhatsApp conversation will be paired with this VIP.</string>
-    <string name="whatsapp_pair_success">WhatsApp alerts enabled for %1$s</string>
-    <string name="whatsapp_unpaired">WhatsApp alerts disabled for %1$s</string>
-    <string name="whatsapp_pair_cancelled">WhatsApp pairing cancelled</string>
+    <!-- WhatsApp VIP alerts -->
 
-    <!-- VIP message alerts (internal flavor only) -->
+    <!-- VIP message alerts -->
     <string name="message_listener_label">SOS Ring — VIP message alerts</string>
     <string name="message_alerts_menu">VIP message alerts</string>
     <string name="message_app_whatsapp">WhatsApp</string>
@@ -412,7 +259,4 @@
     <string name="call_ramp_prompt_message">VIP calls can now start quietly and rise from %1$d%% to %2$d%% in %3$d seconds, instead of ringing at the set volume straight away. You can change this anytime in Settings.</string>
     <string name="call_ramp_prompt_enable">Use progressive volume</string>
     <string name="call_ramp_prompt_keep">Keep instant volume</string>
-    <string name="location_unavailable_not_shared">Position of %1$s unavailable: they have not turned on \"Share my location\" for you in SOS Ring (Security screen)</string>
-    <string name="location_unavailable_live_limit">Live tracking of %1$s refused: today\'s live-tracking time for you on their phone is used up</string>
-    <string name="location_log_failed">%1$s requested your location — no position sent (location off, no fix, no permission or not delivered)</string>
 </resources>

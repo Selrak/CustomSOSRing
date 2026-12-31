@@ -30,7 +30,6 @@ Le moteur est prêt. Au stade des maquettes ; l'essentiel est validé par Selrak
   - À confirmer : accès arrêté à la main, accès sans fin, heure de fin après « +1 jour ».
 - **R1.11 Langues** : nouveaux écrans en français et en anglais, sans l'italien.
 - **R1.12 VIP** : « Ajouter » dans la ligne dépliée, avec le parcours actuel.
-- **R1.13 Partage de position** hérité de SOS Ring : retiré de l'accueil, accessible dans les préférences.
 - **R1.5 Widget** d'écran d'accueil Android, avec les mêmes raccourcis.
 
 ### R2. Un VIP n'alerte pas au maximum — constat, 31/12/2026
@@ -44,6 +43,9 @@ Si le téléphone est déjà audible, l'application n'ajoute pas de son. C'est v
 ### R20. Un ancien message peut alerter — constat, 31/12/2026
 Si une messagerie republie la notification d'un message arrivé **avant** l'activation d'un accès, il peut alerter comme un nouveau. Gênant surtout avec « Tout le monde ». Trouvé en lisant le code, à confirmer sur le téléphone.
 
+### R21. Quitter SOS Ring pour notre propre application — idée, 31/12/2026
+Un jour, peut-être, si notre spécification s'éloigne trop de la sienne. La raison d'avoir choisi SOS Ring comme base était son expérience : des VIP qui passent **vraiment** toutes les barrières d'Android et sonnent vraiment. C'est donc ce savoir-faire, consigné dans [l'architecture](ARCHITECTURE.md) et le [journal](JOURNAL_ESSAIS.md), qu'il faudrait emporter et réessayer sur le téléphone.
+
 ### R19. Groupes WhatsApp — idée, 31/12/2026
 Les groupes sont ignorés aujourd'hui. « Tout le monde » pourrait légitimement les inclure. Mis de côté par Selrak ; à décider : inclus ou non dans « Tout le monde », et accès pour un groupe précis.
 
@@ -53,7 +55,7 @@ Changer durée, messages, appels ou relance sans révoquer puis recréer. À tra
 ### R5. Revue des écrans — idée, 20/12/2026
 - Traduction française, avec la règle de concision.
 - Passer tous les écrans en revue, hérités compris, et retirer ce que le contexte dit déjà.
-- Décider du sort des fonctions héritées inutiles ici : partage de position, Telegram, association de conversations et sons des messages de VIP (sans effet aujourd'hui).
+- Décider du sort des fonctions héritées inutiles ici : Telegram, association de conversations et sons des messages de VIP (sans effet aujourd'hui).
 - Dire clairement que les messages des VIP n'alertent pas.
 - Montrer l'état : surveillance active, autorisations manquantes, optimisation de batterie, fonctionnement avant déverrouillage.
 
@@ -70,7 +72,7 @@ Prévu dans la spec d'origine, jamais réalisé. Aujourd'hui il faut lire le mes
 
 ### R8. Nouveautés de SOS Ring — idée
 - **Activer la veille mensuelle** : mettre le workflow sur `main`, activer Actions et les issues, le lancer une fois à la main et vérifier l'issue et la notification.
-- **Écran dans l'application**, avec pastille du nombre de versions non lues :
+- **Écran dans l'application** (demanderait de rétablir l'accès à Internet, retiré le 31/12/2026), avec pastille du nombre de versions non lues :
   - versions stables publiées après la référence, lues directement sur l'API publique de GitHub, sans clé ; notes officielles et lien, jamais traitées comme du HTML exécutable ; préversions ignorées ;
   - « Marquer comme lue », « Tout marquer comme lu », état conservé après redémarrage et mise à jour ; ouvrir la liste ne marque rien comme lu ; une version modifiée après lecture ne redevient pas non lue ;
   - une version lue reste visible, une version intégrée sort de la liste ;
@@ -83,9 +85,6 @@ Prévu dans la spec d'origine, jamais réalisé. Aujourd'hui il faut lire le mes
 - **Sonnerie avant déverrouillage** : une sonnerie ajoutée par l'utilisateur ou propre à un contact peut ne pas se copier ; seul le journal technique le dit. À vérifier, puis avertir. Une sonnerie changée dans Contacts n'est recopiée qu'au prochain démarrage du service.
 - **Ne pas déranger** : s'il se termine seul pendant une alerte, il est remis à tort ; si une plage commence pendant l'alerte, la notification dit à tort que l'utilisateur l'a changé. Cette notification devrait être discrète.
 - **Test manquant** : rien ne vérifie que l'heure de fin d'appel arrive au moteur, dont dépend la garde de 2 s.
-
-### R10. Alignement 16 Ko — constat, 20/12/2026
-`libmaplibre.so` (carte) et `libimage_processing_util_jni.so` (appareil photo) ne respectent pas une exigence des Android récents. Les mettre à jour, ou les retirer si le partage de position disparaît (R5). **Obligatoire avant toute diffusion.**
 
 ## Priorité basse
 
@@ -112,6 +111,9 @@ Après la V1. Juger l'urgence d'un message d'un contact autorisé. En complémen
 
 ### R17. Tests automatiques d'interface — constat, 20/12/2026
 Aucun test ne couvre les écrans. À faire une fois la refonte stabilisée.
+
+### R22. Partage de position — idée, 31/12/2026
+Priorité très basse. Voir où se trouve un proche, comme dans SOS Ring. Retiré de l'application à la demande de Selrak ; le code reste dans l'historique git, avant la PR qui l'enlève.
 
 ## V1.0
 

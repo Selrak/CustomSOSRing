@@ -163,7 +163,7 @@ def configure(mode=None, window=None, vip_number=None, extra_vip=None, replace_n
     if extra_vip and f"&quot;number&quot;:&quot;{extra_vip}&quot;" not in xml:
         # Add a second test VIP (e.g. the caller of another Twilio account) after the first one.
         entry = ("{&quot;name&quot;:&quot;Twilio B&quot;,&quot;number&quot;:&quot;" + extra_vip +
-                 "&quot;,&quot;locationEnabled&quot;:false,&quot;ringtoneEnabled&quot;:true,"
+                 "&quot;,&quot;ringtoneEnabled&quot;:true,"
                  "&quot;callAlertMode&quot;:&quot;INHERIT&quot;}")
         if '<string name="vip_contacts">[]</string>' in xml:
             xml, n = xml.replace('<string name="vip_contacts">[]</string>',
