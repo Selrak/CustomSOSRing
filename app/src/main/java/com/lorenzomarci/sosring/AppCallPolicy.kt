@@ -23,6 +23,36 @@ object AppCallPolicy {
         return AppCaller(name, contactNumbers(name))
     }
 
+    /**
+     * A call to the WhatsApp account that is not the active one (31/12/2026, S25): Android announces
+     * nothing, and the notification is a plain one, without a call type, recognised by its tag.
+     */
+    fun isInactiveAccountCall(packageName: String, category: String?, callType: Int, tag: String?): Boolean =
+        packageName == WHATSAPP && category == CATEGORY_CALL && callType == 0 && tag?.contains("ringing_call") == true
+
+    /**
+     * The caller named in that notification's text, "Appel vocal de …"; its title is the account called.
+     * With another wording, the longest end of the text that is a contact or one of [knownNames].
+     */
+    fun callerIn(text: CharSequence?, knownNames: Collection<String>, contactNumbers: (String) -> Set<String>): AppCaller {
+        VipMessageNotificationPolicy.phoneNumberInside(text)?.let { return AppCaller(null, setOf(it)) }
+        val plain = text?.let(VipMessageNotificationPolicy::plain).orEmpty()
+        FRENCH_CALL.find(plain)?.let { val name = plain.substring(it.range.last + 1).trim(); return AppCaller(name, contactNumbers(name)) }
+        val words = plain.split(" ").filter { it.isNotEmpty() }.takeLast(MAX_NAME_WORDS)
+        for (i in words.indices) {
+            val name = words.drop(i).joinToString(" ")
+            val numbers = contactNumbers(name)
+            if (numbers.isNotEmpty() || knownNames.any { sameName(name, it) }) return AppCaller(name, numbers)
+        }
+        return AppCaller(null, emptySet())
+    }
+
+    private val FRENCH_CALL = Regex("^appel (?:vocal|vidéo) (?:entrant )?(?:de |d['’])(?=.)", RegexOption.IGNORE_CASE)
+    private const val MAX_NAME_WORDS = 8
+
+    /** Nothing but WhatsApp's notification tells the end of such a call: never ring longer. About 30 s measured. */
+    const val INACTIVE_ACCOUNT_MAX_MS = 60_000L
+
     /** By number first; else by name, a VIP list may hold an old number of the same person. */
     fun vip(caller: AppCaller, vips: List<VipContact>): VipContact? =
         vips.firstOrNull { vip -> caller.numbers.any { PhoneUtils.matches(it, vip.number) } }

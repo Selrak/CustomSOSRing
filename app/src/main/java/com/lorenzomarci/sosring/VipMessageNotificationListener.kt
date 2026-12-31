@@ -38,6 +38,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
 
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
         if (isIncomingAppCall(sbn)) CallMonitorService.getInstance()?.onAppCallStoppedRinging()
+        CallMonitorService.getInstance()?.onNotificationGone(sbn.key)
         // Opening the conversation stops the escalating reminder; a swipe only if the text was visible.
         // Only the notification carrying the reminder matters (not WhatsApp's group summary, etc.).
         if (TemporaryAuthorizationStore(this).pendingEscalation?.notificationKey != sbn.key) return
@@ -70,6 +71,14 @@ class VipMessageNotificationListener : NotificationListenerService() {
     @Suppress("DEPRECATION")
     private fun handleNotification(sbn: StatusBarNotification, callback: String) {
         if (sbn.packageName == packageName) return
+        if (isInactiveAccountCall(sbn)) {
+            val names = PrefsManager(this).getContacts().map { it.name } + TemporaryAuthorizationStore(this).all().flatMap { a -> a.people.map { it.name } }
+            val caller = AppCallPolicy.callerIn(sbn.notification.extras.getCharSequence(Notification.EXTRA_TEXT), names) {
+                SmsVipResolver.numbersForContactName(this, it)
+            }
+            CallMonitorService.getInstance()?.onInactiveAccountRinging(sbn.key, caller)
+            return
+        }
         // The phone app shows its calls too, but those are told apart by Android itself.
         if (sbn.notification?.category == Notification.CATEGORY_CALL && !isIncomingAppCall(sbn)) CallMonitorService.getInstance()?.onOtherAppCall()
         val app = VipMessageNotificationPolicy.appForPackage(sbn.packageName, defaultSmsPackage()) ?: return
@@ -207,6 +216,11 @@ class VipMessageNotificationListener : NotificationListenerService() {
         val n = sbn.notification ?: return false
         return AppCallPolicy.isIncomingCall(sbn.packageName, n.category,
             n.extras.getInt(EXTRA_CALL_TYPE, 0), n.extras.getBoolean(EXTRA_WHATSAPP_GROUP_CALL))
+    }
+
+    private fun isInactiveAccountCall(sbn: StatusBarNotification): Boolean {
+        val n = sbn.notification ?: return false
+        return AppCallPolicy.isInactiveAccountCall(sbn.packageName, n.category, n.extras.getInt(EXTRA_CALL_TYPE, 0), sbn.tag)
     }
 
     /** The default SMS app, re-read at most once a minute: it changes only from the system settings. */

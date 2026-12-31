@@ -72,11 +72,20 @@ object VipMessageNotificationPolicy {
 
     /** The phone number a notification field holds, or null when it is a name or other text. */
     fun phoneNumberIn(value: CharSequence?): String? {
-        val text = value?.toString()?.trim()?.removePrefix("tel:") ?: return null
+        val text = value?.let(::plain)?.removePrefix("tel:") ?: return null
         if (text.isEmpty() || text.any { it !in PHONE_CHARS && !it.isDigit() }) return null
         val digits = text.count { it.isDigit() }
         return if (digits in MIN_PHONE_DIGITS..MAX_PHONE_DIGITS) text else null
     }
+
+    /** The first phone number inside a sentence, whatever its format, or null. */
+    fun phoneNumberInside(value: CharSequence?): String? = value?.let { text ->
+        NUMBER.findAll(plain(text)).firstNotNullOfOrNull { phoneNumberIn(it.value) }
+    }
+
+    /** Without the invisible direction marks, and with ordinary spaces and dashes: apps add them around numbers. */
+    fun plain(value: CharSequence): String = value.replace(DIRECTION_MARKS, "")
+        .replace(Regex("[\\p{Z}\\s]"), " ").replace(Regex("\\p{Pd}"), "-").trim()
 
     fun conversationHash(conversationId: String): String = sha256(conversationId)
 
@@ -87,6 +96,8 @@ object VipMessageNotificationPolicy {
     ): String = sha256("$conversationId|$latestMessageTime|$messageCount")
 
     private const val PHONE_CHARS = "+ -(). "
+    private val DIRECTION_MARKS = Regex("[\u061C\u200B\u200E\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]")
+    private val NUMBER = Regex("[+(]*\\d[\\d ().-]*\\d")
     private const val MIN_PHONE_DIGITS = 6
     private const val MAX_PHONE_DIGITS = 15
 

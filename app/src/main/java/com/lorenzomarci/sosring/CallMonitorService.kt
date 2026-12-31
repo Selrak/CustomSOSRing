@@ -306,6 +306,49 @@ class CallMonitorService : Service() {
         if (isOverriding && overrideKind == OverrideKind.CALL) stopRingtoneAndVibration()
     }
 
+    /** The notification of the ringing call to WhatsApp's inactive account. Android announces no such call. */
+    private var inactiveAccountCall: String? = null
+    /** Notifications still shown: an update of one is never a new call, even once its alert is over. */
+    private val inactiveAccountShown = mutableSetOf<String>()
+    private val inactiveAccountEnd = android.os.Handler(android.os.Looper.getMainLooper())
+
+    fun onInactiveAccountRinging(notificationKey: String, caller: AppCaller) {
+        if (!inactiveAccountShown.add(notificationKey)) return
+        // The notification of a call can still be there when the same person calls again.
+        endInactiveAccountCall()
+        if (repeatCalls.busy || !isCallStateIdle()) {
+            val now = System.currentTimeMillis()
+            val vip = AppCallPolicy.vip(caller, prefs.getContacts())
+            EventLog.add(this, LogEvent(now, EventKind.CALL, "call:$now", who = vip?.name ?: caller.name, vip = vip != null,
+                app = MessageApp.WHATSAPP, why = EventReason.IN_CALL), caller.numbers.firstOrNull())
+            return
+        }
+        Log.i(TAG, "WhatsApp call to the inactive account: number known=${caller.numbers.isNotEmpty()}, name known=${caller.name != null}")
+        if (isOverriding && overrideKind == OverrideKind.MESSAGE) restoreAudio()
+        inactiveAccountCall = notificationKey
+        inactiveAccountEnd.postDelayed(::endInactiveAccountCall, AppCallPolicy.INACTIVE_ACCOUNT_MAX_MS)
+        alertFor(null, caller)
+    }
+
+    fun onNotificationGone(notificationKey: String) {
+        inactiveAccountShown.remove(notificationKey)
+        if (notificationKey == inactiveAccountCall) endInactiveAccountCall()
+    }
+
+    /** Over, or another call takes its place. Whether it was answered is unknown. */
+    private fun endInactiveAccountCall() {
+        if (inactiveAccountCall == null) return
+        inactiveAccountCall = null
+        inactiveAccountEnd.removeCallbacksAndMessages(null)
+        callEvent = null
+        stopTemporaryCallVibration()
+        repeatCalls.onNotifiedCallOver()
+        if (isOverriding && overrideKind == OverrideKind.CALL) {
+            Log.i(TAG, "Call to the inactive account over. Restoring audio.")
+            restoreAudio()
+        }
+    }
+
     private val phoneReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != TelephonyManager.ACTION_PHONE_STATE_CHANGED) return
@@ -322,6 +365,8 @@ class CallMonitorService : Service() {
                     .take(8)
             }
             Log.d(TAG, "Phone state: $state, hash: $numberHash")
+            // A call Android announces goes first, and is a call of its own.
+            if (state != TelephonyManager.EXTRA_STATE_IDLE) endInactiveAccountCall()
 
             when (state) {
                 TelephonyManager.EXTRA_STATE_RINGING -> {
@@ -422,6 +467,7 @@ class CallMonitorService : Service() {
         contentResolver.unregisterContentObserver(ringtoneObserver)
         overrideHandler.removeCallbacksAndMessages(null)
         callerWait.removeCallbacksAndMessages(null)
+        inactiveAccountEnd.removeCallbacksAndMessages(null)
         actionsTimer.removeCallbacksAndMessages(null)
         stopRingtoneAndVibration()
         if (isOverriding) restoreAudio()

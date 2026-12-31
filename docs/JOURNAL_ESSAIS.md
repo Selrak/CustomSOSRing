@@ -22,7 +22,8 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
 | T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
-| T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche avec photo visible | Seul « vibre » est essayé. |
+| T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche avec photo visible | « Vibre » et VIP deux fois par WhatsApp sont essayés |
+| T50 | Compte WhatsApp inactif : un VIP du répertoire (son nom est-il dans le texte ?) ; appel vidéo ; appel décroché | Deux appels d'un VIP absent du répertoire : essayés |
 | T46 | Laisser-passer « Sonne » seul (aucune vibration), puis « Vibre » + « Sonne » : un appel et un message chacun | Tests unitaires seulement |
 | T45b | Appel ordinaire masqué, puis appel Telegram : le secours des appels WhatsApp non identifiés ne doit pas se déclencher | Tests unitaires seulement |
 | T47 | Journal des évènements en réel : un appel et un message de chaque sorte, exporter, effacer ; appel d'un VIP avant déverrouillage | Simulé sur le Mac ; sur le S25, seule l'écriture au démarrage est vérifiée |
@@ -32,6 +33,38 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 31/12/2026 — Un VIP appelle deux fois le compte WhatsApp inactif (T50, première partie)
+
+VIP absent du répertoire, 16 s entre les deux appels, téléphone en silencieux ; il avait aussi un laisser-passer « vibre ».
+
+- 1ᵉʳ appel : vibration du laisser-passer. 2ᵉ appel : alerte d'urgence. Appelant reconnu les deux fois, confirmé par Selrak. État remis.
+- **Trop long** : l'alerte a continué après le raccroché, 29 s en tout, puis s'est arrêtée seule. Selrak a cru qu'elle ne s'arrêtait pas.
+- La notification dure **environ 29 s à chaque appel** (quatre mesures), quel que soit le raccroché. L'« appel manqué » n'arrive qu'à ce moment-là : rien ne signale la fin réelle de l'appel.
+- Décision de Selrak : ne pas raccourcir l'alerte, 60 s au plus. 15 s proposées, non retenues.
+
+## 31/12/2026 — Appel vers le compte WhatsApp inactif : l'appelant est dans le texte (T49)
+
+Un appel d'un VIP absent du répertoire, vers le compte inactif du S25. Pendant la sonnerie :
+
+- titre : le numéro du compte appelé, entre crochets ; **texte : « Appel vocal de » suivi du numéro de l'appelant**, reconnu comme celui du VIP ;
+- `category=call`, canal `critical_app_alerts`, balise contenant `ringing_call`, mais **pas de `callType`** : c'est pourquoi l'application l'ignore ;
+- Android ne signale toujours aucun appel.
+- La notification a duré 29 s. Au premier essai du jour, celle du 1ᵉʳ appel était encore là quand le 2ᵉ est arrivé, 19 s après : elle semble survivre au raccroché, jusqu'à environ 30 s.
+
+Pas encore vu : le texte pour un appelant du répertoire (sans doute son nom) et pour un appel vidéo ou de groupe.
+
+## 31/12/2026 — VIP qui appelle par WhatsApp (T44b, première partie)
+
+Quatre vrais appels WhatsApp d'un VIP, téléphone en silencieux. L'appelant avait aussi un laisser-passer « vibre ».
+
+**Compte appelé inactif dans WhatsApp (18:23:17 et 18:23:36) : aucune alerte**, limite connue ([spécification](SPECIFICATION.md), § 2.1). WhatsApp a bien affiché une notification d'appel à chaque fois, mais Android n'a signalé aucun appel, et ces deux appels ne sont ni comptés, ni écrits dans le journal de l'application. Leur texte n'a pas été relevé (T49).
+
+**Compte appelé actif (18:24:03 et 18:24:17) : réussi.**
+
+- 1ᵉʳ appel : pas d'alerte d'urgence ; vibration normale, due au laisser-passer.
+- 2ᵉ appel : alerte d'urgence, son à 80 % et vibration forte ; tout est remis à la fin de l'appel.
+- Le journal de l'application montre les deux appels comme 1ᵉʳ et 2ᵉ appel d'un VIP.
 
 ## 31/12/2026 — VIP au 2ᵉ appel, après les changements du code des appels (T2)
 

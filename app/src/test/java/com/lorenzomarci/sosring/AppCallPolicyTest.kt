@@ -27,6 +27,56 @@ class AppCallPolicyTest {
         assertNull(AppCallPolicy.caller(null, noContact))
     }
 
+    @Test fun aCallToTheInactiveAccountIsRecognisedByItsTag() {
+        val tag = "0123ABCDringing_call4567"
+        assertTrue(AppCallPolicy.isInactiveAccountCall("com.whatsapp", "call", 0, tag))
+        assertFalse("active account", AppCallPolicy.isInactiveAccountCall("com.whatsapp", "call", 1, tag))
+        assertFalse("missed", AppCallPolicy.isInactiveAccountCall("com.whatsapp", null, 0, "missed_calls4567"))
+        assertFalse("other call notification", AppCallPolicy.isInactiveAccountCall("com.whatsapp", "call", 0, null))
+        assertFalse("other app", AppCallPolicy.isInactiveAccountCall("com.example", "call", 0, tag))
+        assertFalse("not an active account's call", AppCallPolicy.isIncomingCall("com.whatsapp", "call", 0, false))
+    }
+
+    /** Every way of writing the number, in the notification and in the VIP list. */
+    @Test fun aVipIsRecognisedInTheTextWhateverTheNumberFormat() {
+        fun check(formats: List<String>, other: String) {
+            for (shown in formats) for (saved in formats) {
+                for (sentence in listOf("Appel vocal de $shown", "Appel vidéo de $shown", "Voice call from $shown", "$shown ruft an")) {
+                    val caller = AppCallPolicy.callerIn(sentence, emptyList(), noContact)
+                    val vip = VipContact("Camille", saved)
+                    assertEquals("[$sentence] / [$saved]", vip, AppCallPolicy.vip(caller, listOf(VipContact("Sam", other), vip)))
+                }
+            }
+        }
+        check(listOf("+33612345678", "+33 6 12 34 56 78", "0033612345678", "0033 6 12 34 56 78", "0612345678", "06 12 34 56 78",
+            "06.12.34.56.78", "06-12-34-56-78", "+33 (0)6 12 34 56 78", "+33\u00a06\u00a012\u00a034\u00a056\u00a078",
+            "+33\u202f6\u202f12\u202f34\u202f56\u202f78", "\u202a+33 6 12 34 56 78\u202c", "\u2066+33\u00a06 12 34 56 78\u2069",
+            "\u200e06 12 34 56 78\u200e", "06\u201112\u201134\u201156\u201178"), "+33612345679")
+        check(listOf("+4915123456789", "+49 151 23456789", "+49 1512 3456789", "004915123456789", "0049 151 23456789", "015123456789",
+            "0151 23456789", "\u202a+49\u00a0151\u00a023456789\u202c", "0151\u202f23456789"), "+4915123456780")
+    }
+
+    @Test fun theCallerInTheTextCanBeAName() {
+        val contacts = { n: String -> if (n == "Anne Camille") setOf("0612345678") else emptySet() }
+        assertEquals(AppCaller("Anne Camille", setOf("0612345678")), AppCallPolicy.callerIn("Appel vocal de Anne Camille", listOf("Camille"), contacts))
+        assertEquals("not a contact", AppCaller("Zoé 2", emptySet()), AppCallPolicy.callerIn("Appel vocal de \u2068Zoé 2\u2069", emptyList(), noContact))
+        assertEquals(AppCaller("Alex", emptySet()), AppCallPolicy.callerIn("Appel vidéo d’Alex", emptyList(), noContact))
+        assertEquals("other wording, longest first", AppCaller("Anne Camille", setOf("0612345678")),
+            AppCallPolicy.callerIn("Voice call from Anne Camille", listOf("Camille"), contacts))
+        assertEquals("other wording, VIP only", AppCaller("camille", emptySet()), AppCallPolicy.callerIn("Voice call from camille", listOf("Camille"), noContact))
+        for (text in listOf(null, "", "Voice call from Alex", "Appel vocal de "))
+            assertEquals("[$text]", AppCaller(null, emptySet()), AppCallPolicy.callerIn(text, listOf("Camille"), noContact))
+    }
+
+    /** The notification outlives the call: a new call right after it goes is a second call. */
+    @Test fun afterANotifiedCallTheNextOneAlwaysCounts() {
+        val t = RepeatCallTracker()
+        fun ring(now: Long) = t.onRinging("camille", true, now, 300_000, CallAlertMode.SECOND, 100, false)
+        assertFalse(ring(0)!!.shouldRing)
+        t.onIdle(null)
+        assertTrue(ring(500)!!.shouldRing)
+    }
+
     @Test fun vipIsFoundByNumberThenByName() {
         val vips = listOf(VipContact("Sam", "+33600000001"), camille)
         assertEquals(camille, AppCallPolicy.vip(AppCaller(null, setOf("06 12 34 56 78")), vips))
