@@ -24,13 +24,20 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
 | T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche avec photo visible | Seul « vibre » est essayé. Refaire aussi T2 : le code des appels a changé |
 | T46 | Laisser-passer « Sonne » seul (aucune vibration), puis « Vibre » + « Sonne » : un appel et un message chacun | Tests unitaires seulement |
-| T45 | Appel WhatsApp avec les notifications de WhatsApp bloquées, sous un laisser-passer court ; appel ordinaire masqué ; appel Telegram | Secours des appels non identifiés : tests unitaires seulement |
+| T45b | Appel ordinaire masqué, puis appel Telegram : le secours des appels WhatsApp non identifiés ne doit pas se déclencher | Tests unitaires seulement |
 | T43 | Message Telegram d'une personne en laisser-passer | Telegram jamais essayé ; Twilio ne le propose pas |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 31/12/2026 — Appel WhatsApp sans appelant connu (T45)
+
+Accès aux notifications retiré à l'application par ADB, remis aussitôt après. Laisser-passer « vibre » court actif, téléphone en silencieux.
+
+- Premier essai nul : l'APK n'avait pas été installé. Depuis, comparer l'empreinte du fichier installé avec celle du Mac.
+- Second essai : vibration 2,3 s après le début de la sonnerie, arrêt à la fin de l'appel, avertissement affiché, état inchangé. Confirmé par Selrak.
 
 ## 31/12/2026 — Alerte sur un appel WhatsApp (T44)
 
