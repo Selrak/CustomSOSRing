@@ -5,7 +5,7 @@
     python3 -I scripts/device-test/emulator.py vip access         some groups only
     python3 -I scripts/device-test/emulator.py --keep vip         leave the emulator running afterwards
 
-Groups: vip, access, sms, whatsapp, clock, boot. Exits non-zero when a check fails.
+Groups: vip, access, sms, whatsapp, shortcuts, clock, boot. Exits non-zero when a check fails.
 
 Needs the "custom" debug build (sh ./gradlew assembleCustomDebug) and an Android 17 system image. The
 emulator is created on the first run. Only that emulator is ever touched: every command names it, and
@@ -409,6 +409,44 @@ def group_whatsapp():
     until(lambda: not app_call(), 5)
     time.sleep(2.2)
     check("appelant inconnu : comme le dernier laisser-passer, après 2 s", whatsapp_call(wait=2), VIBRATES)
+
+
+def widget_tap(shortcut, times=1):
+    """What a tile of the home screen widget sends. Several taps go out together."""
+    one = f"am broadcast -n {PKG}/com.lorenzomarci.sosring.ShortcutWidget -a fr.selrak.appelsurgents.SHORTCUT_TAP -d shortcut:{shortcut}"
+    shell(" & ".join([one] * times) + "; wait")
+    time.sleep(1.2)  # Sooner, the next tap would count as a double one.
+
+
+def home_tap(text):
+    """Touches a text of the app's home screen."""
+    shell(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+    spot = None
+    def seen():
+        nonlocal spot
+        shell("uiautomator dump /data/local/tmp/ui.xml")
+        spot = re.search(rf'text="{text}"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', shell("cat /data/local/tmp/ui.xml"))
+        return spot
+    if not until(seen, 15):
+        return False
+    x1, y1, x2, y2 = map(int, spot.groups())
+    shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
+    time.sleep(1.2)
+    return True
+
+
+def group_shortcuts():
+    shortcut = {k: v for k, v in access(60).items() if k in ("people", "apps", "message", "calls")}
+    app([], [], shortcuts=[{**shortcut, "id": "s60", "minutes": 60}])
+    check("raccourci pas touché", call(60), SILENT)
+    widget_tap("s60")
+    check("widget : une touche lance", call(60), VIBRATES)
+    widget_tap("s60")
+    check("widget : la suivante arrête", call(60), SILENT)
+    widget_tap("s60", times=2)
+    check("widget : une double touche compte pour une", call(60), VIBRATES)
+    check("accueil : raccourci touché", home_tap("Ami60"), True)
+    check("accueil : il est arrêté", call(60), SILENT)
 
 
 def group_clock():

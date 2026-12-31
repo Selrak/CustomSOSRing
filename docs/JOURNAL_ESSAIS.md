@@ -20,7 +20,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T34 | Accueil et panneau sur le S25 : autorisations, choix d'un contact, calendrier, raccourci, « Annuler », accès fini | Dessinés sur le Mac seulement |
 | T35 | Widget : pose, touche, agrandissement, fin d'un accès, pause | Jamais posé sur un vrai écran d'accueil |
 | T36 | En pause : appel VIP (alerte attendue), puis appel d'un contact en accès temporaire (silence attendu) | Nouvelle règle de la pause |
-| T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
+| T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher (lancé), le toucher encore (arrêté), le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
 | T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
 | T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche avec photo visible | « Vibre » et VIP deux fois par WhatsApp sont essayés |
@@ -34,6 +34,10 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 01/01/2027 — Raccourcis : lancer, arrêter (T54)
+
+Sur l'émulateur, chaque étape vérifiée par un appel : une touche sur le widget lance (l'appel vibre), la suivante arrête (silence), une double touche compte pour une, et l'arrêt fonctionne aussi depuis l'accueil. La touche du widget est imitée par l'ordre que sa tuile envoie : le widget lui-même n'a pas été posé (T35). Remplacement des accès finis semblables : tests unitaires seulement.
 
 ## 31/12/2026 — Volume des VIP et relances, sur l'émulateur (T53)
 

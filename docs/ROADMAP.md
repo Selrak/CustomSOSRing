@@ -28,12 +28,6 @@ Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas ri
 - Proposition : 1, 2 ou 3 appels, pas plus ; avertissement au choix de 3 ; les deux modes actuels et leurs tests inchangés ; essais réels T2 et T6 refaits, puis les mêmes à 3 appels, avant toute fusion.
 - À préciser : réglage général, VIP par VIP, ou les deux ; à faire avant ou après R37, qui touche au même compteur.
 
-### R33. Retoucher un raccourci arrête son laisser-passer — idée, 31/12/2026
-Toucher un raccourci lance le laisser-passer, le retoucher l'arrête. Aujourd'hui, le retoucher **prolonge** : la nouvelle règle remplacerait celle-ci. À préciser : vaut-elle aussi pour le widget ; la prolongation reste-t-elle possible depuis le raccourci (appui long), ou seulement depuis « En cours » et la notification ?
-
-### R34. Pas d'accumulation dans « Arrêtés ou expirés » — idée, 31/12/2026
-Si deux laisser-passer finis se ressemblent, le nouveau remplace l'ancien : mêmes personnes, strictement même durée, départs séparés de quelques minutes au plus. But : supporter les touches répétées sur un raccourci (lancer, arrêter, lancer…), donc à faire avec R33. Déjà en place : relancer un raccourci efface le laisser-passer fini du même raccourci. À préciser : l'écart exact entre les départs (proposition : 5 min) ; faut-il aussi les mêmes réglages (vibre ou sonne, relance) ?
-
 ## Priorité moyenne
 
 ### R46. Essais sur l'émulateur, suite — idée, 31/12/2026

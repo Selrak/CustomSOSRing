@@ -62,7 +62,8 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - **Une notification qui survit à son appel** : un nouvel appel, WhatsApp ou ordinaire, met fin au précédent et compte à part. La garde de 2 s contre les renvois du réseau ne s'applique pas après un tel appel : mieux vaut une alerte de trop qu'un 2ᵉ appel manqué. Couper l'alerte à 15 s est écarté : elle réveillerait moins sûrement.
 - **Pas d'appairage** pour les accès temporaires : il consommerait le premier message, souvent le seul.
 - **Une seule règle de priorité, le dernier activé** : pour une même personne, pour « Tout le monde » et pour les homonymes. Pas de question à l'utilisateur, pas d'exception à retenir. « Le plus insistant gagne » est abandonné : il aurait fait sonner Sam en pleine réunion malgré un « Sam vibre 30 min » tout récent.
-- **Priorité portée par une heure d'activation**, distincte du début et de l'ordre de la liste : un raccourci touché de nouveau repasse premier sans recréer l'accès.
+- **Priorité portée par une heure d'activation**, distincte du début et de l'ordre de la liste : un accès fini que l'on prolonge repasse premier sans être recréé.
+- **Des accès jamais combinés** : le dernier activé s'applique seul, même plus discret. Sinon « Sam vibre 30 min » ne pourrait pas faire taire « Sam sonne » pendant une réunion. Pour les deux alertes à la fois : un seul accès, « Vibre » et « Sonne » cochés.
 - **Un raccourci reconnaît son accès par un identifiant**, pas par la personne : deux raccourcis pour Sam donnent bien deux accès côte à côte.
 - **Pause de nuit jugée aussi sur l'heure du message** : une messagerie peut republier la même notification le matin.
 - **Partage par « Exporter la discussion »** : seul chemin de WhatsApp vers le menu de partage d'Android ; « Partager le contact » reste interne à WhatsApp. On ne lit que le sujet, jamais l'archive. Modifier WhatsApp est exclu (conditions d'utilisation, risque pour le compte).

@@ -297,15 +297,18 @@ class HomeFragment : Fragment() {
     }
 
     private fun tap(s: AccessShortcut) {
-        val newId = UUID.randomUUID().toString()
-        change { list, now -> TemporaryAccessRules.tap(list, s, now, newId, store.nightHours) }
-        store.all().filter { it.shortcutId == s.id }.maxByOrNull { it.rank }?.let { announce(it.id) }
+        val before = store.all()
+        val now = System.currentTimeMillis()
+        val after = TemporaryAccessRules.tap(before, s, now, UUID.randomUUID().toString(), store.nightHours)
+        if (after == before) return   // a double tap: "Undo" still concerns the first one
+        change { _, _ -> after }
+        after.firstOrNull { it.shortcutId == s.id && (it.stoppedMillis == now || it.activatedMillis == now) }?.let {
+            if (it.stoppedMillis != null) forgetReminder(it.id)
+            announce(it.id)
+        }
     }
 
-    /** A reminder in progress ends with its access. */
-    private fun forgetReminder(id: String) {
-        if (store.pendingEscalation?.authorizationId == id) TemporaryEscalation.cancel(requireContext(), "access stopped", EventReason.ACCESS_OVER)
-    }
+    private fun forgetReminder(id: String) = TemporaryEscalation.accessStopped(requireContext(), id)
 
     private fun menu(anchor: View, vararg items: Pair<Int, () -> Unit>) = PopupMenu(requireContext(), anchor).apply {
         items.forEachIndexed { i, (label, _) -> menu.add(0, i, i, label) }
