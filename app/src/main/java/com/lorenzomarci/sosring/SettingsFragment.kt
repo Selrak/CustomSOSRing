@@ -47,6 +47,7 @@ class SettingsFragment : Fragment() {
         CallAlertSettingsUi.bind(binding.callAlertSettings.root, prefs)
         setupSoundType()
         setupNight()
+        binding.btnLog.setOnClickListener { (activity as? MainActivity)?.open(EventLogFragment()) }
         binding.btnPrivacy.setOnClickListener { (activity as? MainActivity)?.open(PrivacyFragment()) }
         setupBackup()
     }

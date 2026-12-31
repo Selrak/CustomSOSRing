@@ -159,10 +159,20 @@ Réglable dans les préférences, 23 h à 7 h par défaut. Elle sert à « sauf 
 
 - Redémarre seule après un redémarrage du téléphone, une mise à jour ou un arrêt par le système. Une notification permanente indique qu'elle surveille. Si Android refuse de la relancer, une notification « Surveillance arrêtée » le dit ; la toucher ouvre l'application, ce qui relance la surveillance.
 - L'accueil signale une autorisation manquante, l'économie de batterie et le retrait automatique des autorisations, avec un bouton pour corriger.
-- Sauvegarde et restauration chiffrées des réglages et des VIP. Les accès temporaires, les raccourcis et la nuit n'en font pas partie.
+- Sauvegarde et restauration chiffrées des réglages et des VIP. Les accès temporaires, les raccourcis, la nuit et le journal (§ 5.1) n'en font pas partie.
 - S'installe à côté du SOS Ring officiel.
 - Un seul écran d'accueil ; les préférences sont derrière la roue dentée. Français et anglais, selon la langue du téléphone. Thèmes clair et sombre, quatre palettes.
 - Confidentialité : ni compte, ni publicité, ni suivi, **ni accès à Internet, à la position ou à l'appareil photo**. Le texte des messages n'est pas enregistré. La photo WhatsApp d'une personne présente dans un accès, un raccourci ou les VIP est gardée sur le téléphone, puis effacée quand la personne n'y est plus.
+
+### 5.1 Journal des évènements
+
+Dans les préférences, « Journal ». Du plus récent au plus ancien, jour par jour, **60 jours** gardés.
+
+- **Une ligne** : l'heure, l'évènement et la personne, puis ce que l'application a fait et pourquoi. « Appel de Camille · a vibré · laisser-passer · non décroché », « Appel d'Alice (VIP) · sans alerte · 1ᵉʳ appel ». « Sans alerte » veut dire que l'application n'a rien ajouté : le téléphone a pu sonner normalement.
+- **Ce qui est noté** : tous les appels entrants, même masqués, inconnus ou reçus avant le premier déverrouillage ; tous les messages WhatsApp, SMS/RCS et Telegram, avec la raison du silence ; les relances ; les laisser-passer créés, modifiés, prolongés, arrêtés ou expirés ; les VIP ajoutés ou retirés ; la pause ; la surveillance démarrée, arrêtée ou refusée ; l'accès aux notifications perdu ou revenu ; une autorisation manquante, au moment d'un appel. Pas les groupes, ni les changements de préférences.
+- **« Essentiel »**, affiché d'abord, laisse de côté les messages sans effet de personnes qui ne sont ni VIP ni en laisser-passer. **« Tout »** les ajoute.
+- **Exporter** partage un fichier texte, toujours avec tout le journal. **Effacer** demande confirmation.
+- Les noms sont gardés, **jamais les numéros ni le texte des messages** : une personne absente du répertoire est « un numéro inconnu », et un numéro contenu dans un nom est masqué. Le journal ne fait pas partie de la sauvegarde.
 
 ## 6. Hérité de SOS Ring, encore présent
 

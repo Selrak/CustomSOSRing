@@ -29,12 +29,14 @@ object AppCallPolicy {
             ?: vips.firstOrNull { sameName(caller.name, it.name) }
 
     /** How the call alerts under the temporary accesses; same order of priority as an ordinary call. */
-    fun callMode(caller: AppCaller, list: List<TemporaryAuthorization>, now: Long, night: NightHours): TemporaryCallMode {
+    fun callMode(caller: AppCaller, list: List<TemporaryAuthorization>, now: Long, night: NightHours): TemporaryCallMode =
+        TemporaryAuthorizationPolicy.callMode(list, now, night, covers = covers(caller, list, now, night))
+
+    /** Whether an access is for this caller. */
+    fun covers(caller: AppCaller, list: List<TemporaryAuthorization>, now: Long, night: NightHours): (TemporaryAuthorization) -> Boolean {
         // A known number decides; the name is only used when no access has that number.
         val byNumber = list.any { a -> TemporaryAuthorizationPolicy.isAvailable(a, now, night) && caller.numbers.any(a::covers) }
-        return TemporaryAuthorizationPolicy.callMode(list, now, night) { a ->
-            if (byNumber) caller.numbers.any(a::covers) else a.people.any { sameName(caller.name, it.name) }
-        }
+        return { a -> if (byNumber) caller.numbers.any(a::covers) else a.people.any { sameName(caller.name, it.name) } }
     }
 
     /** How long WhatsApp's notification may take before the caller counts as unknown (0.3 s measured). */
@@ -46,7 +48,10 @@ object AppCallPolicy {
      * the last activated access of a day at most that lets calls through, whoever it is for.
      */
     fun unknownCallMode(list: List<TemporaryAuthorization>, now: Long, night: NightHours): TemporaryCallMode =
-        TemporaryAuthorizationPolicy.callMode(
+        unknownCallAccess(list, now, night)?.callMode ?: TemporaryCallMode.NONE
+
+    fun unknownCallAccess(list: List<TemporaryAuthorization>, now: Long, night: NightHours): TemporaryAuthorization? =
+        TemporaryAuthorizationPolicy.callAccess(
             list.filter { a -> a.endMillis != null && a.endMillis - a.startMillis <= DAY_MS }, now, night) { true }
 
     private fun sameName(a: String?, b: String): Boolean {

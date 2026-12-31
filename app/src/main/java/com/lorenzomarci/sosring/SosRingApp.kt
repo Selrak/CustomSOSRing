@@ -29,5 +29,6 @@ class SosRingApp : Application() {
         ThemeManager.applyNightMode(PrefsManager(this).themeMode)
         PrefsManager(this).eraseRemovedFeatures()
         TemporaryAuthorizationStore(this).convertWeekdayShortcuts()
+        EventLog.unlocked(this)
     }
 }

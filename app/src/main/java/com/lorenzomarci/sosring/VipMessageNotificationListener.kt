@@ -17,19 +17,21 @@ class VipMessageNotificationListener : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         connected = true
+        EventLog.listener(this, connected = true)
         Log.i(TAG, "Notification listener connected")
         // Android sometimes drops the "app updated" broadcast (31/12/2026) but reconnects this listener.
         CallMonitorService.restore(this, "listener connected")
         // The message may have been read (or the phone restarted) while the listener was unbound.
         TemporaryAuthorizationStore(this).pendingEscalation?.let { pending ->
             val keys = runCatching { activeNotifications.map { it.key }.toSet() }.getOrNull() ?: return@let
-            if (pending.notificationKey !in keys) TemporaryEscalation.cancel(this, "message no longer shown")
+            if (pending.notificationKey !in keys) TemporaryEscalation.cancel(this, "message no longer shown", EventReason.READ)
         }
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
         connected = false
+        EventLog.listener(this, connected = false)
         Log.w(TAG, "Notification listener disconnected, asking for a rebind")
         requestRebind(this)
     }
@@ -232,7 +234,6 @@ class VipMessageNotificationListener : NotificationListenerService() {
     ) {
         val tempStore = TemporaryAuthorizationStore(this)
         val authorizations = tempStore.all()
-        if (authorizations.isEmpty()) return
         val last = bundles.lastOrNull()
         @Suppress("DEPRECATION")
         val person = last?.getParcelable<android.app.Person>("sender_person")
@@ -243,23 +244,36 @@ class VipMessageNotificationListener : NotificationListenerService() {
         )
         val now = System.currentTimeMillis()
         val senderNumber = smsNumbers.firstOrNull()
-        val match = TemporaryAuthorizationPolicy.matchMessage(
-            authorizations, now, app, senderName, senderNumber, tempStore.boundAuthorization(conversationHash),
+        fun find(list: List<TemporaryAuthorization>) = TemporaryAuthorizationPolicy.matchMessage(
+            list, now, app, senderName, senderNumber, tempStore.boundAuthorization(conversationHash),
             tempStore.nightHours, latestMessageTime
         )
-        if (match !is TemporaryAuthorizationPolicy.Match.Found) return
+        fun log(isVip: Boolean, outcome: AlertOutcome) = EventLog.addMessage(this,
+            LogEvent(now, EventKind.MESSAGE, who = senderName, vip = isVip, app = app).with(outcome), conversationHash, eventFingerprint)
+        fun isVip(numbers: Collection<String>, name: String) =
+            if (numbers.isNotEmpty()) contacts.any { c -> numbers.any { PhoneUtils.matches(it, c.number) } }
+            else name.isNotEmpty() && contacts.any { TemporaryAuthorizationPolicy.normalizeName(it.name) == name }
+        val match = find(authorizations)
+        if (match !is TemporaryAuthorizationPolicy.Match.Found) {
+            // WhatsApp also updates the notification with the user's own reply, which has no sender.
+            val ownReply = app == MessageApp.WHATSAPP && last != null && person == null && last.getCharSequence("sender") == null
+            if (ownReply) return
+            val vip = isVip(smsNumbers, TemporaryAuthorizationPolicy.normalizeName(senderName))
+            log(vip, AlertOutcome(why = EventLogPolicy.whyNoMessage(vip, authorizations, app) { find(it) is TemporaryAuthorizationPolicy.Match.Found }))
+            return
+        }
         val auth = match.authorization
         // An "everyone" access recognises nobody in particular: nothing to remember.
         if (!auth.everyone) tempStore.bind(conversationHash, auth.id)
         if (!tempStore.isNewEvent(conversationHash, eventFingerprint)) return
         val numbers = match.person?.numbers?.takeIf { it.isNotEmpty() } ?: smsNumbers.toList()
         val name = TemporaryAuthorizationPolicy.normalizeName(match.person?.name ?: senderName)
-        val contactIsVip = if (numbers.isNotEmpty()) contacts.any { c -> numbers.any { PhoneUtils.matches(it, c.number) } }
-            else name.isNotEmpty() && contacts.any { TemporaryAuthorizationPolicy.normalizeName(it.name) == name }
+        val contactIsVip = isVip(numbers, name)
         Log.i(TAG, "Message under a temporary authorization; app=${app.storageId}")
-        CallMonitorService.playTemporaryMessageAlert(
+        val outcome = CallMonitorService.playTemporaryMessageAlert(
             this, EscalationPlan.FIRST_VOLUME_PERCENT, auth.messageAlert
         )
+        log(contactIsVip, outcome.copy(access = auth))
         auth.escalation?.let { settings ->
             TemporaryEscalation.start(this, PendingEscalation(sbn.key, auth.id, now, contactIsVip, app, senderName, senderNumber), settings)
         }

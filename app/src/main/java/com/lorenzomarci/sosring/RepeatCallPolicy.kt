@@ -48,6 +48,8 @@ class RepeatCallTracker {
     private var activeKey: String? = null
     private var activeAttempt: Attempt? = null
     private var activeDecision: CallAlertDecision? = null
+    /** Which call of the window is ringing. */
+    val attempt: Int? get() = activeAttempt?.count
     private var lastEndedKey: String? = null
     private var lastEndedAt: Long? = null
     private var lastEndedDecision: CallAlertDecision? = null

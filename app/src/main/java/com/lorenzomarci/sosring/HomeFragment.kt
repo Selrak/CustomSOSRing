@@ -304,7 +304,7 @@ class HomeFragment : Fragment() {
 
     /** A reminder in progress ends with its access. */
     private fun forgetReminder(id: String) {
-        if (store.pendingEscalation?.authorizationId == id) TemporaryEscalation.cancel(requireContext(), "access stopped")
+        if (store.pendingEscalation?.authorizationId == id) TemporaryEscalation.cancel(requireContext(), "access stopped", EventReason.ACCESS_OVER)
     }
 
     private fun menu(anchor: View, vararg items: Pair<Int, () -> Unit>) = PopupMenu(requireContext(), anchor).apply {
