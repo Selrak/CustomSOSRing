@@ -29,9 +29,14 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 | N° | Essai | Résultat | Conclusion |
 |----|-------|----------|------------|
-| T37 | `adb install -r` par-dessus l'APK du 20/12 | VIP, réglages, autorisations et accès aux notifications gardés ; surveillance relancée seule ; l'accueil s'ouvre sans erreur | OK. Appel VIP après installation : pas encore fait |
+| T37 | `adb install -r` par-dessus l'APK du 20/12 | VIP, réglages, autorisations et accès aux notifications gardés ; surveillance relancée seule ; l'accueil s'ouvre sans erreur | OK |
+| T2 | `--account fr scenario second-call`, téléphone en silencieux | 1ᵉʳ silencieux, 2ᵉ alerte, vibration, état restauré | OK, confirmé par Selrak |
 
 L'avis « Android peut retirer ses autorisations… » s'affiche bien à tort sur le S25 (R6 de la [roadmap](ROADMAP.md)).
+
+Trouvaille de T2 : la montée progressive part à un gain de 0,97 au lieu de monter depuis 10 % (R23).
+
+Demande de Selrak pendant l'essai : un accès expiré ou arrêté affiche maintenant sa fin prévue.
 
 ## 31/12/2026 — Nouvel accueil, panneau et widget, sans téléphone
 

@@ -30,7 +30,7 @@ object AccessLabels {
     fun moment(context: Context, millis: Long, now: Long): String {
         val time = DateFormat.getTimeFormat(context).format(Date(millis))
         val days = ChronoUnit.DAYS.between(date(now), date(millis))
-        return if (days == 0L) time else day(context, millis, weekdayOnly = days in 1..6) + " " + time
+        return if (days == 0L) time else day(context, millis, weekdayOnly = days in -6..6) + " " + time
     }
 
     private fun date(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -70,8 +70,9 @@ object AccessLabels {
             AccessState.PLANNED -> how + " " + (a.endMillis?.let {
                 context.getString(R.string.from_to, moment(context, a.startMillis, now), moment(context, it, now))
             } ?: context.getString(R.string.from_moment, moment(context, a.startMillis, now)))
-            AccessState.ENDED -> how + " · " + context.getString(R.string.access_ended)
-            AccessState.STOPPED -> how + " · " + context.getString(R.string.access_stopped)
+            AccessState.ENDED -> running(context, a, now) + " · " + context.getString(R.string.access_ended)
+            AccessState.STOPPED -> running(context, a, now) + " · " + context.getString(R.string.access_stopped)
+            // Stopped or not, the end shown is the planned one.
         }
         return listOfNotNull(
             first,

@@ -74,7 +74,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 - **Liste « En cours »** : accès actifs, numérotés dans l'ordre de priorité, puis accès prévus, puis accès finis. Sur chaque ligne, une prolongation (« +1 jour » pour un « jusqu'à… », sinon « +30 min ») et « Arrêter ». Toucher la ligne ouvre le panneau, avec « +30 min », « +1 h » et « +1 jour » tout en bas.
 - **Modifier ou prolonger** un accès actif ou prévu ne change pas sa priorité. « +1 jour » garde l'heure de fin.
 - **« Annuler »** s'affiche quelques secondes après une prolongation, un arrêt ou une touche sur un raccourci.
-- **Accès fini** : il reste en italique, mention « expiré » ou « arrêté », pendant la **moitié de la durée qu'il avait** (24 h s'il était sans fin), puis disparaît. Le prolonger le relance **à partir de maintenant** ; « +1 jour » garde l'heure d'un « jusqu'à… » : fini dimanche 23 h, prolongé lundi à 10 h, il finit mardi à 23 h.
+- **Accès fini** : il reste en italique, avec sa fin prévue et la mention « expiré » ou « arrêté » (« vibre jusqu'à dim. 23:00 · arrêté »), quel que soit le moment de l'arrêt, pendant la **moitié de la durée qu'il avait** (24 h s'il était sans fin), puis disparaît. Le prolonger le relance **à partir de maintenant** ; « +1 jour » garde l'heure d'un « jusqu'à… » : fini dimanche 23 h, prolongé lundi à 10 h, il finit mardi à 23 h.
 - **Appui long** : modifier, garder en raccourci et, pour un accès fini, supprimer.
 
 ### 3.3 Reconnaître l'expéditeur

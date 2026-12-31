@@ -22,6 +22,9 @@ Si le téléphone est déjà audible, l'application n'ajoute pas de son. C'est v
 
 ## Priorité moyenne
 
+### R23. La montée progressive ne monte presque pas sur le S25 — constat, 31/12/2026
+Au 2ᵉ appel de T2, réglée de 10 à 80 %, elle a commencé à un gain de 0,97, donc presque au niveau final. Un VIP sonne fort tout de suite, ce qui n'est pas gênant, mais le réglage ne tient pas sa promesse. Cause probable, à vérifier : les niveaux en décibels que le téléphone Samsung donne pour le volume d'alarme. À traiter avec R2.
+
 ### R20. Un ancien message peut alerter — constat, 31/12/2026
 Si une messagerie republie la notification d'un message arrivé **avant** l'activation d'un accès, il peut alerter comme un nouveau. Gênant surtout avec « Tout le monde ». Trouvé en lisant le code, à confirmer sur le téléphone.
 
