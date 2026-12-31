@@ -169,5 +169,9 @@
     <style name="PanelChip" parent="Widget.Material3.Chip.Filter">
         <item name="chipMinHeight">36dp</item>
         <item name="ensureMinTouchTargetSize">false</item>
+        <!-- No tick: it would widen the chip and move the following ones to another row. -->
+        <item name="checkedIconVisible">false</item>
+        <item name="chipBackgroundColor">@color/panel_chip_background</item>
+        <item name="android:textColor">@color/panel_chip_text</item>
     </style>
 </resources>

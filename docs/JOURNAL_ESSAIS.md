@@ -27,6 +27,11 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 31/12/2026 — Photos WhatsApp absentes, boutons qui se déplacent
+
+- Photos WhatsApp absentes : aucun message WhatsApp reçu depuis l'installation, donc aucune photo à prendre. WhatsApp n'en fournit aucune dans le répertoire du S25. T39 reste à faire.
+- Boutons du panneau : une sélection déplaçait les noms d'une ligne à l'autre à cause de la coche. Sans coche, aucun déplacement sur 23 sélections et désélections (écran dessiné sur le Mac).
+
 ## 31/12/2026 — Installation des photos sur le S25
 
 Surveillance **non relancée** après `adb install -r` : ordre `MY_PACKAGE_REPLACED` marqué `SKIPPED` par Android, dans `dumpsys activity broadcasts history`. Relancée en ouvrant l'application (R30). Vérifier `isForeground=true` après chaque installation.
