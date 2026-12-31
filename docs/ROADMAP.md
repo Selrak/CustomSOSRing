@@ -42,6 +42,9 @@ Si deux laisser-passer finis se ressemblent, le nouveau remplace l'ancien : mêm
 
 ## Priorité moyenne
 
+### R46. Essais automatiques sur un émulateur — idée, 31/12/2026
+Un émulateur Android 17 est installé sur le Mac, sans Play Store ni WhatsApp. Proposition : y rejouer avant chaque PR les scénarios d'appels et de SMS (compteur des VIP, laisser-passer, téléphone verrouillé, redémarrage, changement d'heure), appels simulés, sans Twilio. WhatsApp peut y être imité par une petite application d'essai qui publie les mêmes notifications. Le S25 garde l'essai final : son, vibration, One UI, réseau, vrai WhatsApp.
+
 ### R44. Animer le bouton « ⋯ » de la notification — idée, 31/12/2026
 L'ouverture et la fermeture sont un peu sèches. À l'ouverture, les boutons semblent se déployer depuis les trois points, vers la gauche, en s'étirant. À la fermeture, ils s'écrasent et se fondent dans les trois points. S'inspirer d'une animation standard d'Android. À vérifier d'abord : ce qu'Android permet d'animer dans une notification, où l'application ne dessine pas elle-même.
 
