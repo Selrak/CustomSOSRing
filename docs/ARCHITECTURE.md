@@ -28,6 +28,7 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 | Accueil | `HomeFragment`, dans `MainActivity` |
 | Panneau d'un accès ou d'un raccourci | `AccessForm` (règles), `AccessFragment` (écran), `ContactSuggestions` |
 | Photos : recherche, dessin du rond | `ContactPhotos`, `PhotoDisc` |
+| Notification permanente | `MonitoringNoticePolicy`, `MonitoringNotification` |
 | Widget | `ShortcutWidget` |
 | Textes de l'accueil, du panneau et du widget | `AccessLabels` |
 | Relance | `EscalationPlan`, `TemporaryEscalation`, `SwipeReadPolicy` |
@@ -69,6 +70,10 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - **Conflits calculés pour l'affichage seulement** : la règle « le dernier activé s'applique » n'en dépend pas. Les groupes suivent les liens de proche en proche : « Tout le monde » peut réunir Sam et Léa.
 - **Boutons du panneau sans coche** : la coche élargissait le bouton choisi et faisait passer les suivants à la ligne. Le choix se voit par la couleur seule.
 - **Photos** : lues hors du fil principal et gardées en mémoire, relues à chaque ouverture de l'accueil. WhatsApp n'en met aucune dans le répertoire (vérifié le 31/12/2026) ; restent ses notifications : une copie réduite est gardée, renouvelée au plus une fois par jour, dans un dossier exclu des sauvegardes, sous un nom haché.
+- **Notification dépliable à contenu propre** (`DecoratedCustomViewStyle`) : le modèle standard n'offre que trois boutons communs à toute la notification, et un groupe de notifications demande deux dépliages. Notifications individuelles abandonnées : trop chargées sur l'écran verrouillé.
+- **Fond différent des autres notifications** : One UI le choisit pour toute notification dont l'application dessine le contenu, avec ou sans `DecoratedCustomViewStyle` ; l'application n'y a pas accès. Mesuré sur le S25 le 31/12/2026 (T41).
+- **Noms raccourcis d'après une largeur estimée** : une notification ne peut pas mesurer sa propre place. En cas d'erreur, le système coupe la fin du nom.
+- **Retour après un balayage** : Android ne permet plus de notification impossible à balayer. Une seule alarme exacte, qui ne réveille pas le téléphone, sert au retour et à chaque début ou fin d'accès.
 - **Widget** : redessiné à chaque écriture des accès, des raccourcis ou de la pause, et à la prochaine échéance par une alarme qui ne réveille pas le téléphone. Tuiles ajoutées une à une plutôt qu'une liste défilante, qui demanderait un service de plus.
 - **Suggestions** lues dans le répertoire et le journal d'appels à l'ouverture du panneau, jamais enregistrées.
 

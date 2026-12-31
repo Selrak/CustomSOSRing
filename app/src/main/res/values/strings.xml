@@ -32,8 +32,20 @@
     <string name="contact_number_option">%1$s — %2$s</string>
     <string name="contact_numbers_none_selected">Select at least one number.</string>
     <string name="contact_numbers_already_added">The selected numbers are already in the VIP list.</string>
-    <string name="notif_service_title">Appels urgents active</string>
-    <string name="notif_service_text">Monitoring %1$d VIP contacts</string>
+    <plurals name="notif_vips">
+        <item quantity="one">%d VIP</item>
+        <item quantity="other">%d VIPs</item>
+    </plurals>
+    <plurals name="notif_accesses">
+        <item quantity="one">%d access</item>
+        <item quantity="other">%d accesses</item>
+    </plurals>
+    <plurals name="notif_others">
+        <item quantity="one">and %d other</item>
+        <item quantity="other">and %d others</item>
+    </plurals>
+    <string name="notif_accesses_paused">accesses paused</string>
+    <string name="notif_accesses_paused_until">accesses paused until %1$s</string>
     <string name="notif_override_title">Ringtone forced!</string>
     <string name="notif_override_text">VIP call incoming — ringtone activated</string>
     <string name="notif_override_silenced">VIP call incoming — sound silenced</string>
@@ -222,4 +234,9 @@
         <item quantity="other">%1$d days</item>
     </plurals>
     <string name="until_next">Until next…</string>
+    <string name="home_over">Stopped or expired</string>
+    <string name="several_contacts">Several contacts</string>
+    <string name="discard_changes">Discard the changes in progress?</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
 </resources>

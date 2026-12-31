@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Half-transparent grey: visible on a light and on a dark notification panel. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#2E808080" />
+    <corners android:radius="18dp" />
+</shape>

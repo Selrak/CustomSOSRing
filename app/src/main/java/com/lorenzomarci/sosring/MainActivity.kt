@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.lorenzomarci.sosring.databinding.ActivityMainBinding
 
@@ -26,7 +27,7 @@ class MainActivity : BaseActivity() {
             supportFragmentManager.beginTransaction().replace(R.id.fragmentContainer, HomeFragment()).commitNow()
         }
         updateToolbar()
-        if (savedInstanceState == null) handleShare(intent)
+        if (savedInstanceState == null) { handleShare(intent); handleShowAccess(intent) }
         if (prefs.callRampPromptPending) showCallRampPrompt()
     }
 
@@ -82,6 +83,7 @@ class MainActivity : BaseActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleShare(intent)
+        handleShowAccess(intent)
     }
 
     /** Opened from a share: the panel, prefilled. Activating stays a user action. */
@@ -91,7 +93,26 @@ class MainActivity : BaseActivity() {
         open(AccessFragment.forShare(intent.getStringExtra(EXTRA_PREFILL_NAME).orEmpty(), intent.getStringExtra(EXTRA_PREFILL_NUMBER).orEmpty()))
     }
 
+    /** The access touched in the notification, until the home screen has made it blink. */
+    var accessToShow: String? = null
+
+    private fun handleShowAccess(intent: Intent?) {
+        val id = intent?.getStringExtra(EXTRA_SHOW_ACCESS) ?: return
+        intent.removeExtra(EXTRA_SHOW_ACCESS)
+        val panel = supportFragmentManager.findFragmentById(R.id.fragmentContainer) as? AccessFragment
+        if (panel?.hasChanges != true) return showAccess(id)
+        MaterialAlertDialogBuilder(this).setMessage(R.string.discard_changes)
+            .setPositiveButton(R.string.discard) { _, _ -> showAccess(id) }
+            .setNegativeButton(R.string.keep_editing, null).show()
+    }
+
+    private fun showAccess(id: String) {
+        accessToShow = id
+        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+    }
+
     companion object {
+        const val EXTRA_SHOW_ACCESS = "fr.selrak.appelsurgents.SHOW_ACCESS"
         const val EXTRA_OPEN_TEMPORARY = "fr.selrak.appelsurgents.OPEN_TEMPORARY"
         const val EXTRA_PREFILL_NAME = "fr.selrak.appelsurgents.PREFILL_NAME"
         const val EXTRA_PREFILL_NUMBER = "fr.selrak.appelsurgents.PREFILL_NUMBER"

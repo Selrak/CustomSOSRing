@@ -76,10 +76,10 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 
 - **Accueil** : « Ajouter » sous « En cours » ouvre le panneau. Il propose d'abord les personnes déjà utilisées dans un accès ou un raccourci, puis les plus appelées et les favoris ; « Autre contact… » donne le répertoire ou la saisie d'un numéro. « Garder en raccourci » crée aussi le raccourci.
 - **Par partage** : une fiche de l'application Contacts donne nom et numéro. Dans WhatsApp, « Exporter la discussion » donne le nom exact ; le numéro est cherché dans le répertoire. La discussion n'est jamais lue. Le panneau s'ouvre prérempli ; rien n'est activé sans l'utilisateur.
-- **Liste « En cours »** : d'abord les accès actifs en conflit, puis les autres actifs, puis les accès prévus, puis les accès finis. Seuls les accès **en conflit** sont numérotés : le plus petit numéro l'emporte. Ils sont réunis par groupe, avec une seule numérotation pour toute la liste. Deux accès sont en conflit s'ils concernent une même personne (« tout le monde » compris) et la traiteraient différemment, pour les appels ou pour les messages : vibre ou sonne, avec ou sans relance. Sur chaque ligne, une prolongation (« +1 jour » pour un « jusqu'à… », sinon « +30 min ») et « Arrêter ». Toucher la ligne ouvre le panneau, avec « +30 min », « +1 h » et « +1 jour » tout en bas.
+- **Liste « En cours »** : d'abord les accès actifs en conflit, puis les autres actifs, puis les accès prévus. Seuls les accès **en conflit** sont numérotés : le plus petit numéro l'emporte. Ils sont réunis par groupe, avec une seule numérotation pour toute la liste. Deux accès sont en conflit s'ils concernent une même personne (« tout le monde » compris) et la traiteraient différemment, pour les appels ou pour les messages : vibre ou sonne, avec ou sans relance. Sur chaque ligne, une prolongation (« +1 jour » pour un « jusqu'à… », sinon « +30 min ») et « Arrêter ». Toucher la ligne ouvre le panneau, avec « +30 min », « +1 h » et « +1 jour » tout en bas.
 - **Modifier ou prolonger** un accès actif ou prévu ne change pas sa priorité. « +1 jour » garde l'heure de fin.
 - **« Annuler »** s'affiche quelques secondes après une prolongation, un arrêt ou une touche sur un raccourci.
-- **Accès fini** : il reste en italique, avec sa fin prévue et la mention « expiré » ou « arrêté » (« vibre jusqu'à dim. 23:00 · arrêté »), quel que soit le moment de l'arrêt, pendant la **moitié de la durée qu'il avait** (24 h s'il était sans fin), puis disparaît. Le prolonger le relance **à partir de maintenant** ; « +1 jour » garde l'heure d'un « jusqu'à… » : fini dimanche 23 h, prolongé lundi à 10 h, il finit mardi à 23 h.
+- **Section « Arrêtés ou expirés »**, entre « En cours » et les VIP, absente si elle est vide. L'accès fini y reste en italique, avec sa fin prévue et la mention « expiré » ou « arrêté » (« vibre jusqu'à dim. 23:00 · arrêté »), quel que soit le moment de l'arrêt, pendant la **moitié de la durée qu'il avait** (24 h s'il était sans fin), puis disparaît. Le prolonger le relance **à partir de maintenant** ; « +1 jour » garde l'heure d'un « jusqu'à… » : fini dimanche 23 h, prolongé lundi à 10 h, il finit mardi à 23 h.
 - **Appui long** : modifier, garder en raccourci et, pour un accès fini, supprimer.
 
 ### 3.3 Reconnaître l'expéditeur
@@ -128,6 +128,15 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 - « Garder en raccourci » un « jusqu'à dimanche » donne un raccourci « jusqu'à dim. 23:00 ». Si la fin est à une semaine ou plus, le jour serait trompeur : le raccourci prend alors le nombre de jours.
 - « Ajouter » sous « Raccourcis » crée sans activer, sauf si « Activer aussi maintenant » est coché. Appui long : modifier ou supprimer. Modifier ou supprimer un raccourci ne touche pas l'accès qu'il a lancé.
 - Widget : autant de raccourcis que sa hauteur le permet, sur deux colonnes, avec la fin de ceux qui sont en cours. Il indique la pause. Toucher le fond ouvre l'application.
+
+### 3.9 Notification permanente
+
+- **Une seule notification**, sans son : « 3 VIP · 2 laisser-passer » (laisser-passer : accès temporaire en cours). Pendant une pause : « 3 VIP · laisser-passer en pause jusqu'à 15:00 ». La toucher ouvre l'application.
+- **Dépliée**, elle liste les accès en cours dans l'ordre de l'accueil, avec « +30 min » (ou « +1 jour ») et « Arrêter ». Toucher un nom ouvre l'accueil et fait clignoter l'accès ; si le panneau ouvert contient des modifications non enregistrées, l'application demande d'abord s'il faut les abandonner. Pas de liste pendant une pause.
+- **Nom trop long pour la ligne**, dans cet ordre : tous les noms, « Camille DURAND, +2 », « C. DURAND, +2 », « Plusieurs contacts ». Pour une seule personne : « C. DURAND », coupé au besoin. Une date trop longue s'écrit « vibre · jeu. 14 janv. 23:00 ».
+- Quatre lignes au plus ; au-delà, trois puis « et 2 autres ». Moins de lignes avec un grand texte.
+- **Balayée**, elle revient au bout de 5 minutes s'il y a un accès en cours, et tout de suite si un accès démarre. Avec des VIP seulement, elle reste absente jusqu'au prochain accès ou redémarrage de la surveillance. La surveillance continue dans tous les cas.
+- Si le téléphone masque le contenu sur l'écran verrouillé, seuls les nombres sont visibles, pas les noms.
 
 ## 4. Pause et nuit
 

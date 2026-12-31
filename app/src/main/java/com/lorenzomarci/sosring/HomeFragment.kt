@@ -1,10 +1,12 @@
 package com.lorenzomarci.sosring
 
 import android.Manifest
+import android.animation.ObjectAnimator
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
@@ -50,6 +52,7 @@ class HomeFragment : Fragment() {
     private val tick = object : Runnable {
         override fun run() {
             refresh()
+            (activity as? MainActivity)?.run { accessToShow?.let { accessToShow = null; blink(it, System.currentTimeMillis() + BLINK_MS) } }
             clock.postDelayed(this, REFRESH_MS)
         }
     }
@@ -152,8 +155,17 @@ class HomeFragment : Fragment() {
         binding.homeStatus.isVisible = status != null
         binding.homeStatus.text = status
         showShortcuts(shortcuts, accesses, now)
-        binding.homeAccesses.removeAllViews()
-        if (lines.isEmpty()) binding.homeAccesses.addView(emptyText(R.string.home_no_access))
+        val (current, over) = lines.partition { it.state == AccessState.RUNNING || it.state == AccessState.PLANNED }
+        showLines(binding.homeAccesses, current, now)
+        if (current.isEmpty()) binding.homeAccesses.addView(emptyText(R.string.home_no_access))
+        showLines(binding.homeOver, over, now)
+        binding.homeOverTitle.isVisible = over.isNotEmpty()
+        showVips(vips)
+        blinking?.let { (id, until) -> blink(id, until) }
+    }
+
+    private fun showLines(list: LinearLayout, lines: List<AccessLine>, now: Long) {
+        list.removeAllViews()
         val numbered = lines.any { it.number != null }
         lines.forEachIndexed { i, line ->
             val view = row(line, now, numbered)
@@ -161,10 +173,25 @@ class HomeFragment : Fragment() {
             if (i > 0 && line.group != lines[i - 1].group) {
                 (view.layoutParams as LinearLayout.LayoutParams).topMargin = resources.getDimensionPixelSize(R.dimen.conflict_gap)
             }
-            binding.homeAccesses.addView(view)
+            list.addView(view)
         }
-        align(binding.homeAccesses.children.mapNotNull { it.findViewById<ImageView>(R.id.rowPhoto) }.toList())
-        showVips(vips)
+        align(list.children.mapNotNull { it.findViewById<ImageView>(R.id.rowPhoto) }.toList())
+    }
+
+    private var blinking: Pair<String, Long>? = null
+
+    /** Shows which access was touched in the notification. Goes on if the list is redrawn meanwhile. */
+    private fun blink(id: String, until: Long) {
+        val left = until - System.currentTimeMillis()
+        val row = (binding.homeAccesses.children + binding.homeOver.children).firstOrNull { it.tag == id }
+        blinking = if (left <= 0 || row == null) null else id to until
+        if (blinking == null) return
+        row!!.post { row.requestRectangleOnScreen(Rect(0, 0, row.width, row.height)) }
+        ObjectAnimator.ofFloat(row, View.ALPHA, 1f, 0.15f, 1f).apply {
+            duration = BLINK_MS / BLINKS
+            repeatCount = (left / duration).toInt().coerceAtLeast(1) - 1
+            start()
+        }
     }
 
     private fun emptyText(text: Int) = TextView(requireContext()).apply {
@@ -242,6 +269,7 @@ class HomeFragment : Fragment() {
                 forgetReminder(a.id)
                 announce(a.id)
             }
+            root.tag = a.id
             root.setOnClickListener { open(AccessFragment.forAccess(a.id)) }
             root.setOnLongClickListener { accessMenu(it, a, current); true }
         }.root
@@ -465,5 +493,9 @@ class HomeFragment : Fragment() {
     private fun openAppSettings() =
         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${requireContext().packageName}")))
 
-    private companion object { const val REFRESH_MS = 10_000L }
+    private companion object {
+        const val REFRESH_MS = 10_000L
+        const val BLINK_MS = 2_400L
+        const val BLINKS = 4
+    }
 }

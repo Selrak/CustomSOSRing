@@ -21,11 +21,38 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T36 | En pause : appel VIP (alerte attendue), puis appel d'un contact en accès temporaire (silence attendu) | Nouvelle règle de la pause |
 | T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
 | T39 | Photos : fiche contact, puis message WhatsApp d'une personne ajoutée dont la fiche n'a pas de photo ; `adb logcat` : « WhatsApp notification photo » | On ne sait pas encore si les notifications de WhatsApp portent la photo |
+| T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
+| T42 | Suite : WhatsApp du bac à sable Twilio sous un laisser-passer, puis arrêté ; SMS d'un vrai numéro de mobile | WhatsApp demande le compte français dans l'application ; Twilio remplace son numéro par un numéro court en France |
+| T44 | Appel WhatsApp reçu, passé par un proche : contenu et durée de vie de la notification | Préalable à R37 de la [roadmap](ROADMAP.md) |
+| T43 | Message Telegram d'une personne en laisser-passer | Telegram jamais essayé ; Twilio ne le propose pas |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 31/12/2026 — Appel et SMS par Twilio sur le nouveau moteur (T42, première partie)
+
+Ligne FR, téléphone en silencieux et verrouillé. État restauré à chaque fois.
+
+| Essai | Résultat |
+|---|---|
+| Appel, laisser-passer « vibre » | Vibration seule |
+| Appel, laisser-passer arrêté (plus de 5 min après le précédent) | Silence |
+| SMS, laisser-passer « vibre ou sonne » | Son à 40 %, puis volume et silencieux rétablis |
+| SMS, laisser-passer arrêté | Silence |
+| SMS d'un expéditeur sans laisser-passer | Silence |
+| WhatsApp | Pas fait : le compte actif dans WhatsApp n'était pas celui relié au bac à sable |
+
+- **SMS reconnu par le nom affiché** : en France, Twilio remplace son numéro par un numéro court à 5 chiffres. La reconnaissance par un numéro de mobile reste à essayer.
+- **Un SMS compté deux fois** : voir R38 de la [roadmap](ROADMAP.md).
+- Un compte d'essai Twilio n'envoie que des textes prédéfinis (`Body=sms_internal_alerts`, etc.), sinon erreur 572006.
+- `devtest.py temp-add` et `temp-clear` effaçaient les raccourcis et les heures de nuit : ils ne touchent plus que la liste, après une sauvegarde.
+
+## 31/12/2026 — Notification dépliable sur le S25 (T41, première partie)
+
+- Essai de l'utilisateur : « +30 min » et toucher un nom fonctionnent. Lignes lisibles mais petites, noms multiples coupés : texte agrandi et noms raccourcis ensuite.
+- **Fond différent des autres** : luminosité mesurée au bord des lignes, 144 pour la nôtre, 160 à 171 pour ses voisines (sur 255). Refait avec le modèle standard d'Android : même fond que les voisines. Avec un contenu dessiné mais sans le cadre standard : fond différent. Le contenu dessiné par l'application est donc la cause.
 
 ## 31/12/2026 — Relance de la surveillance après une installation (T40)
 
