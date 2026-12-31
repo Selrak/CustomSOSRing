@@ -115,7 +115,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 
 ### 3.7 Photos
 
-- Une petite photo ronde précède le nom sur les raccourcis, les accès « En cours » et les VIP. Celle de la **fiche contact** d'abord ; à défaut, celle de **WhatsApp**, prise dans une notification reçue de cette personne : elle n'apparaît donc qu'après son prochain message.
+- Une petite photo ronde précède le nom sur les raccourcis, les accès « En cours » et les VIP. Celle de la **fiche contact** d'abord ; à défaut, celle de **WhatsApp**, prise dans la notification d'un de ses messages ou de ses appels : elle n'apparaît donc qu'après son prochain message ou appel WhatsApp.
 - **Deux à quatre personnes** partagent le rond : moitiés, tiers ou quarts. La part de qui n'a pas de photo reste vide.
 - **Plus de quatre**, ou plusieurs sans aucune photo : une icône de groupe. **Tout le monde** : une petite terre.
 - **Une personne sans photo** : rien. Dans une liste, sa place reste vide pour que les noms soient alignés ; si personne n'a de photo, la place disparaît.

@@ -73,7 +73,10 @@ class VipMessageNotificationListener : NotificationListenerService() {
         if (isIncomingAppCall(sbn)) {
             AppCallPolicy.caller(notification.extras.getCharSequence(Notification.EXTRA_TITLE)) {
                 SmsVipResolver.numbersForContactName(this, it)
-            }?.let { CallMonitorService.getInstance()?.onAppCallRinging(it) }
+            }?.let { caller ->
+                CallMonitorService.getInstance()?.onAppCallRinging(caller)
+                ContactPhotos.keepFromWhatsApp(this, notification, null, caller.name, caller.numbers)
+            }
             return
         }
         val rawMessages = notification.extras
@@ -144,8 +147,9 @@ class VipMessageNotificationListener : NotificationListenerService() {
             val last = bundles.lastOrNull()
             @Suppress("DEPRECATION")
             val person = last?.getParcelable<android.app.Person>("sender_person")
-            ContactPhotos.keepFromWhatsApp(this, notification, person, MessageSender.name(last?.getCharSequence("sender"), person?.name,
-                notification.extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE), notification.extras.getCharSequence(Notification.EXTRA_TITLE)))
+            val name = MessageSender.name(last?.getCharSequence("sender"), person?.name,
+                notification.extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE), notification.extras.getCharSequence(Notification.EXTRA_TITLE))
+            ContactPhotos.keepFromWhatsApp(this, notification, person, name, setOfNotNull(VipMessageNotificationPolicy.phoneNumberIn(name)))
         }
         handleTemporaryAuthorization(sbn, notification, bundles, app, smsNumbers, conversationHash, eventFingerprint, latestMessageTime, contacts)
 

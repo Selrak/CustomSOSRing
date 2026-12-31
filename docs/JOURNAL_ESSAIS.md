@@ -22,13 +22,25 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
 | T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
-| T44 | Appel WhatsApp avec alerte, compte actif : sous un laisser-passer, un manqué et un décroché ; puis un appel WhatsApp et un appel ordinaire d'un VIP ; puis un vrai proche | Codé le 31/12, jamais essayé en réel. Refaire aussi T2 : le code des appels a changé |
+| T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche ; photo prise dans l'appel | Seul « vibre » est essayé. Refaire aussi T2 : le code des appels a changé |
 | T43 | Message Telegram d'une personne en laisser-passer | Telegram jamais essayé ; Twilio ne le propose pas |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 31/12/2026 — Alerte sur un appel WhatsApp (T44)
+
+Compte actif, téléphone en silencieux, laisser-passer « vibre », appelant absent du répertoire.
+
+| Essai | Résultat |
+|---|---|
+| Deux appels, avant la création du laisser-passer | Reconnus, aucune alerte |
+| Appel manqué | Vibre 0,3 s après le début de la sonnerie, s'arrête à la fin |
+| Appel décroché | Vibre, s'arrête au décroché ; Android signale bien le décroché |
+
+État final inchangé, confirmé aussi par Selrak. Reste : un laisser-passer « sonne », un VIP, un vrai proche.
 
 ## 31/12/2026 — Notification d'un appel WhatsApp (T44, première partie)
 
@@ -53,10 +65,10 @@ Ligne FR, téléphone en silencieux ; verrouillé, sauf pour WhatsApp. État res
 |---|---|
 | Appel, laisser-passer « vibre » | Vibration seule |
 | Appel, laisser-passer arrêté (plus de 5 min après le précédent) | Silence |
-| SMS, laisser-passer « vibre ou sonne » | Son à 40 %, puis volume et silencieux rétablis |
+| SMS, laisser-passer « sonne » | Son à 40 %, puis volume et silencieux rétablis |
 | SMS, laisser-passer arrêté | Silence |
 | SMS d'un expéditeur sans laisser-passer | Silence |
-| WhatsApp, laisser-passer « vibre ou sonne » | Son à 40 %, puis volume et silencieux rétablis |
+| WhatsApp, laisser-passer « sonne » | Son à 40 %, puis volume et silencieux rétablis |
 | WhatsApp, laisser-passer arrêté | Silence |
 | WhatsApp, laisser-passer à un autre nom que celui affiché | Silence, voir R40 de la [roadmap](ROADMAP.md) |
 
