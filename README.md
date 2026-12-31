@@ -1,3 +1,5 @@
+> **Fork « Appels urgents ».** Ce dépôt est un fork personnel de [SOS Ring](https://github.com/JackRushante/SOSRing). Son comportement diffère de ce que décrit ce README, qui est celui de l'original : voir la [spécification](docs/SPECIFICATION.md), [l'architecture](docs/ARCHITECTURE.md), la [roadmap](docs/ROADMAP.md) et le [journal des essais](docs/JOURNAL_ESSAIS.md).
+
 # SOS Ring
 
 **Make calls and messages from VIP contacts audible even in Silent / Vibrate / Do Not Disturb mode.**

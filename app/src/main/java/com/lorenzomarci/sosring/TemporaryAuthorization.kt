@@ -3,6 +3,8 @@ package com.lorenzomarci.sosring
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.Normalizer
+import java.time.DayOfWeek
+import java.time.ZoneId
 
 /** How a contact's calls are treated during its window (lot 4). */
 enum class TemporaryCallMode { NONE, RING_AND_VIBRATE, VIBRATE_ONLY;
@@ -30,31 +32,68 @@ data class EscalationSettings(
     val afterMaximum: AfterMaximum? = null
 )
 
+/** Someone an access lets through. [name] is the name shown by WhatsApp, used to recognise its conversation. */
+data class AccessPerson(val name: String, val numbers: List<String>) {
+    fun covers(number: String?): Boolean = !number.isNullOrBlank() && numbers.any { PhoneUtils.matches(number, it) }
+}
+
 /**
- * A temporary authorization: any contact (not only VIPs) whose messages, and optionally calls,
- * get a moderate alert during a window. [endMillis] null means no end (until revoked).
- * [name] is the contact name as shown by WhatsApp, used to recognise its conversation.
+ * A temporary authorization: one or several [people] (not only VIPs), or [everyone], whose messages
+ * and optionally calls get a moderate alert during a window. [endMillis] null means no end.
  */
 data class TemporaryAuthorization(
     val id: String,
-    val name: String,
-    val numbers: List<String>,
+    val people: List<AccessPerson>,
     val apps: Set<MessageApp>,
     val startMillis: Long,
     val endMillis: Long?,
     val messageAlert: TemporaryMessageAlert = TemporaryMessageAlert.SOUND_AND_VIBRATE,
     val callMode: TemporaryCallMode = TemporaryCallMode.NONE,
     val escalation: EscalationSettings? = null,
-    val revoked: Boolean = false
+    val revoked: Boolean = false,
+    /** Any contact or number, known or not, hidden numbers included. */
+    val everyone: Boolean = false,
+    /** When it was last activated: the latest one applies first. */
+    val activatedMillis: Long = startMillis,
+    /** Ends on a chosen day: extended by days rather than minutes. */
+    val untilDay: Boolean = false,
+    /** Silent during the night hours of the general settings. */
+    val exceptNight: Boolean = false,
+    /** The shortcut that started it, if any. */
+    val shortcutId: String? = null
 ) {
-    /** One authorization can cover several numbers of the same contact, with the same settings. */
-    fun covers(number: String?): Boolean = !number.isNullOrBlank() && numbers.any { PhoneUtils.matches(number, it) }
+    /** One person, possibly with several numbers. */
+    constructor(
+        id: String, name: String, numbers: List<String>, apps: Set<MessageApp>, startMillis: Long, endMillis: Long?,
+        messageAlert: TemporaryMessageAlert = TemporaryMessageAlert.SOUND_AND_VIBRATE,
+        callMode: TemporaryCallMode = TemporaryCallMode.NONE, escalation: EscalationSettings? = null, revoked: Boolean = false
+    ) : this(id, listOf(AccessPerson(name, numbers)), apps, startMillis, endMillis, messageAlert, callMode, escalation, revoked)
+
+    val name: String get() = people.map { it.name }.filter { it.isNotBlank() }.joinToString(", ")
+    val numbers: List<String> get() = people.flatMap { it.numbers }
+
+    /** An access planned for later counts as activated when it starts. */
+    val rank: Long get() = maxOf(activatedMillis, startMillis)
+
+    fun covers(number: String?): Boolean = people.any { it.covers(number) }
 }
 
 object TemporaryAuthorizationPolicy {
 
     fun isActive(a: TemporaryAuthorization, now: Long): Boolean =
         !a.revoked && now >= a.startMillis && (a.endMillis == null || now < a.endMillis)
+
+    /** Active and not in its night break. */
+    fun isAvailable(a: TemporaryAuthorization, now: Long, night: NightHours, zone: ZoneId = ZoneId.systemDefault()): Boolean =
+        isActive(a, now) && !(a.exceptNight && night.contains(now, zone))
+
+    /** The order in which accesses apply: the last activated first; on a tie, the last of the list. */
+    fun byPriority(list: List<TemporaryAuthorization>): List<TemporaryAuthorization> =
+        list.asReversed().sortedByDescending { it.rank }
+
+    /** Ids of the accesses that no longer let through the same people. */
+    fun withOtherPeople(before: List<TemporaryAuthorization>, after: List<TemporaryAuthorization>): Set<String> =
+        after.filter { a -> before.any { it.id == a.id && it.people != a.people } }.map { it.id }.toSet()
 
     /** Case, accents, spacing and invisible marks do not matter when comparing display names. */
     fun normalizeName(name: String?): String {
@@ -65,32 +104,21 @@ object TemporaryAuthorizationPolicy {
     }
 
     sealed interface Match {
-        /** [candidates] > 1: several active authorizations share the name or number (homonyms). */
-        data class Found(val authorization: TemporaryAuthorization,
-                         val candidates: List<TemporaryAuthorization> = listOf(authorization)) : Match
+        /** [person] null: let through by an "everyone" access, or by a remembered conversation. */
+        data class Found(val authorization: TemporaryAuthorization, val person: AccessPerson? = null) : Match
         object None : Match
     }
 
     /**
-     * Homonyms (decision of 20/12/2026): the sender is one of several authorized contacts, so the
-     * message alerts, with the most insistent settings: sound over vibration only, an escalating
-     * reminder over none (the longest one), then the longest window.
-     */
-    fun mostInsistent(candidates: List<TemporaryAuthorization>): TemporaryAuthorization =
-        candidates.maxWith(compareBy<TemporaryAuthorization>(
-            { if (it.messageAlert == TemporaryMessageAlert.SOUND_AND_VIBRATE) 1 else 0 },
-            { if (it.escalation != null) 1 else 0 },
-            { it.escalation?.durationToMaxMinutes ?: 0 },
-            { it.endMillis ?: Long.MAX_VALUE }
-        ))
-
-    private fun found(list: List<TemporaryAuthorization>): Match =
-        if (list.isEmpty()) Match.None else Match.Found(mostInsistent(list), list)
-
-    /**
-     * The active authorization a message belongs to. A conversation already bound to an
-     * authorization ([boundId]) wins; otherwise the sender number (SMS) or the displayed name
-     * (WhatsApp shows names, its conversation id is an anonymous "@lid"). Homonyms: see [mostInsistent].
+     * The access that applies to a message: the last activated one among those that let it through
+     * now. An access that excludes this app, is in its night break or has not started is skipped.
+     *
+     * The sender is recognised by number (SMS), else by displayed name (WhatsApp shows names, its
+     * conversation id is an anonymous "@lid"). [boundId], the access this conversation was last
+     * recognised by, only helps when there is no number: it never outranks a later access.
+     *
+     * [messageMillis] is when the message was sent: one that came during the night break stays silent
+     * even if the app posts its notification again in the morning.
      */
     fun matchMessage(
         authorizations: List<TemporaryAuthorization>,
@@ -98,28 +126,33 @@ object TemporaryAuthorizationPolicy {
         app: MessageApp,
         senderName: String?,
         senderNumber: String?,
-        boundId: String?
+        boundId: String?,
+        night: NightHours = NightHours.DEFAULT,
+        messageMillis: Long = now,
+        zone: ZoneId = ZoneId.systemDefault()
     ): Match {
-        val active = authorizations.filter { isActive(it, now) && app in it.apps }
-        boundId?.let { id -> active.firstOrNull { it.id == id }?.let { return Match.Found(it) } }
-        if (!senderNumber.isNullOrBlank()) {
-            val byNumber = active.filter { it.covers(senderNumber) }
-            if (byNumber.isNotEmpty()) return found(byNumber)
+        val usable = byPriority(authorizations).filter {
+            app in it.apps && isAvailable(it, now, night, zone) && !(it.exceptNight && night.contains(messageMillis, zone))
         }
+        // A known number decides; the name is only used when no access has that number.
+        val numberKnown = usable.any { it.covers(senderNumber) }
         val wanted = normalizeName(senderName)
-        if (wanted.isEmpty()) return Match.None
-        return found(active.filter { normalizeName(it.name) == wanted })
+        for (a in usable) {
+            val person = if (numberKnown) a.people.firstOrNull { it.covers(senderNumber) }
+                else a.people.firstOrNull { wanted.isNotEmpty() && normalizeName(it.name) == wanted }
+            if (person != null) return Match.Found(a, person)
+            if (a.everyone || (senderNumber.isNullOrBlank() && a.id == boundId)) return Match.Found(a)
+        }
+        return Match.None
     }
 
-    /** The active authorization covering a call from [incoming], if it lets calls through. */
-    fun callMode(authorizations: List<TemporaryAuthorization>, now: Long, incoming: String?): TemporaryCallMode {
-        if (incoming.isNullOrBlank()) return TemporaryCallMode.NONE
-        val modes = authorizations.filter { isActive(it, now) && it.covers(incoming) }
-            .map { it.callMode }.toSet()
-        // The most audible option wins when several authorizations cover the same number.
-        return listOf(TemporaryCallMode.RING_AND_VIBRATE, TemporaryCallMode.VIBRATE_ONLY)
-            .firstOrNull { it in modes } ?: TemporaryCallMode.NONE
-    }
+    /** How a call from [incoming] (null or blank: hidden number) alerts, from the first access that lets it through. */
+    fun callMode(
+        authorizations: List<TemporaryAuthorization>, now: Long, incoming: String?,
+        night: NightHours = NightHours.DEFAULT, zone: ZoneId = ZoneId.systemDefault()
+    ): TemporaryCallMode = byPriority(authorizations).firstOrNull {
+        it.callMode != TemporaryCallMode.NONE && isAvailable(it, now, night, zone) && (it.everyone || it.covers(incoming))
+    }?.callMode ?: TemporaryCallMode.NONE
 
     fun afterMaximum(settings: EscalationSettings, contactIsVip: Boolean): AfterMaximum =
         settings.afterMaximum ?: if (contactIsVip) AfterMaximum.CONTINUE else AfterMaximum.STOP
@@ -154,6 +187,17 @@ object EscalationPlan {
         return if (elapsedMinutes < steps.last().afterMinutes + s.frequencyMinutes.coerceAtLeast(1)) 100 else null
     }
 
+    /**
+     * True while a more recent access applies to the sender ("Sam rings", then "Sam vibrates for
+     * 30 min" for a meeting): the reminder stays silent, and resumes if the first access does.
+     */
+    fun isOverruled(p: PendingEscalation, list: List<TemporaryAuthorization>, now: Long, night: NightHours,
+                    zone: ZoneId = ZoneId.systemDefault()): Boolean {
+        val match = TemporaryAuthorizationPolicy.matchMessage(
+            list, now, p.app ?: return false, p.senderName, p.senderNumber, p.authorizationId, night, zone = zone)
+        return match is TemporaryAuthorizationPolicy.Match.Found && match.authorization.id != p.authorizationId
+    }
+
     /** The next step after [elapsedMinutes], or the repeat at 100 % when continuing, or null to stop. */
     fun next(s: EscalationSettings, contactIsVip: Boolean, elapsedMinutes: Int): EscalationStep? {
         steps(s).firstOrNull { it.afterMinutes > elapsedMinutes }?.let { return it }
@@ -169,43 +213,98 @@ object TemporaryAuthorizationCodec {
     fun encode(list: List<TemporaryAuthorization>): String = JSONArray().apply {
         list.forEach { a ->
             put(JSONObject().apply {
-                put("id", a.id); put("name", a.name); put("numbers", JSONArray(a.numbers))
-                put("apps", JSONArray(a.apps.map { it.storageId }))
+                put("id", a.id); put("people", people(a.people)); put("everyone", a.everyone)
+                put("apps", apps(a.apps))
                 put("start", a.startMillis); a.endMillis?.let { put("end", it) }
                 put("message", a.messageAlert.name); put("calls", a.callMode.name); put("revoked", a.revoked)
-                a.escalation?.let { e ->
-                    put("escalation", JSONObject().put("duration", e.durationToMaxMinutes).put("frequency", e.frequencyMinutes)
-                        .apply { e.afterMaximum?.let { put("after", it.name) } })
+                a.escalation?.let { put("escalation", escalation(it)) }
+                put("activated", a.activatedMillis); put("untilDay", a.untilDay); put("exceptNight", a.exceptNight)
+                a.shortcutId?.let { put("shortcut", it) }
+            })
+        }
+    }.toString()
+
+    fun decode(json: String?): List<TemporaryAuthorization> = objects(json) { o, id ->
+        TemporaryAuthorization(
+            id = id,
+            people = people(o),
+            apps = apps(o),
+            startMillis = o.optLong("start"),
+            endMillis = if (o.has("end")) o.optLong("end") else null,
+            messageAlert = TemporaryMessageAlert.parse(o.optString("message")),
+            callMode = TemporaryCallMode.parse(o.optString("calls")),
+            escalation = escalation(o),
+            revoked = o.optBoolean("revoked", false),
+            everyone = o.optBoolean("everyone", false),
+            activatedMillis = if (o.has("activated")) o.optLong("activated") else o.optLong("start"),
+            untilDay = o.optBoolean("untilDay", false),
+            exceptNight = o.optBoolean("exceptNight", false),
+            shortcutId = o.optString("shortcut").ifBlank { null }
+        )
+    }
+
+    fun encodeShortcuts(list: List<AccessShortcut>): String = JSONArray().apply {
+        list.forEach { s ->
+            put(JSONObject().apply {
+                put("id", s.id); put("people", people(s.people)); put("everyone", s.everyone); put("apps", apps(s.apps))
+                put("message", s.messageAlert.name); put("calls", s.callMode.name)
+                s.escalation?.let { put("escalation", escalation(it)) }
+                when (val e = s.end) {
+                    is ShortcutEnd.After -> put("minutes", e.minutes)
+                    is ShortcutEnd.OnDay -> { put("day", e.day.value); put("at", e.minuteOfDay); put("exceptNight", e.exceptNight) }
+                    ShortcutEnd.Never -> Unit
                 }
             })
         }
     }.toString()
 
-    fun decode(json: String?): List<TemporaryAuthorization> = try {
+    fun decodeShortcuts(json: String?): List<AccessShortcut> = objects(json) { o, id ->
+        AccessShortcut(
+            id = id,
+            people = people(o),
+            everyone = o.optBoolean("everyone", false),
+            apps = apps(o),
+            messageAlert = TemporaryMessageAlert.parse(o.optString("message")),
+            callMode = TemporaryCallMode.parse(o.optString("calls")),
+            escalation = escalation(o),
+            end = when {
+                o.has("minutes") -> ShortcutEnd.After(o.getInt("minutes"))
+                o.has("day") -> ShortcutEnd.OnDay(DayOfWeek.of(o.getInt("day")), o.getInt("at"), o.optBoolean("exceptNight", false))
+                else -> ShortcutEnd.Never
+            }
+        )
+    }
+
+    private fun <T : Any> objects(json: String?, read: (JSONObject, String) -> T): List<T> = try {
         val arr = JSONArray(json ?: "[]")
         (0 until arr.length()).mapNotNull { i ->
             val o = arr.optJSONObject(i) ?: return@mapNotNull null
-            val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val apps = o.optJSONArray("apps")?.let { a -> (0 until a.length()).mapNotNull { MessageApp.fromStorageId(a.optString(it)) } }
-                .orEmpty().toSet()
-            TemporaryAuthorization(
-                id = id,
-                name = o.optString("name"),
-                // "number" is the single-number format written before 20/12/2026.
-                numbers = o.optJSONArray("numbers")?.let { n -> (0 until n.length()).map { n.optString(it) } }
-                    ?.filter { it.isNotBlank() } ?: listOfNotNull(o.optString("number").takeIf { it.isNotBlank() }),
-                apps = apps,
-                startMillis = o.optLong("start"),
-                endMillis = if (o.has("end")) o.optLong("end") else null,
-                messageAlert = TemporaryMessageAlert.parse(o.optString("message")),
-                callMode = TemporaryCallMode.parse(o.optString("calls")),
-                escalation = o.optJSONObject("escalation")?.let { e ->
-                    EscalationSettings(e.optInt("duration"), e.optInt("frequency"), AfterMaximum.parse(e.optString("after")))
-                },
-                revoked = o.optBoolean("revoked", false)
-            )
+            o.optString("id").takeIf { it.isNotBlank() }?.let { read(o, it) }
         }
     } catch (_: Exception) {
         emptyList()
+    }
+
+    private fun people(list: List<AccessPerson>) = JSONArray().apply {
+        list.forEach { put(JSONObject().put("name", it.name).put("numbers", JSONArray(it.numbers))) }
+    }
+
+    /** Before 31/12/2026 an access had one person, in "name" and "numbers" (or "number" before 20/12/2026). */
+    private fun people(o: JSONObject): List<AccessPerson> =
+        o.optJSONArray("people")?.let { p -> (0 until p.length()).mapNotNull { p.optJSONObject(it) }.map { AccessPerson(it.optString("name"), numbers(it)) } }
+            ?: listOf(AccessPerson(o.optString("name"), numbers(o)))
+
+    private fun numbers(o: JSONObject): List<String> =
+        o.optJSONArray("numbers")?.let { n -> (0 until n.length()).map { n.optString(it) } }?.filter { it.isNotBlank() }
+            ?: listOfNotNull(o.optString("number").takeIf { it.isNotBlank() })
+
+    private fun apps(apps: Set<MessageApp>) = JSONArray(apps.map { it.storageId })
+    private fun apps(o: JSONObject): Set<MessageApp> = o.optJSONArray("apps")
+        ?.let { a -> (0 until a.length()).mapNotNull { MessageApp.fromStorageId(a.optString(it)) } }.orEmpty().toSet()
+
+    private fun escalation(e: EscalationSettings) = JSONObject().put("duration", e.durationToMaxMinutes)
+        .put("frequency", e.frequencyMinutes).apply { e.afterMaximum?.let { put("after", it.name) } }
+    private fun escalation(o: JSONObject): EscalationSettings? = o.optJSONObject("escalation")?.let { e ->
+        EscalationSettings(e.optInt("duration"), e.optInt("frequency"), AfterMaximum.parse(e.optString("after")))
     }
 }

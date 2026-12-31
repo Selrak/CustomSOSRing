@@ -3,7 +3,7 @@ package com.lorenzomarci.sosring
 import android.app.NotificationManager
 
 /**
- * Prudent restore (spec §9): during an alert the app sets Do Not Disturb to "allow all". On
+ * Prudent restore: during an alert the app sets Do Not Disturb to "allow all". On
  * restore, it puts back the saved filter only if the phone is still in the state the app imposed;
  * a different filter means the user changed Do Not Disturb during the alert, and that choice wins.
  *

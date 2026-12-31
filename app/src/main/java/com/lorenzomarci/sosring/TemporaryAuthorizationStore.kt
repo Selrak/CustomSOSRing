@@ -8,7 +8,11 @@ data class PendingEscalation(
     val notificationKey: String,
     val authorizationId: String,
     val startedAtMillis: Long,
-    val contactIsVip: Boolean
+    val contactIsVip: Boolean,
+    /** The sender, to know which access applies to them when a step is due. Erased with the reminder. */
+    val app: MessageApp? = null,
+    val senderName: String? = null,
+    val senderNumber: String? = null
 )
 
 /**
@@ -21,11 +25,31 @@ class TemporaryAuthorizationStore(context: Context) {
 
     fun all(): List<TemporaryAuthorization> = TemporaryAuthorizationCodec.decode(prefs.getString(KEY_LIST, "[]"))
 
+    /** An access whose people changed must recognise its conversations again. */
     fun save(list: List<TemporaryAuthorization>) {
+        val changed = TemporaryAuthorizationPolicy.withOtherPeople(all(), list)
+        if (changed.isNotEmpty()) {
+            val bindings = obj(KEY_BINDINGS)
+            bindings.keys().asSequence().toList().filter { bindings.optString(it) in changed }.forEach { bindings.remove(it) }
+            put(KEY_BINDINGS, bindings)
+        }
         prefs.edit().putString(KEY_LIST, TemporaryAuthorizationCodec.encode(list)).apply()
     }
 
     fun upsert(a: TemporaryAuthorization) = save(all().filterNot { it.id == a.id } + a)
+
+    /** One list, shared by the app and the home screen widget. */
+    fun shortcuts(): List<AccessShortcut> = TemporaryAuthorizationCodec.decodeShortcuts(prefs.getString(KEY_SHORTCUTS, "[]"))
+
+    fun saveShortcuts(list: List<AccessShortcut>) {
+        prefs.edit().putString(KEY_SHORTCUTS, TemporaryAuthorizationCodec.encodeShortcuts(list)).apply()
+    }
+
+    /** Night hours of every "except at night" access. */
+    var nightHours: NightHours
+        get() = NightHours(prefs.getInt(KEY_NIGHT_START, NightHours.DEFAULT.startMinute),
+            prefs.getInt(KEY_NIGHT_END, NightHours.DEFAULT.endMinute))
+        set(value) = prefs.edit().putInt(KEY_NIGHT_START, value.startMinute).putInt(KEY_NIGHT_END, value.endMinute).apply()
 
     fun revoke(id: String) = save(all().map { if (it.id == id) it.copy(revoked = true) else it })
 
@@ -54,14 +78,16 @@ class TemporaryAuthorizationStore(context: Context) {
         get() = prefs.getString(KEY_ESCALATION, null)?.let {
             runCatching {
                 val o = JSONObject(it)
-                PendingEscalation(o.getString("key"), o.getString("auth"), o.getLong("start"), o.optBoolean("vip"))
+                PendingEscalation(o.getString("key"), o.getString("auth"), o.getLong("start"), o.optBoolean("vip"),
+                    MessageApp.fromStorageId(o.optString("app")), o.optString("name").ifBlank { null }, o.optString("number").ifBlank { null })
             }.getOrNull()
         }
         set(value) {
             prefs.edit().apply {
                 if (value == null) remove(KEY_ESCALATION) else putString(KEY_ESCALATION, JSONObject()
                     .put("key", value.notificationKey).put("auth", value.authorizationId)
-                    .put("start", value.startedAtMillis).put("vip", value.contactIsVip).toString())
+                    .put("start", value.startedAtMillis).put("vip", value.contactIsVip)
+                    .put("app", value.app?.storageId).put("name", value.senderName).put("number", value.senderNumber).toString())
             }.apply()
         }
 
@@ -71,6 +97,9 @@ class TemporaryAuthorizationStore(context: Context) {
     companion object {
         private const val PREFS = "temporary_authorizations"
         const val KEY_LIST = "list"
+        private const val KEY_SHORTCUTS = "shortcuts"
+        private const val KEY_NIGHT_START = "night_start"
+        private const val KEY_NIGHT_END = "night_end"
         private const val KEY_BINDINGS = "bindings"
         private const val KEY_EVENTS = "last_events"
         private const val KEY_ESCALATION = "escalation"

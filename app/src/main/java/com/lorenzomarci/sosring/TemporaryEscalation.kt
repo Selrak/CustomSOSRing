@@ -47,14 +47,23 @@ object TemporaryEscalation {
             cancel(context, "authorization ended")
             return
         }
+        val night = store.nightHours
+        if (!TemporaryAuthorizationPolicy.isAvailable(auth, now, night)) {
+            cancel(context, "night")
+            return
+        }
         val elapsed = ((now - pending.startedAtMillis) / 60_000.0).roundToInt()
         val volume = EscalationPlan.volumeAt(settings, pending.contactIsVip, elapsed)
         if (volume == null) {
             cancel(context, "reached 100 %")
             return
         }
-        Log.i(TAG, "Escalating reminder: minute $elapsed at $volume%")
-        CallMonitorService.playTemporaryMessageAlert(context, volume, vibrateOnly = false)
+        if (EscalationPlan.isOverruled(pending, store.all(), now, night)) {
+            Log.i(TAG, "Escalating reminder: minute $elapsed silent, another access applies")
+        } else {
+            Log.i(TAG, "Escalating reminder: minute $elapsed at $volume%")
+            CallMonitorService.playTemporaryMessageAlert(context, volume, vibrateOnly = false)
+        }
         scheduleNext(context, pending, settings, elapsed)
     }
 

@@ -56,7 +56,7 @@ object TemporaryAuthorizationForm {
         escalation = if (d.escalationOn) EscalationSettings(
             d.escalationDurationMinutes ?: 0, d.escalationFrequencyMinutes ?: 0, d.afterMaximum
         ) else null
-    )
+    ).copy(activatedMillis = now)
 
     fun numbers(text: String): List<String> = text.split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }
 
