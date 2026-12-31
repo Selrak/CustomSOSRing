@@ -14,6 +14,8 @@ Répondre en français. Dépôt public : ni secret, ni numéro réel, ni donnée
 - Une entrée de roadmap réalisée en **disparaît** et passe dans la spec et l'architecture, dans le même commit que le code.
 - Une idée de l'utilisateur entre dans la roadmap même s'il n'en demande pas la réalisation. Priorité proposée si elle n'est pas donnée.
 - Ne pas répéter une information dans deux documents : mettre un lien. Ne pas créer d'autre document de suivi.
+- **La roadmap n'est pas une spécification** : ses entrées sont volontairement incomplètes. Avant d'écrire dans la spec ou de coder, poser à l'utilisateur toutes les questions nécessaires (conflits, cas particuliers qui se produisent vraiment), avec une réponse proposée pour chacune. Ne pas trancher seul, ne pas inventer de cas théoriques.
+- Séparer le moteur (règles, sans écran) et l'interface : une passe de questions, de spec et de code pour chacun.
 - Les numéros (R… pour la roadmap, T… pour les essais) ne sont jamais réutilisés.
 
 ## Travail

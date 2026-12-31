@@ -2,38 +2,30 @@
 
 Ce qui n'existe pas encore. Une fois réalisée, une entrée **disparaît d'ici** et passe dans la [spécification](SPECIFICATION.md) et [l'architecture](ARCHITECTURE.md). Les essais à faire sont dans le [journal](JOURNAL_ESSAIS.md).
 
+Rien ici n'est une spécification complète : les questions ouvertes sont posées à Selrak avant de passer dans la spec, puis dans le code.
+
 Chaque entrée dit d'où elle vient : **idée** (demande de Selrak) ou **constat** (défaut ou limite relevé). Les priorités sont proposées par Claude, sauf celle de la refonte de l'interface ; à corriger librement.
 
 ## Priorité élevée
 
+### R18. Moteur des accès temporaires — idée, 31/12/2026
+Les règles nécessaires à la refonte, **à traiter avant R1 et séparément** : questions, spec, code et tests unitaires, sans toucher aux écrans.
+
+- **R18.1 Plusieurs accès pour la même personne.** « Sam vibre jusqu'à dimanche » et « Sam sonne pendant 30 min » coexistent, visibles côte à côte. Aujourd'hui, si la conversation WhatsApp est déjà associée au premier, le second est ignoré. Règle de priorité à décider.
+- **R18.2 Plusieurs personnes** dans un même accès.
+- **R18.3 Prolonger** : +30 min, ou +1 jour pour un accès « jusqu'à tel jour ».
+- **R18.4 Fin un jour donné**, 23 h par défaut, et **« Sauf la nuit »**, active par défaut dans ce cas. Heures de nuit dans les préférences générales, reprises d'Android si possible : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
+- **R18.5 Raccourcis** : une seule liste enregistrée, commune à l'application et au widget.
+- **R18.6 « Tout le monde »** : tout contact ou numéro, connu ou non ; tout appel, de toutes les applications de communication, fait vibrer ou sonner. Les appels WhatsApp et autres ne sont pas gérés aujourd'hui et ne se voient que par leur notification : à étudier application par application. Le plus gros morceau, proposé en dernier.
+
 ### R1. Refonte de l'interface — idée, 31/12/2026
-Phase en cours, au stade des maquettes (2ᵉ version). Décisions de Selrak du 31/12/2026, sauf mention contraire.
+Après R18. Au stade des maquettes ; l'essentiel est validé par Selrak.
 
-**R1.1 Un seul écran d'accueil.** On s'écarte des écrans de SOS Ring. Très compact, sans navigation complexe : accès en cours, raccourcis, VIP repliés sur une ligne, préférences derrière la roue dentée.
-
-**R1.2 Accès en cours.** Fin affichée, « Arrêter », prolongation : **+30 min**, ou **+1 jour** pour un accès « jusqu'à tel jour ». Un bouton « Ajouter » crée un accès, indépendamment des raccourcis.
-
-**R1.3 Raccourcis.** « Sam vibre pendant la prochaine heure » en une touche.
-- Une seule liste, affichée dans l'application et dans le widget.
-- Un bouton « Ajouter » distinct crée un raccourci **sans** activer l'accès, sauf demande.
-- Appui long : modifier le raccourci (ou le supprimer).
-- Toucher un raccourci actif prolonge l'accès, avec « Annuler ».
-- Proposé, à confirmer : un raccourci « jusqu'à dimanche » vise toujours le prochain dimanche.
-
-**R1.4 Panneau d'un accès**, à la place des 9 touches actuelles pour « Sam vibre pendant 1 h ».
-- Contacts fréquents ou probables proposés d'emblée ; **plusieurs personnes** possibles dans un même accès.
-- Durées courantes, sans fin, ou « Jusqu'à… ». Alerte : Vibre ou Sonne.
-- Appels autorisés par défaut, comme les messages. Case « Garder en raccourci ».
-- Repliés : appels, messages, relance, début.
-
-**R1.5 « Jusqu'à… » un jour.** Un calendrier, fin à **23 h** par défaut, réglable. Option **« Sauf la nuit »**, active par défaut dans ce cas : pas d'alerte de cet accès pendant la nuit, les VIP n'en sont pas affectés.
-- Heures de nuit dans les préférences générales, reprises d'Android si possible. Android n'offre pas, à notre connaissance, d'accès au mode Coucher d'une autre application ; le prochain réveil, lui, est lisible et pourrait proposer la fin de nuit. À vérifier sur le S25.
-
-**R1.6 « Tout le monde ».** Tout contact ou numéro, connu ou non : tout appel, de **toutes les applications de communication**, fait vibrer ou sonner.
-- Nouveau : les appels WhatsApp et autres ne sont pas gérés aujourd'hui. Ils ne se voient que par leur notification ; à étudier application par application.
-- À décider : les messages aussi, ou les appels seulement (proposé : appels seulement).
-
-**R1.7 Widget** d'écran d'accueil Android, avec les mêmes raccourcis.
+- **R1.1 Un seul écran d'accueil**, très compact, sans navigation complexe. On s'écarte des écrans de SOS Ring. De haut en bas : **raccourcis**, accès en cours, VIP repliés sur une ligne ; préférences derrière la roue dentée.
+- **R1.2 Accès en cours** : fin affichée, prolonger, « Arrêter ». Un bouton « Ajouter » crée un accès, indépendamment des raccourcis. Deux accès de la même personne apparaissent côte à côte.
+- **R1.3 Raccourcis** en une touche : « Sam vibre pendant la prochaine heure ». Un bouton « Ajouter » distinct crée un raccourci sans activer l'accès, sauf demande. Appui long : modifier ou supprimer. Toucher un raccourci actif prolonge, avec « Annuler ».
+- **R1.4 Panneau d'un accès**, à la place des 9 touches actuelles pour « Sam vibre pendant 1 h » : contacts fréquents ou probables d'emblée, plusieurs personnes, durées courantes ou « Jusqu'à… » avec calendrier, Vibre ou Sonne, case « Garder en raccourci ». Repliés : appels, messages, relance, début. Appels et messages autorisés par défaut.
+- **R1.5 Widget** d'écran d'accueil Android, avec les mêmes raccourcis.
 
 ### R2. Un VIP n'alerte pas au maximum — constat, 31/12/2026
 La décision du 18/12 dit : un VIP déclenche toujours le maximum. Or la montée progressive héritée de SOS Ring est active à l'installation et plafonne à **80 %**, en partant de 10 %. C'est le cas sur le S25. À décider : la désactiver par défaut, ou la faire monter à 100 %.
@@ -44,7 +36,7 @@ Si le téléphone est déjà audible, l'application n'ajoute pas de son. C'est v
 ## Priorité moyenne
 
 ### R4. Modifier un accès existant — idée
-Changer durée, messages, appels ou relance sans révoquer puis recréer. À traiter avec R1.2.
+Changer durée, messages, appels ou relance sans révoquer puis recréer. À traiter avec R18.
 
 ### R5. Revue des écrans — idée, 20/12/2026
 - Traduction française, avec la règle de concision.

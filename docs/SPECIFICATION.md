@@ -75,7 +75,7 @@ Un numéro est nécessaire pour les SMS et les appels, facultatif pour WhatsApp.
 
 - **SMS et appels** : par le numéro, quel que soit son format (`06…`, `+33 6…`, `0033…`, `+33 (0)6…`).
 - **WhatsApp** : par le nom affiché, sans tenir compte des accents ni de la casse, dès le premier message.
-- Deux accès au même nom : le message alerte, avec les réglages les plus insistants.
+- Deux accès pour la même personne, ou au même nom : le message alerte, avec les réglages les plus insistants. Exception : si la conversation est déjà associée à l'un d'eux, celui-là s'applique seul jusqu'à sa fin. Pour les appels, l'option la plus sonore l'emporte.
 - Une personne non autorisée qui porte exactement le même nom affiché alerte aussi. À l'inverse, un nom différent de celui de WhatsApp n'alerte pas.
 - Les groupes sont ignorés.
 
