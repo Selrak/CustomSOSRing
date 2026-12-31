@@ -23,6 +23,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
 | T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
 | T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche avec photo visible | « Vibre » et VIP deux fois par WhatsApp sont essayés |
+| T49 | Un appel vers le compte WhatsApp inactif du S25 : relever, pendant la sonnerie, si le texte de la notification contient le nom de l'appelant | Décide si R37 est faisable |
 | T46 | Laisser-passer « Sonne » seul (aucune vibration), puis « Vibre » + « Sonne » : un appel et un message chacun | Tests unitaires seulement |
 | T45b | Appel ordinaire masqué, puis appel Telegram : le secours des appels WhatsApp non identifiés ne doit pas se déclencher | Tests unitaires seulement |
 | T47 | Journal des évènements en réel : un appel et un message de chaque sorte, exporter, effacer ; appel d'un VIP avant déverrouillage | Simulé sur le Mac ; sur le S25, seule l'écriture au démarrage est vérifiée |
@@ -35,7 +36,11 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 ## 31/12/2026 — VIP qui appelle par WhatsApp (T44b, première partie)
 
-Deux vrais appels WhatsApp d'un VIP, 14 s entre les deux sonneries, téléphone en silencieux. L'appelant avait aussi un laisser-passer « vibre ».
+Quatre vrais appels WhatsApp d'un VIP, téléphone en silencieux. L'appelant avait aussi un laisser-passer « vibre ».
+
+**Compte appelé inactif dans WhatsApp (18:23:17 et 18:23:36) : aucune alerte**, limite connue ([spécification](SPECIFICATION.md), § 2.1). WhatsApp a bien affiché une notification d'appel à chaque fois, mais Android n'a signalé aucun appel, et ces deux appels ne sont ni comptés, ni écrits dans le journal de l'application. Leur texte n'a pas été relevé (T49).
+
+**Compte appelé actif (18:24:03 et 18:24:17) : réussi.**
 
 - 1ᵉʳ appel : pas d'alerte d'urgence ; vibration normale, due au laisser-passer.
 - 2ᵉ appel : alerte d'urgence, son à 80 % et vibration forte ; tout est remis à la fin de l'appel.
