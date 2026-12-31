@@ -27,6 +27,10 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 31/12/2026 — Installation des photos sur le S25
+
+Surveillance **non relancée** après `adb install -r` : ordre `MY_PACKAGE_REPLACED` marqué `SKIPPED` par Android, dans `dumpsys activity broadcasts history`. Relancée en ouvrant l'application (R30). Vérifier `isForeground=true` après chaque installation.
+
 ## 31/12/2026 — Installation du nouvel accueil sur le S25
 
 | N° | Essai | Résultat | Conclusion |

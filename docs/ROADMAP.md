@@ -14,6 +14,9 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste 
 - **R18.4 Heures de nuit reprises d'Android** : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
 - **R18.6 « Tout le monde », appels des autres applications** : les appels WhatsApp et autres ne sont pas gérés et ne se voient que par leur notification. À étudier application par application, en dernier. Groupes : voir R19.
 
+### R30. La surveillance peut rester arrêtée après une mise à jour — constat, 31/12/2026
+Le 31/12 à 15:28, Android a supprimé sans le livrer l'ordre qui relance la surveillance après une installation. Les VIP n'étaient plus surveillés, sans aucun avertissement, jusqu'à l'ouverture de l'application 90 s plus tard. Les installations précédentes du jour s'étaient bien passées. Proposition : relancer aussi quand Android reconnecte l'écoute des notifications, ce qu'il a fait 1 s après l'installation ; s'il refuse, afficher « Surveillance arrêtée : ouvre l'application ». À vérifier sur le téléphone : cette relance peut être refusée en arrière-plan.
+
 ### R24. Notifications des laisser-passer actifs — idée, 31/12/2026
 - **Notification générale** persistante : « Des laisser-passer sont actifs ». La toucher ouvre l'application.
 - **Notifications individuelles**, en option dans les préférences : une par laisser-passer actif. La toucher ouvre l'application et fait clignoter le laisser-passer concerné.
