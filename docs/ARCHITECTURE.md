@@ -1,0 +1,75 @@
+# Choix d'architecture
+
+Pourquoi le code est fait ainsi, au vu de la [spécification](SPECIFICATION.md). Le code est dans `app/src/main/java/com/lorenzomarci/sosring/`.
+
+## 1. Un fork qui reste proche de l'original
+
+- **Amont** : JackRushante/SOSRing, tag v2.25.1, commit `f4b962c`. Licence GPL-3.0-or-later, mentions conservées.
+- **Branches** : `main` garde la référence amont ; `development` reçoit le travail du fork, par PR fusionnées avec un commit de fusion.
+- **Variante `custom`** : reprend les sources de la variante `fdroid`, avec son propre identifiant (`fr.selrak.appelsurgents`) pour s'installer à côté de l'original. Le paquet Kotlin garde le nom d'origine, ce qui facilite les comparaisons avec l'amont.
+- **Aucune fusion automatique** de l'amont : chaque intégration est une décision. Un cherry-pick partiel ne fait pas avancer la référence.
+- **Moteur d'appels d'origine conservé** (`RepeatCallTracker`), modifié seulement sur besoin démontré et couvert par des tests.
+- Ancien projet `Selrak/urgence-sonnerie` : laissé intact, sa spec a servi de source.
+
+## 2. Principe : la règle d'un côté, Android de l'autre
+
+Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Plan`, sans dépendance à l'état du téléphone. Les services Android lisent l'état, appellent la règle, exécutent. Les règles se testent donc sur le Mac, sans téléphone. C'est le style de SOS Ring, prolongé.
+
+| Rôle | Fichiers |
+|---|---|
+| Surveillance des appels, son, vibration, restauration | `CallMonitorService` |
+| Compteur d'appels répétés | `RepeatCallPolicy`, `RepeatCallStore` |
+| Lecture des notifications de messages | `VipMessageNotificationListener` |
+| Accès temporaires : règles et format | `TemporaryAuthorization.kt` |
+| Accès temporaires : saisie, stockage, écran | `TemporaryAuthorizationForm`, `…Store`, `…sFragment` |
+| Relance | `EscalationPlan`, `TemporaryEscalation`, `SwipeReadPolicy` |
+| Création par partage | `ShareToTemporaryActivity`, `SharedContactParser`, `PhoneBookLookup` |
+| Avant déverrouillage | `BootReceiver`, `LockedCallService`, `DirectBootSnapshot`, `RingtoneCache` |
+
+## 3. Choix, un par un
+
+### Alerter
+- **Son sur le flux d'alarme** : seul flux qui traverse silencieux et Ne pas déranger sur tous les appareils. On ne touche ni au mode de sonnerie ni au volume de sonnerie : il n'y a que deux réglages à remettre, volume d'alarme et filtre Ne pas déranger.
+- **Rien si le téléphone est déjà audible** (`AudioOverridePolicy`) : évite deux sonneries superposées.
+- **État sauvegardé avant l'alerte** : si Android tue l'application en pleine alerte, le service remet tout en place à son retour.
+- **Restauration prudente** (`DndRestorePolicy`) : on ne remet l'ancien filtre que si le téléphone est encore dans l'état que nous avons imposé. Le volume d'alarme, lui, est toujours remis : une touche de volume pressée pendant l'alerte veut dire « silence », pas « change mon réveil ».
+- **Vibration à 255, usage alarme** (`AlertVibrationPolicy`) : l'usage média d'origine peut être atténué par les réglages Samsung.
+
+### Compter les appels
+- **Garde de 2 s contre les appels renvoyés par le réseau** (`REPRESENTATION_MS`) : sur O2 Allemagne en itinérance, un appel refusé revient environ 1 s après. Un humain ne rappelle pas si vite : l'établissement seul prend 2,2 à 3,4 s, mesurés.
+- **Historique haché, horloge monotone** : aucun numéro sur le disque, et un changement d'heure ne fausse pas la fenêtre.
+- **Processus mort pendant un appel** : issue inconnue, donc appel oublié plutôt que supposé manqué.
+
+### Reconnaître un contact
+- **WhatsApp par le nom** : la notification ne donne qu'un identifiant anonyme (`…@lid`), pas de numéro. Après la première reconnaissance, on mémorise le lien entre l'empreinte de la conversation et l'accès.
+- **Pas d'appairage** pour les accès temporaires : il consommerait le premier message, souvent le seul.
+- **Homonymes : le plus insistant gagne** : le message vient forcément d'un contact autorisé, mieux vaut trop alerter que se taire.
+- **Partage par « Exporter la discussion »** : seul chemin de WhatsApp vers le menu de partage d'Android ; « Partager le contact » reste interne à WhatsApp. On ne lit que le sujet, jamais l'archive. Modifier WhatsApp est exclu (conditions d'utilisation, risque pour le compte).
+- **Partage reçu** : contenus `content://` seulement, 64 Ko au plus, pour qu'une autre application ne puisse pas nous faire lire un fichier quelconque.
+
+### Relancer
+- **Alarmes exactes** (`USE_EXACT_ALARM`) : seul moyen de tenir une fréquence en minutes quand le téléphone est en veille. Repli sur des alarmes approximatives si refusé.
+- **Lecture déduite du retrait de la notification** : aucune application de messagerie ne signale autrement qu'un message est lu. Seule compte la notification qui porte la relance, pas le résumé de groupe de WhatsApp.
+- **Vérification au retour de l'écoute** : si la notification a disparu pendant que l'application n'écoutait plus, la relance s'arrête au lieu de sonner sans fin.
+- **Une seule relance à la fois** : simplicité assumée, à revoir à l'usage.
+
+### Fonctionner avant le premier déverrouillage
+- Avant le code, Android ne donne accès qu'au stockage « protégé par l'appareil ». Une **copie minimale** des réglages d'appel y est tenue à jour à chaque changement (`DirectBootSnapshot`), ainsi qu'une copie des sonneries (`RingtoneCache`, noms de fichiers hachés).
+- **Service séparé** (`LockedCallService`) plutôt que le service principal, qui a besoin du stockage chiffré. Il s'efface dès le déverrouillage. Même règle de suspension que le service normal.
+- Contrepartie : les numéros des VIP sont lisibles avant déverrouillage par l'application. Sans eux, impossible de reconnaître l'appelant.
+
+### Stocker
+- Préférences Android et JSON : volumes minuscules, pas besoin de base. Les accès temporaires ont leur propre fichier, séparé des VIP. L'ancien format à un seul numéro reste lu.
+- Une liste illisible n'est jamais réécrite : un défaut de lecture ne doit pas effacer les données.
+
+## 4. Compiler, signer, vérifier
+
+- JDK 17, `compileSdk` et `targetSdk` 34, `minSdk` 29, arm64 seulement. Ne pas monter `targetSdk` sans essais sur le téléphone.
+- `bash scripts/build-baseline.sh` sur le Mac comme sur GitHub ; la CI tourne à chaque arrivée sur `development`, pas sur les PR.
+- **Signature** : clé persistante hors du dépôt, lue dans l'environnement ou `local.properties`. Un chemin de clé faux arrête la compilation au lieu de signer avec une clé jetable, qui rendrait la mise à jour impossible. Les deux secrets de la CI ne sont pas renseignés : ses APK ont une clé jetable.
+- **Dépôt public** : ni secret, ni numéro réel, ni donnée personnelle, y compris dans les tests et les docs.
+- Outil d'essai sur téléphone : `scripts/device-test/devtest.py`, mode d'emploi dans le [journal](JOURNAL_ESSAIS.md).
+
+## 5. Veille de l'amont
+
+`.github/workflows/sosring-upstream-watch.yml` compare chaque mois le tag de référence à l'amont, et tient à jour **une seule** issue. En cas d'erreur, il échoue plutôt que d'annoncer à tort « rien de nouveau ». Il ne tourne pas encore : GitHub n'exécute un workflow planifié que depuis la branche par défaut (`main`), et il n'est que sur `development`. Après intégration complète d'une version, avancer `UPSTREAM_BASE`.

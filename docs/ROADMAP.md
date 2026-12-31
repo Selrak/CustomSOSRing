@@ -1,0 +1,94 @@
+# Roadmap
+
+Ce qui n'existe pas encore. Une fois réalisée, une entrée **disparaît d'ici** et passe dans la [spécification](SPECIFICATION.md) et [l'architecture](ARCHITECTURE.md). Les essais à faire sont dans le [journal](JOURNAL_ESSAIS.md).
+
+Chaque entrée dit d'où elle vient : **idée** (demande de Selrak) ou **constat** (défaut ou limite relevé). Les priorités sont proposées par Claude, sauf celle de la refonte de l'interface ; à corriger librement.
+
+## Priorité élevée
+
+### R1. Refonte de l'interface — idée, 31/12/2026
+Phase en cours. L'interface actuelle demande trop d'étapes. Trois demandes :
+
+- **R1.1 Créer un accès plus vite.** Aujourd'hui, « Sam vibre pendant 1 h » demande au moins 9 touches : ouvrir l'application, menu, Temporary access, Add, Pick from contacts, contact, 1 h, Vibration only, Save.
+- **R1.2 Prolonger à volonté** un accès en cours, par exemple +30 min.
+- **R1.3 Raccourcis permanents en un clic.** « Sam vibre pendant la prochaine heure » est un bouton toujours disponible : une touche, l'accès est en place.
+
+À décider : où vivent les raccourcis (haut de l'application, widget, appui long sur l'icône, réglages rapides) ; ce que fait une 2ᵉ touche sur un raccourci déjà actif (prolonger ou arrêter) ; quelle confirmation donner.
+
+### R2. Un VIP n'alerte pas au maximum — constat, 31/12/2026
+La décision du 18/12 dit : un VIP déclenche toujours le maximum. Or la montée progressive héritée de SOS Ring est active à l'installation et plafonne à **80 %**, en partant de 10 %. C'est le cas sur le S25. À décider : la désactiver par défaut, ou la faire monter à 100 %.
+
+### R3. La relance ne sonne pas si le téléphone n'est pas en silencieux — constat, 31/12/2026
+Si le téléphone est déjà audible, l'application n'ajoute pas de son. C'est voulu pour le message lui-même, que WhatsApp fait déjà sonner, mais pas pour les relances suivantes : elles vibrent sans son. Trouvé en lisant le code, à confirmer sur le téléphone.
+
+## Priorité moyenne
+
+### R4. Modifier un accès existant — idée
+Changer durée, messages, appels ou relance sans révoquer puis recréer. À traiter avec R1.2.
+
+### R5. Revue des écrans — idée, 20/12/2026
+- Traduction française, avec la règle de concision.
+- Passer tous les écrans en revue, hérités compris, et retirer ce que le contexte dit déjà.
+- Décider du sort des fonctions héritées inutiles ici : partage de position, Telegram, association de conversations et sons des messages de VIP (sans effet aujourd'hui).
+- Dire clairement que les messages des VIP n'alertent pas.
+- Montrer l'état : surveillance active, autorisations manquantes, optimisation de batterie, fonctionnement avant déverrouillage.
+
+### R6. Défauts du formulaire et des écrans — constats, 20/12/2026
+- L'aide du champ numéro est coupée et passe pour une valeur ; dire que le numéro est facultatif pour WhatsApp.
+- Rien ne montre que le formulaire continue plus bas.
+- Les champs de la relance n'ont pas d'étiquette une fois remplis.
+- Ouvert par un partage, l'écran a pour titre « Appels urgents » au lieu de « Temporary access ».
+- L'option « balayer compte comme une lecture » n'est pas réglable à l'écran.
+- Fausse alerte héritée « Android may pause SOS Ring… », affichée alors que l'option est sans objet sur le S25.
+
+### R7. Bouton « Arrêter » sur une relance — idée, 20/12/2026
+Prévu dans la spec d'origine, jamais réalisé. Aujourd'hui il faut lire le message ou révoquer l'accès.
+
+### R8. Nouveautés de SOS Ring — idée
+- **Activer la veille mensuelle** : mettre le workflow sur `main`, activer Actions et les issues, le lancer une fois à la main et vérifier l'issue et la notification.
+- **Écran dans l'application**, avec pastille du nombre de versions non lues :
+  - versions stables publiées après la référence, lues directement sur l'API publique de GitHub, sans clé ; notes officielles et lien, jamais traitées comme du HTML exécutable ; préversions ignorées ;
+  - « Marquer comme lue », « Tout marquer comme lu », état conservé après redémarrage et mise à jour ; ouvrir la liste ne marque rien comme lu ; une version modifiée après lecture ne redevient pas non lue ;
+  - une version lue reste visible, une version intégrée sort de la liste ;
+  - référence, date de dernière vérification, bouton « Actualiser », « Copier pour analyse » (aucun envoi automatique à une IA) ;
+  - vérification mensuelle en tâche de fond, sans requête à chaque affichage de l'accueil ; hors ligne ou en erreur, garder le dernier état connu, ne jamais afficher zéro ;
+  - indépendant de la surveillance des appels.
+  - Tests : compteur, pagination, erreurs réseau, notes vides ou très longues, doublons, mode avion.
+
+### R9. Fiabilité — constats, 20/12/2026
+- **Sonnerie avant déverrouillage** : une sonnerie ajoutée par l'utilisateur ou propre à un contact peut ne pas se copier ; seul le journal technique le dit. À vérifier, puis avertir. Une sonnerie changée dans Contacts n'est recopiée qu'au prochain démarrage du service.
+- **Ne pas déranger** : s'il se termine seul pendant une alerte, il est remis à tort ; si une plage commence pendant l'alerte, la notification dit à tort que l'utilisateur l'a changé. Cette notification devrait être discrète.
+- **Test manquant** : rien ne vérifie que l'heure de fin d'appel arrive au moteur, dont dépend la garde de 2 s.
+
+### R10. Alignement 16 Ko — constat, 20/12/2026
+`libmaplibre.so` (carte) et `libimage_processing_util_jni.so` (appareil photo) ne respectent pas une exigence des Android récents. Les mettre à jour, ou les retirer si le partage de position disparaît (R5). **Obligatoire avant toute diffusion.**
+
+## Priorité basse
+
+### R11. Proposer un accès à l'arrivée d'un message — idée, 20/12/2026
+Une notification de l'application quand un contact non autorisé écrit, avec « Faire vibrer pour ce contact pendant 30 min ». À évaluer à l'usage. Ne pas notifier chaque message ; désactivable.
+
+### R12. Relances de plusieurs contacts à la fois — constat
+Un message de B remplace la relance de A, même non lue.
+
+### R13. Vibration seule et relance — à décider
+Un accès en « vibration seule » avec relance vibre au premier message, puis **sonne** aux relances. Voulu ou non ?
+
+### R14. Tri des messages par une IA sur l'appareil — idée, 20/12/2026
+Après la V1. Juger l'urgence d'un message d'un contact autorisé. En complément seulement, jamais seul moyen d'être joint : urgences manquées, manipulation par le texte, comportement imprévisible.
+
+### R15. Relance pour les urgences incertaines — idée, 20/12/2026
+Étendre la relance croissante au-delà des messages des accès temporaires.
+
+### R16. Petits défauts techniques — constats, 20/12/2026
+- Recherche dans le répertoire sur le fil principal pendant un partage.
+- Le formulaire prérempli se rouvre si Android a tué l'application entre-temps.
+- Les listes de conversations reconnues grossissent sans limite.
+- Les accès temporaires ne sont pas dans la sauvegarde.
+
+### R17. Tests automatiques d'interface — constat, 20/12/2026
+Aucun test ne couvre les écrans. À faire une fois la refonte stabilisée.
+
+## V1.0
+
+Atteinte quand les priorités élevées sont closes, que la campagne finale du [journal](JOURNAL_ESSAIS.md) est passée et que l'application a servi plusieurs jours sans régression.

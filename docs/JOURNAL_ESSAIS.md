@@ -1,0 +1,111 @@
+# Journal des essais
+
+Essais sur le vrai téléphone, leurs trouvailles et leurs conclusions, du plus récent au plus ancien. Un essai garde son numéro (T1, T2…) quand on le refait. Les tests simulés ne remplacent jamais un essai réel.
+
+Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française (FR) et une allemande (DE). « État restauré » : mode de sonnerie, volume d'alarme et Ne pas déranger identiques avant et après.
+
+## À faire
+
+| N° | Essai | Pourquoi |
+|----|-------|----------|
+| T19 | Repos réel d'une nuit : `night-call --at 04:00`, puis `attempts` et `idle-proof --at 04:00` le matin | Deux tentatives sans appel, voir les 21 et 22/12. Mac **sur secteur, capot ouvert**, téléphone débranché |
+| T9b, T9c, T28 | À refaire avec les correctifs de relecture | Vérifiés par les tests unitaires seulement ; l'APK du S25 date d'avant (20/12, 17:56) |
+| T30 | Relance, téléphone en sonnerie normale | Confirmer le défaut R3 de la [roadmap](ROADMAP.md) |
+| T20 | Deux accès au même nom, une réponse WhatsApp | Campagne finale. Attendu : réglages les plus insistants |
+| T11b | A puis B sur la même ligne | Campagne finale. Demande un 2ᵉ téléphone |
+| T31 | Changer la sonnerie, redémarrer, appel VIP avant déverrouillage (ancienne sonnerie) ; déverrouiller, redémarrer, rappeler (nouvelle) | Campagne finale, une seule fois |
+| — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
+
+**Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
+
+**À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 31/12/2026 — Relecture du code pour la spécification
+
+Pas d'essai sur téléphone. Deux écarts trouvés : l'alerte VIP plafonne à 80 % (R2), la relance ne sonne pas si le téléphone est déjà audible (R3).
+
+## 22/12/2026 — Nuit, 2ᵉ tentative
+
+| N° | Résultat | Conclusion |
+|----|----------|------------|
+| T19 | **Pas d'appel.** Mac sur batterie toute la nuit, réveillé 51 min après l'heure | L'annulation en cas de retard fonctionne. Le secteur est indispensable |
+
+## 21/12/2026 — Nuit, 1ʳᵉ tentative
+
+| N° | Résultat | Conclusion |
+|----|----------|------------|
+| T19 | **Pas d'appel.** Le Mac avait dormi en soirée et la minuterie `sleep` ne compte pas ce temps | Remplacée par `night-call`, à l'heure de l'horloge |
+
+Trouvaille : le téléphone entre bien en veille profonde (dès 23:27). À 03:21, l'écran s'est allumé seul 7 s sur les Paramètres, cause inconnue.
+
+## 20/12/2026 — Relecture indépendante des lots 1 à 4
+
+Rien de bloquant. Corrigé, avec tests unitaires (387 au total) : pause et heures calmes ignorées avant déverrouillage ; service d'avant déverrouillage qui pouvait survivre au déverrouillage ; partage de fiche vide sur Android 10 à 12 ; balayage d'une notification privée non reconnu comme lecture ; relance sans fin si le message disparaît pendant une coupure d'écoute ; dernière alerte sautée si elle arrive en retard. Le reste est dans la roadmap (R9, R12, R13, R16).
+
+## 20/12/2026 — Accès temporaires
+
+| N° | Essai | Résultat | Conclusion |
+|----|-------|----------|------------|
+| T21 | `temp-add … --escalation 4,2`, puis `whatsapp`, contact jamais associé | Reconnu par le nom au 1ᵉʳ message, 40 %, vibration brève, état restauré | OK |
+| T22 | Appel, « vibration seule » | Vibration normale, ni son ni alerte d'urgence | OK |
+| T23 | Relance non lue, contact non VIP | 40, 70, 100 % à 0, 2 et 4 min, puis arrêt | OK |
+| T24 | Conversation ouverte pendant une relance | Relance arrêtée 7 s après l'alerte, plus rien ensuite | OK |
+| T25 | Créer et révoquer depuis l'écran | Conforme, « 7 alerts » affiché en direct | OK |
+| T26 | Partage depuis WhatsApp, puis fiche contact (simulée par ADB) | Export : nom seul. Fiche : nom et numéro | OK. « Partager le contact » reste interne à WhatsApp |
+| T27 | Ajout par contact à un, puis plusieurs numéros | Numéros pris ou proposés à cocher | OK (essai de Selrak) |
+| T28 | Notification balayée, téléphone verrouillé, texte visible | Relance arrêtée après 40 et 60 % | OK. Texte masqué : tests unitaires seulement |
+| T29 | Dates personnalisées | « From 17:52 until 18:52 », révocable | OK (essai de Selrak) |
+
+## 20/12/2026 — Vibration et avant déverrouillage
+
+| N° | Essai | Résultat | Conclusion |
+|----|-------|----------|------------|
+| T17 | Vibration de l'alerte, `dumpsys vibrator_manager` | Amplitude 1.0, usage alarme | OK |
+| T9b | `adb reboot`, appel sans déverrouiller | Alerte 0,03 s après la sonnerie, passage de relais au déverrouillage | OK. Le 18/12, aucune alerte : l'application ne démarrait pas |
+| T9c | Idem, avec la sonnerie de l'utilisateur | Sonnerie habituelle, état restauré | OK |
+| T18 | Repos simulé (`deviceidle force-idle`, catégorie `restricted`) | Alerte normale en veille profonde | OK. Ne remplace pas T19 |
+| T8 | Écouteurs Bluetooth | Haut-parleur et écouteurs ensemble | OK, entendu en usage réel |
+
+## 20/12/2026 — Moteur d'appels
+
+| N° | Essai | Résultat | Conclusion |
+|----|-------|----------|------------|
+| T10 | `--account de scenario second-call` | Alerte dès le 1ᵉʳ appel : le réseau le renvoie 1 s après | A conduit à la garde de 2 s |
+| T10b | Idem après correction | 1ᵉʳ silencieux, 2ᵉ alerte | OK |
+| T11 | `scenario a-then-b`, deux lignes | Logique correcte ; alerte parasite due au même retour d'appel, ici après 46 s sans réponse | OK, cause traitée |
+| T12 | Ne pas déranger changé pendant l'alerte | Choix gardé et signalé | OK |
+| T13b | `whatsapp`, message d'un VIP | Pas d'alerte | OK, règle du 20/12 |
+| T14 | SMS d'un VIP | Alertait | Comportement supprimé depuis |
+| T15 | `scenario window-edge` | 2ᵉ appel à 293,7 s : alerte | OK |
+| T16 | `scenario de-redelivery` | Appel renvoyé par le réseau, aucune alerte | OK, garde vérifiée en réel |
+
+## 18/12/2026 — Application d'origine sur le S25
+
+| N° | Essai | Résultat | Conclusion |
+|----|-------|----------|------------|
+| T1 | `scenario first-call` en silencieux et Ne pas déranger | Alerte en 0,2 s, alarme à 12/15, état restauré | OK. 12/15 = 80 %, voir R2 |
+| T2 | `scenario second-call` | 1ᵉʳ silencieux, 2ᵉ alerte | OK |
+| T3 | `scenario answered-resets` | 2ᵉ silencieux | OK |
+| T4 | `scenario window-expired` | 2ᵉ silencieux | OK |
+| T5 | `scenario non-vip` | Aucun changement | OK |
+| T6 | T2 avec `--lock` | Comme T2 | OK |
+| T7 | T2 avec `--kill --lock` | Service revenu en 1 s, comme T2 | OK |
+| T9a | Redémarrage puis déverrouillage | Service relancé seul, alerte | OK |
+| T13 | WhatsApp d'un VIP | Alertait | Comportement supprimé le 20/12 |
+
+## Ce qu'on a appris
+
+**Réseau DE (O2) en itinérance en France.** Un appel refusé ou sans réponse revient environ 1 s après, comme un nouvel appel. Android montre que le réseau clôt l'appel (SIP 408) puis en renvoie un. Écartés : SOS Ring officiel, Multicard, renvois d'appel, appels Wi-Fi. Sans VoLTE, la ligne devient injoignable en itinérance : essai non concluant. Jamais vu sur la ligne FR.
+
+**WhatsApp.** Ne donne pas de numéro, seulement un identifiant `…@lid`. Si la conversation est ouverte sur le Mac, la réponse y est lue et la notification du téléphone disparaît.
+
+**Android.** L'état d'appel se lit SIM par SIM. Avant le premier déverrouillage, l'USB est coupé : seul ADB par Wi-Fi répond, sur un nouveau port. Après un arrêt forcé, Android relance aussitôt l'écoute des notifications ; une écriture concurrente a une fois effacé les VIP.
+
+## Mode d'emploi de l'outil
+
+`python3 -I scripts/device-test/devtest.py …` ; `--help` donne les commandes. Il lit identifiants et numéros dans `~/.config/twilio.env` (FR) et `~/.config/twilio-de.env` (DE), hors du dépôt.
+
+- **Prévenir avant de faire sonner** : quelle ligne, combien de fois, en silencieux ou en alerte complète.
+- `config` écrit les réglages deux fois, relit, et garde des sauvegardes datées dans `~/.config/appelsurgents/prefs-backups/`. La remise à zéro du compteur n'est pas toujours effective : espacer les scénarios d'une fenêtre.
+- **Appels** : un compte Twilio d'essai par ligne, qui n'appelle que cette ligne. `Timeout` et `Twiml` refusés : on refuse ou décroche par ADB.
+- **WhatsApp** : la commande `whatsapp` écrit au bac à sable Twilio depuis le S25, qui répond tout seul. Seul le compte WhatsApp FR y est relié ; la commande refuse d'écrire si elle ne reconnaît pas la conversation.
