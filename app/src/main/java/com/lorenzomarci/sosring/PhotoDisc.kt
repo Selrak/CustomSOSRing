@@ -27,6 +27,14 @@ object PhotoDiscPolicy {
         else -> DiscKind.NONE
     }
 
+    /** WhatsApp's silhouette for someone without a visible photo: nearly the whole picture in three flat colours. */
+    fun isPlaceholder(argb: IntArray): Boolean {
+        val opaque = argb.filter { it ushr 24 > 200 }
+        if (opaque.isEmpty()) return true
+        val biggest = opaque.groupingBy { it and 0xF0F0F0 }.eachCount().values.sortedDescending().take(3).sum()
+        return biggest >= opaque.size * 0.9
+    }
+
     /** Start angle of the first slice: left half, top third, top left quarter. */
     fun firstAngle(count: Int): Float = when (count) { 2 -> 90f; 3 -> 210f; else -> 180f }
 

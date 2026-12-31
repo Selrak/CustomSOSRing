@@ -68,6 +68,8 @@ class VipMessageNotificationListener : NotificationListenerService() {
     @Suppress("DEPRECATION")
     private fun handleNotification(sbn: StatusBarNotification, callback: String) {
         if (sbn.packageName == packageName) return
+        // The phone app shows its calls too, but those are told apart by Android itself.
+        if (sbn.notification?.category == Notification.CATEGORY_CALL && !isIncomingAppCall(sbn)) CallMonitorService.getInstance()?.onOtherAppCall()
         val app = VipMessageNotificationPolicy.appForPackage(sbn.packageName, defaultSmsPackage()) ?: return
         val notification = sbn.notification ?: return
         if (isIncomingAppCall(sbn)) {

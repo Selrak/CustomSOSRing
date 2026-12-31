@@ -19,12 +19,11 @@ Un appel WhatsApp compte comme un appel standard ([spécification](SPECIFICATION
 - **Une option dans « Plus de réglages » pour les distinguer** : à préciser, par exemple les ignorer dans un laisser-passer donné.
 - **Compte WhatsApp inactif** du téléphone : la notification de l'appel ne montre pas l'appelant dans son titre ; son texte pendant la sonnerie reste à voir.
 
-### R41. Appel WhatsApp sans appelant connu — idée, 31/12/2026
-Si les notifications de WhatsApp sont bloquées, ou l'accès de l'application aux notifications retiré, Android signale l'appel sans dire de qui. (Une notification seulement silencieuse reste lisible.)
-- **Laisser-passer** : secours décidé par Selrak. Si un laisser-passer de moins d'un jour alerte pour les appels, **tous** les appels WhatsApp sans appelant connu alertent comme lui.
-- **VIP** : ne pas sonner au maximum pour un inconnu, ni compter un appel inconnu. Proposition : prévenir dès le premier appel WhatsApp non identifié (« les appels WhatsApp des VIP ne seront pas reconnus »). Les appels ordinaires des VIP ne sont pas touchés.
-- Autres voies cherchées : le [filtrage d'appels](https://developer.android.com/reference/android/telecom/CallScreeningService) d'Android ne mentionne pas ces appels ; le [service d'appel](https://developer.android.com/reference/android/telecom/InCallService) demande de remplacer l'application Téléphone ou d'être associé à une montre. Écartées, sauf avis contraire.
-- À vérifier : distinguer un appel WhatsApp inconnu d'un appel ordinaire masqué ; délai d'attente de la notification avant le secours (2 s proposées).
+### R42. Vibre, sonne, ou les deux — idée, 31/12/2026
+Pouvoir cocher « Vibre » et « Sonne » ensemble. Aujourd'hui un seul choix, et « Sonne » fait **déjà les deux**, sans le dire. À préciser : « Sonne » seul deviendrait-il un son sans vibration ; que deviennent les laisser-passer et raccourcis déjà réglés sur « Sonne » (proposition : les deux cochés, donc rien ne change).
+
+### R43. Journal des évènements dans l'application — idée, 31/12/2026
+Un journal complet, lisible dans l'application : appels et messages vus, décision prise et pourquoi, alertes, laisser-passer créés, prolongés, arrêtés ou expirés, pause, surveillance arrêtée ou relancée, autorisations perdues. À préciser : durée de conservation, noms et numéros visibles ou non, export, effacement, présence dans la sauvegarde.
 
 ### R39. Choisir le nombre d'appels qui fait sonner un VIP — idée, 31/12/2026
 Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas risquer de casser l'alerte des VIP**, dont le mode « au 2ᵉ appel » est éprouvé. Premier examen du code, sans rien changer :

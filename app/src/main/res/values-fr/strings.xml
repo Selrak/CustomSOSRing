@@ -88,6 +88,7 @@
     <string name="home_auto_revoke_open">Ouvrir</string>
     <string name="home_auto_revoke_dismiss">Ne plus afficher</string>
     <string name="home_warn_battery_unrestricted">L’économie de batterie peut arrêter la surveillance.</string>
+    <string name="notice_unknown_call">Un appel WhatsApp est arrivé sans nom. Active les notifications de WhatsApp, sinon ses appels VIP ne seront pas reconnus.</string>
     <string name="home_warn_action_fix">Corriger</string>
     <string name="notif_service_channel_name">Surveillance des appels</string>
     <string name="notif_service_channel_desc">Notification permanente de l’application</string>

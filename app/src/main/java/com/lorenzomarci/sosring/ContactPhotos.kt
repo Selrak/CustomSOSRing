@@ -92,7 +92,15 @@ object ContactPhotos {
     }
 
     private fun fromWhatsApp(context: Context, p: AccessPerson): Bitmap? =
-        file(context, p.name)?.takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) }
+        file(context, p.name)?.takeIf { it.isFile }?.let { f ->
+            BitmapFactory.decodeFile(f.path)?.let { photo -> if (isPlaceholder(photo)) null.also { f.delete() } else photo }
+        }
+
+    private fun isPlaceholder(photo: Bitmap): Boolean {
+        val pixels = IntArray(photo.width * photo.height)
+        photo.getPixels(pixels, 0, photo.width, 0, 0, photo.width, photo.height)
+        return PhotoDiscPolicy.isPlaceholder(pixels)
+    }
 
     /** Keeps the photo of a WhatsApp notification, if its sender is one of [people]. */
     fun keepFromWhatsApp(context: Context, notification: Notification, sender: android.app.Person?, name: String?, numbers: Set<String> = emptySet()) {
@@ -110,6 +118,10 @@ object ContactPhotos {
                 val target = file(app, person.name) ?: return@execute
                 if (System.currentTimeMillis() - target.lastModified() < KEEP_MS || fromCard(app, person) != null) return@execute
                 val photo = icon.loadDrawable(app)?.toBitmap(SIZE, SIZE) ?: return@execute
+                if (isPlaceholder(photo)) {
+                    Log.i(TAG, "WhatsApp photo is the default silhouette: not kept")
+                    return@execute
+                }
                 target.parentFile?.mkdirs()
                 target.outputStream().use { photo.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 val name = TemporaryAuthorizationPolicy.normalizeName(person.name)

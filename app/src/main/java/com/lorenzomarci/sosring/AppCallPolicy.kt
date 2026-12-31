@@ -37,6 +37,18 @@ object AppCallPolicy {
         }
     }
 
+    /** How long WhatsApp's notification may take before the caller counts as unknown (0.3 s measured). */
+    const val WAIT_FOR_CALLER_MS = 2_000L
+    private const val DAY_MS = 24 * 60 * 60_000L
+
+    /**
+     * Back-up when nothing says who calls (WhatsApp's notifications blocked): the call alerts like
+     * the last activated access of a day at most that lets calls through, whoever it is for.
+     */
+    fun unknownCallMode(list: List<TemporaryAuthorization>, now: Long, night: NightHours): TemporaryCallMode =
+        TemporaryAuthorizationPolicy.callMode(
+            list.filter { a -> a.endMillis != null && a.endMillis - a.startMillis <= DAY_MS }, now, night) { true }
+
     private fun sameName(a: String?, b: String): Boolean {
         val wanted = TemporaryAuthorizationPolicy.normalizeName(a)
         return wanted.isNotEmpty() && wanted == TemporaryAuthorizationPolicy.normalizeName(b)

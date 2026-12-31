@@ -22,7 +22,8 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
 | T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
-| T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche ; photo prise dans l'appel | Seul « vibre » est essayé. Refaire aussi T2 : le code des appels a changé |
+| T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche avec photo visible | Seul « vibre » est essayé. Refaire aussi T2 : le code des appels a changé |
+| T45 | Appel WhatsApp avec les notifications de WhatsApp bloquées, sous un laisser-passer court ; appel ordinaire masqué ; appel Telegram | Secours des appels non identifiés : tests unitaires seulement |
 | T43 | Message Telegram d'une personne en laisser-passer | Telegram jamais essayé ; Twilio ne le propose pas |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
@@ -39,6 +40,8 @@ Compte actif, téléphone en silencieux, laisser-passer « vibre », appelant ab
 | Deux appels, avant la création du laisser-passer | Reconnus, aucune alerte |
 | Appel manqué | Vibre 0,3 s après le début de la sonnerie, s'arrête à la fin |
 | Appel décroché | Vibre, s'arrête au décroché ; Android signale bien le décroché |
+
+Photo prise dans un appel suivant : c'était la silhouette par défaut de WhatsApp, pas une photo ; elle est ignorée depuis.
 
 État final inchangé, confirmé aussi par Selrak. Reste : un laisser-passer « sonne », un VIP, un vrai proche.
 

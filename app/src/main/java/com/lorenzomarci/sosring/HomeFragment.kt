@@ -472,6 +472,10 @@ class HomeFragment : Fragment() {
             })
         }
         if (missing.isNotEmpty()) return missing
+        if (prefs.unknownAppCall) return listOf(Notice(R.string.notice_unknown_call, R.string.home_warn_action_fix) {
+            prefs.unknownAppCall = false // Comes back with the next unknown call.
+            startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, "com.whatsapp"))
+        })
         val autoRevoke = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !context.packageManager.isAutoRevokeWhitelisted
         val battery = !(context.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(context.packageName)
         return when (HomeWarningPolicy.decide(true, false, autoRevoke, battery, prefs.autoRevokeWarningDismissed)) {

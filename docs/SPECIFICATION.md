@@ -90,6 +90,9 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 - Une personne non autorisée qui porte exactement le même nom affiché alerte aussi. À l'inverse, un nom différent de celui de WhatsApp n'alerte pas.
 - **Appels WhatsApp** : par le numéro si WhatsApp l'affiche ou si le nom affiché est dans le répertoire ; sinon par le nom affiché.
 - Les groupes sont ignorés.
+- **Appel WhatsApp sans appelant connu**, quand les notifications de WhatsApp sont bloquées ou l'accès aux notifications retiré. Après 2 s d'attente :
+  - il alerte comme le dernier laisser-passer activé, d'une durée d'un jour au plus, qui autorise les appels, quelle que soit la personne. Sans un tel laisser-passer, rien ;
+  - il ne compte pas pour les VIP et ne les fait pas sonner. S'il existe un VIP, une notification et l'accueil avertissent que ses appels WhatsApp ne seront pas reconnus ; « Corriger » ouvre les réglages de notification de WhatsApp. L'avertissement disparaît au premier appel WhatsApp reconnu.
 
 ### 3.4 Plusieurs accès pour la même personne
 
@@ -115,7 +118,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 
 ### 3.7 Photos
 
-- Une petite photo ronde précède le nom sur les raccourcis, les accès « En cours » et les VIP. Celle de la **fiche contact** d'abord ; à défaut, celle de **WhatsApp**, prise dans la notification d'un de ses messages ou de ses appels : elle n'apparaît donc qu'après son prochain message ou appel WhatsApp.
+- Une petite photo ronde précède le nom sur les raccourcis, les accès « En cours » et les VIP. Celle de la **fiche contact** d'abord ; à défaut, celle de **WhatsApp**, prise dans la notification d'un de ses messages ou de ses appels : elle n'apparaît donc qu'après son prochain message ou appel WhatsApp. La silhouette que WhatsApp montre quand la photo n'est pas visible est ignorée.
 - **Deux à quatre personnes** partagent le rond : moitiés, tiers ou quarts. La part de qui n'a pas de photo reste vide.
 - **Plus de quatre**, ou plusieurs sans aucune photo : une icône de groupe. **Tout le monde** : une petite terre.
 - **Une personne sans photo** : rien. Dans une liste, sa place reste vide pour que les noms soient alignés ; si personne n'a de photo, la place disparaît.

@@ -63,4 +63,19 @@ class AppCallPolicyTest {
         t.onIdle(10_000)
         assertTrue(ring("camille", 60_000)!!.shouldRing)
     }
+
+    @Test fun anUnknownCallerAlertsLikeAShortAccessOnly() {
+        val hour = 3_600_000L; val now = 10 * hour
+        fun mode(vararg a: TemporaryAuthorization) = AppCallPolicy.unknownCallMode(a.toList(), now, night)
+        val short = access("a", "Camille", null, TemporaryCallMode.VIBRATE_ONLY, now - hour, now + hour)
+        assertEquals(TemporaryCallMode.VIBRATE_ONLY, mode(short))
+        assertEquals("a whole day", TemporaryCallMode.VIBRATE_ONLY, mode(short.copy(endMillis = short.startMillis + 24 * hour)))
+        assertEquals("longer", TemporaryCallMode.NONE, mode(short.copy(endMillis = short.startMillis + 24 * hour + 1)))
+        assertEquals("no end", TemporaryCallMode.NONE, mode(short.copy(endMillis = null)))
+        assertEquals("over", TemporaryCallMode.NONE, mode(short.copy(endMillis = now - 1)))
+        assertEquals("stopped", TemporaryCallMode.NONE, mode(short.copy(stoppedMillis = now - 1)))
+        assertEquals("messages only", TemporaryCallMode.NONE, mode(short.copy(callMode = TemporaryCallMode.NONE)))
+        assertEquals("the last activated", TemporaryCallMode.RING_AND_VIBRATE,
+            mode(short, access("b", "Sam", null, TemporaryCallMode.RING_AND_VIBRATE, now - 1, now + hour)))
+    }
 }
