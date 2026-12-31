@@ -85,7 +85,7 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 ## 4. Compiler, signer, vérifier
 
 - JDK 17, `compileSdk` et `targetSdk` 34, `minSdk` 29, arm64 seulement. Ne pas monter `targetSdk` sans essais sur le téléphone.
-- `bash scripts/build-baseline.sh` sur le Mac comme sur GitHub ; la CI tourne à chaque arrivée sur `development`, pas sur les PR.
+- **On compile sur le Mac**, bien plus rapide. GitHub ne compile que sur demande, quand on travaille depuis le téléphone sans le Mac : pousser le commit voulu sur la branche `build-apk` (`git push -f origin HEAD:build-apk`), puis prendre l'APK dans les fichiers du run. Une branche dédiée, car le lancement manuel de GitHub exige que le workflow soit sur `main`.
 - **Signature** : clé persistante hors du dépôt, lue dans l'environnement ou `local.properties`. Un chemin de clé faux arrête la compilation au lieu de signer avec une clé jetable, qui rendrait la mise à jour impossible. Les deux secrets de la CI ne sont pas renseignés : ses APK ont une clé jetable.
 - **Dépôt public** : ni secret, ni numéro réel, ni donnée personnelle, y compris dans les tests et les docs.
 - Outil d'essai sur téléphone : `scripts/device-test/devtest.py`, mode d'emploi dans le [journal](JOURNAL_ESSAIS.md).

@@ -1,8 +1,11 @@
 name: SOS Ring baseline APK
 
+# On demand only: the builds are made on the Mac. When working from the phone:
+#   git push -f origin HEAD:build-apk
+# (workflow_dispatch alone needs this file on the default branch, main.)
 on:
   push:
-    branches: [development]
+    branches: [build-apk]
   workflow_dispatch:
 
 permissions:
