@@ -4,20 +4,11 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.appcompat.app.AppCompatDelegate
-import java.util.Calendar
 import org.json.JSONArray
 import org.json.JSONObject
 
 data class VipContact(val name: String, val number: String,
     val ringtoneEnabled: Boolean = true, val callAlertMode: CallAlertMode = CallAlertMode.INHERIT)
-
-data class QuietRule(
-    val days: Set<Int>,    // Calendar.MONDAY(2)..SUNDAY(1)
-    val startHour: Int,
-    val startMinute: Int,
-    val endHour: Int,
-    val endMinute: Int
-)
 
 enum class AppPalette {
     INDACO,
@@ -76,15 +67,12 @@ class PrefsManager(context: Context) {
         const val MESSAGE_SOUND_DEFAULT = 0
         const val MESSAGE_SOUND_CONTACT = 1
 
-        private const val KEY_MUTE_UNTIL = "mute_until_timestamp"
+        const val KEY_MUTE_UNTIL = "mute_until_timestamp"
         private const val KEY_OVERRIDE_SOUND_TYPE = "override_sound_type"
         const val SOUND_TYPE_RINGTONE = 0
         const val SOUND_TYPE_NOTIFICATION = 1
 
         val DEFAULT_CONTACTS = emptyList<VipContact>()
-
-        private const val KEY_QUIET_RULES = "quiet_rules"
-        const val MAX_QUIET_RULES = 10
 
         private const val KEY_LAST_PERM_WARNING = "last_perm_warning"
         private const val KEY_AUTO_REVOKE_WARNING_DISMISSED = "auto_revoke_warning_dismissed"
@@ -97,7 +85,8 @@ class PrefsManager(context: Context) {
         private const val KEY_THEME_MODE = "theme_mode"
     }
 
-    var isServiceEnabled: Boolean
+    /** True once the permissions were granted and the monitoring started: it then restarts by itself. */
+    var monitoringSetUp: Boolean
         get() = prefs.getBoolean(KEY_SERVICE_ENABLED, false)
         set(value) = setCallPreference(KEY_SERVICE_ENABLED, value)
 
@@ -193,19 +182,15 @@ class PrefsManager(context: Context) {
             .putInt(KEY_MESSAGE_SOUND_TYPE, if (value == MESSAGE_SOUND_CONTACT) MESSAGE_SOUND_CONTACT else MESSAGE_SOUND_DEFAULT)
             .apply()
 
-    var muteUntilTimestamp: Long
+    /** End of the pause of the temporary accesses, [PausePolicy.UNTIL_LIFTED], or 0. */
+    var pauseUntil: Long
         get() = prefs.getLong(KEY_MUTE_UNTIL, 0L)
-        set(value) = setCallPreference(KEY_MUTE_UNTIL, value)
-
-    val isMuted: Boolean
-        get() {
-            val until = muteUntilTimestamp
-            val muted = MutePolicy.isMuted(until, System.currentTimeMillis())
-            if (!muted && until != 0L) {
-                muteUntilTimestamp = 0L
-            }
-            return muted
+        set(value) {
+            prefs.edit().putLong(KEY_MUTE_UNTIL, value).apply()
+            ShortcutWidget.refresh(appContext)
         }
+
+    val isPaused: Boolean get() = PausePolicy.isPaused(pauseUntil, System.currentTimeMillis())
 
     var overrideSoundType: Int
         get() = prefs.getInt(KEY_OVERRIDE_SOUND_TYPE, SOUND_TYPE_RINGTONE)
@@ -253,51 +238,6 @@ class PrefsManager(context: Context) {
 
     fun normalizeNumber(number: String): String = PhoneUtils.normalize(number)
 
-    fun getQuietRules(): List<QuietRule> {
-        val json = prefs.getString(KEY_QUIET_RULES, null) ?: return emptyList()
-        return try {
-            val arr = JSONArray(json)
-            (0 until arr.length()).map { i ->
-                val obj = arr.getJSONObject(i)
-                val daysArr = obj.getJSONArray("days")
-                val days = (0 until daysArr.length()).map { daysArr.getInt(it) }.toSet()
-                QuietRule(
-                    days = days,
-                    startHour = obj.getInt("startHour"),
-                    startMinute = obj.getInt("startMinute"),
-                    endHour = obj.getInt("endHour"),
-                    endMinute = obj.getInt("endMinute")
-                )
-            }
-        } catch (e: Exception) {
-            emptyList()
-        }
-    }
-
-    fun saveQuietRules(rules: List<QuietRule>) {
-        val arr = JSONArray()
-        rules.forEach { r ->
-            arr.put(JSONObject().apply {
-                put("days", JSONArray(r.days.toList()))
-                put("startHour", r.startHour)
-                put("startMinute", r.startMinute)
-                put("endHour", r.endHour)
-                put("endMinute", r.endMinute)
-            })
-        }
-        setCallPreference(KEY_QUIET_RULES, arr.toString())
-    }
-
-    fun isInQuietPeriod(): Boolean {
-        val rules = getQuietRules()
-        if (rules.isEmpty()) return false
-
-        val cal = Calendar.getInstance()
-        val currentDay = cal.get(Calendar.DAY_OF_WEEK)
-        val currentTime = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-        return QuietHoursPolicy.isQuiet(rules, currentDay, currentTime)
-    }
-
     var lastPermWarningMs: Long
         get() = prefs.getLong(KEY_LAST_PERM_WARNING, 0L)
         set(value) = prefs.edit().putLong(KEY_LAST_PERM_WARNING, value).apply()
@@ -318,10 +258,10 @@ class PrefsManager(context: Context) {
         get() = prefs.getInt(KEY_SAVED_DND_FILTER, NotificationManager.INTERRUPTION_FILTER_ALL)
         set(value) = prefs.edit().putInt(KEY_SAVED_DND_FILTER, value).apply()
 
-    /** Location sharing was removed on 31/12/2026: erase the positions, keys and history it left behind. */
-    fun eraseLocationSharingData() {
+    /** Location sharing and quiet hours were removed on 31/12/2026: erase what they left behind. */
+    fun eraseRemovedFeatures() {
         val leftovers = listOf("own_phone_number", "ntfy_server_url", "ntfy_auth_token", "user_passphrase",
-            "passphrase_created_at", "location_logs", "pending_update_token").filter { prefs.contains(it) }
+            "passphrase_created_at", "location_logs", "quiet_rules", "pending_update_token").filter { prefs.contains(it) }
         if (leftovers.isNotEmpty()) prefs.edit().apply { leftovers.forEach { remove(it) } }.apply()
         listOf("sosring_unifiedpush", "sosring_replay", "sosring_p2p_notices", "sosring_peers", "sosring_live_budget")
             .forEach { appContext.deleteSharedPreferences(it) }

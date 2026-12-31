@@ -6,27 +6,20 @@ import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageButton
 import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.fragment.app.Fragment
-import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.timepicker.MaterialTimePicker
-import com.google.android.material.timepicker.TimeFormat
 import com.lorenzomarci.sosring.databinding.FragmentSettingsBinding
-import java.util.Calendar
 
 class SettingsFragment : Fragment() {
 
     private var _binding: FragmentSettingsBinding? = null
     private val binding get() = _binding!!
     private lateinit var prefs: PrefsManager
-    private val quietRules = mutableListOf<QuietRule>()
     private var pendingExportPassword: String? = null
 
     private val exportLauncher = registerForActivityResult(
@@ -53,8 +46,8 @@ class SettingsFragment : Fragment() {
         setupVolumeSlider()
         CallAlertSettingsUi.bind(binding.callAlertSettings.root, prefs)
         setupSoundType()
-        setupMessageAlerts()
-        setupQuietHours()
+        setupNight()
+        binding.btnPrivacy.setOnClickListener { (activity as? MainActivity)?.open(PrivacyFragment()) }
         setupBackup()
     }
 
@@ -165,56 +158,18 @@ class SettingsFragment : Fragment() {
         }
     }
 
-    private fun setupMessageAlerts() {
-        if (!VipMessageAlerts.supported) {
-            binding.cardMessageAlerts.visibility = View.GONE
-            return
+    private fun setupNight() {
+        val store = TemporaryAuthorizationStore(requireContext())
+        fun show() {
+            binding.btnNightStart.text = getString(R.string.night_from, AccessLabels.clock(requireContext(), store.nightHours.startMinute))
+            binding.btnNightEnd.text = getString(R.string.night_to, AccessLabels.clock(requireContext(), store.nightHours.endMinute))
         }
-        binding.cardMessageAlerts.visibility = View.VISIBLE
-        binding.switchMessageSound.isChecked = prefs.messageSoundEnabled
-        updateMessageSoundControls(prefs.messageSoundEnabled)
-        binding.switchMessageSound.setOnCheckedChangeListener { _, enabled ->
-            prefs.messageSoundEnabled = enabled
-            updateMessageSoundControls(enabled)
-            if (!enabled) CallMonitorService.getInstance()?.suspendMessageAlert()
+        show()
+        binding.btnNightStart.setOnClickListener {
+            pickTime(store.nightHours.startMinute) { store.nightHours = store.nightHours.copy(startMinute = it); show() }
         }
-        binding.sliderMessageVolume.value = prefs.messageVolumePercent.toFloat()
-        binding.tvMessageVolumeValue.text = "${prefs.messageVolumePercent}%"
-        binding.sliderMessageVolume.addOnChangeListener { _, value, _ ->
-            prefs.messageVolumePercent = value.toInt()
-            binding.tvMessageVolumeValue.text = "${value.toInt()}%"
-        }
-        when (prefs.messageSoundType) {
-            PrefsManager.MESSAGE_SOUND_CONTACT -> binding.rbMessageContactSound.isChecked = true
-            else -> binding.rbMessageDefaultSound.isChecked = true
-        }
-        binding.rgMessageSoundType.setOnCheckedChangeListener { _, checkedId ->
-            prefs.messageSoundType = when (checkedId) {
-                R.id.rbMessageContactSound -> PrefsManager.MESSAGE_SOUND_CONTACT
-                else -> PrefsManager.MESSAGE_SOUND_DEFAULT
-            }
-        }
-    }
-
-    private fun updateMessageSoundControls(enabled: Boolean) {
-        binding.sliderMessageVolume.isEnabled = enabled
-        binding.rgMessageSoundType.isEnabled = enabled
-        binding.rbMessageDefaultSound.isEnabled = enabled
-        binding.rbMessageContactSound.isEnabled = enabled
-        binding.tvMessageVolumeValue.alpha = if (enabled) 1f else 0.45f
-        binding.sliderMessageVolume.alpha = if (enabled) 1f else 0.45f
-        binding.rgMessageSoundType.alpha = if (enabled) 1f else 0.45f
-    }
-
-    private fun setupQuietHours() {
-        loadQuietRules()
-
-        binding.btnAddQuietRule.setOnClickListener {
-            if (quietRules.size >= PrefsManager.MAX_QUIET_RULES) {
-                Toast.makeText(requireContext(), getString(R.string.quiet_max_rules), Toast.LENGTH_SHORT).show()
-            } else {
-                showAddQuietRuleDialog()
-            }
+        binding.btnNightEnd.setOnClickListener {
+            pickTime(store.nightHours.endMinute) { store.nightHours = store.nightHours.copy(endMinute = it); show() }
         }
     }
 
@@ -252,7 +207,6 @@ class SettingsFragment : Fragment() {
                 messageSoundEnabled = prefs.messageSoundEnabled,
                 messageSoundType = prefs.messageSoundType,
                 contacts = prefs.getContacts(),
-                quietRules = prefs.getQuietRules(),
                 callAlertMode = prefs.callAlertMode,
                 repeatCallWindowMinutes = prefs.repeatCallWindowMinutes,
                 escalateCallVolume = prefs.escalateCallVolume,
@@ -373,162 +327,12 @@ class SettingsFragment : Fragment() {
         bindCallVolume()
         CallAlertSettingsUi.bind(binding.callAlertSettings.root, prefs)
         prefs.saveContacts(config.contacts)
-        prefs.saveQuietRules(config.quietRules)
 
         Toast.makeText(requireContext(), getString(R.string.backup_import_success), Toast.LENGTH_SHORT).show()
 
-        if (prefs.isServiceEnabled) {
+        if (prefs.monitoringSetUp) {
             CallMonitorService.stop(requireContext())
             CallMonitorService.start(requireContext())
-        }
-    }
-
-    private fun loadQuietRules() {
-        quietRules.clear()
-        quietRules.addAll(prefs.getQuietRules())
-        refreshQuietRulesUI()
-    }
-
-    private fun refreshQuietRulesUI() {
-        val container = binding.quietRulesContainer
-        container.removeAllViews()
-
-        quietRules.forEachIndexed { index, rule ->
-            val itemView = LayoutInflater.from(requireContext()).inflate(R.layout.item_quiet_rule, container, false)
-            val tvDays = itemView.findViewById<TextView>(R.id.tvRuleDays)
-            val tvTime = itemView.findViewById<TextView>(R.id.tvRuleTime)
-            val btnDelete = itemView.findViewById<ImageButton>(R.id.btnDeleteRule)
-
-            tvDays.text = formatRuleDays(rule)
-            tvTime.text = formatRuleTime(rule)
-            btnDelete.setOnClickListener { deleteQuietRule(index, rule) }
-            container.addView(itemView)
-        }
-
-        binding.btnAddQuietRule.isEnabled = quietRules.size < PrefsManager.MAX_QUIET_RULES
-    }
-
-    private fun formatRuleDays(rule: QuietRule): String {
-        if (rule.days.size == 7) return getString(R.string.quiet_every_day)
-        val dayNames = mapOf(
-            Calendar.MONDAY to getString(R.string.day_mon),
-            Calendar.TUESDAY to getString(R.string.day_tue),
-            Calendar.WEDNESDAY to getString(R.string.day_wed),
-            Calendar.THURSDAY to getString(R.string.day_thu),
-            Calendar.FRIDAY to getString(R.string.day_fri),
-            Calendar.SATURDAY to getString(R.string.day_sat),
-            Calendar.SUNDAY to getString(R.string.day_sun)
-        )
-        val orderedDays = listOf(
-            Calendar.MONDAY, Calendar.TUESDAY, Calendar.WEDNESDAY,
-            Calendar.THURSDAY, Calendar.FRIDAY, Calendar.SATURDAY, Calendar.SUNDAY
-        )
-        val sorted = orderedDays.filter { it in rule.days }
-        if (sorted.size >= 2) {
-            val first = orderedDays.indexOf(sorted.first())
-            val last = orderedDays.indexOf(sorted.last())
-            if (last - first + 1 == sorted.size) {
-                return "${dayNames[sorted.first()]}-${dayNames[sorted.last()]}"
-            }
-        }
-        return sorted.mapNotNull { dayNames[it] }.joinToString(", ")
-    }
-
-    private fun formatRuleTime(rule: QuietRule): String {
-        val from = String.format("%02d:%02d", rule.startHour, rule.startMinute)
-        val to = String.format("%02d:%02d", rule.endHour, rule.endMinute)
-        val crossMidnight = rule.endHour * 60 + rule.endMinute <= rule.startHour * 60 + rule.startMinute
-        return if (crossMidnight) "$from - $to ${getString(R.string.quiet_next_day)}" else "$from - $to"
-    }
-
-    private fun deleteQuietRule(index: Int, rule: QuietRule) {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.quiet_delete_title))
-            .setMessage(getString(R.string.quiet_delete_msg,
-                formatRuleDays(rule),
-                String.format("%02d:%02d", rule.startHour, rule.startMinute),
-                String.format("%02d:%02d", rule.endHour, rule.endMinute)))
-            .setPositiveButton(getString(R.string.btn_remove)) { _, _ ->
-                quietRules.removeAt(index)
-                prefs.saveQuietRules(quietRules)
-                refreshQuietRulesUI()
-            }
-            .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
-    }
-
-    private fun showAddQuietRuleDialog() {
-        val view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_quiet_rule, null)
-        val chipMap = mapOf(
-            Calendar.MONDAY to view.findViewById<Chip>(R.id.chipMon),
-            Calendar.TUESDAY to view.findViewById<Chip>(R.id.chipTue),
-            Calendar.WEDNESDAY to view.findViewById<Chip>(R.id.chipWed),
-            Calendar.THURSDAY to view.findViewById<Chip>(R.id.chipThu),
-            Calendar.FRIDAY to view.findViewById<Chip>(R.id.chipFri),
-            Calendar.SATURDAY to view.findViewById<Chip>(R.id.chipSat),
-            Calendar.SUNDAY to view.findViewById<Chip>(R.id.chipSun)
-        )
-        val btnFrom = view.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnFromTime)
-        val btnTo = view.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnToTime)
-        val tvHint = view.findViewById<TextView>(R.id.tvCrossMidnightHint)
-        var fromHour = 9; var fromMinute = 0
-        var toHour = 18; var toMinute = 0
-        btnFrom.text = String.format("%02d:%02d", fromHour, fromMinute)
-        btnTo.text = String.format("%02d:%02d", toHour, toMinute)
-
-        fun updateHint() {
-            val startMin = fromHour * 60 + fromMinute
-            val endMin = toHour * 60 + toMinute
-            tvHint.visibility = if (endMin <= startMin) View.VISIBLE else View.GONE
-        }
-
-        btnFrom.setOnClickListener {
-            MaterialTimePicker.Builder()
-                .setTimeFormat(TimeFormat.CLOCK_24H)
-                .setHour(fromHour).setMinute(fromMinute)
-                .setTitleText(getString(R.string.quiet_from))
-                .build().apply {
-                    addOnPositiveButtonClickListener {
-                        fromHour = hour; fromMinute = minute
-                        btnFrom.text = String.format("%02d:%02d", hour, minute)
-                        updateHint()
-                    }
-                }.show(childFragmentManager, "from_time")
-        }
-
-        btnTo.setOnClickListener {
-            MaterialTimePicker.Builder()
-                .setTimeFormat(TimeFormat.CLOCK_24H)
-                .setHour(toHour).setMinute(toMinute)
-                .setTitleText(getString(R.string.quiet_to))
-                .build().apply {
-                    addOnPositiveButtonClickListener {
-                        toHour = hour; toMinute = minute
-                        btnTo.text = String.format("%02d:%02d", hour, minute)
-                        updateHint()
-                    }
-                }.show(childFragmentManager, "to_time")
-        }
-
-        val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.quiet_new_rule_title))
-            .setView(view)
-            .setPositiveButton(getString(R.string.btn_save), null)
-            .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
-
-        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
-            val selectedDays = chipMap.filter { it.value.isChecked }.keys
-            if (!QuietRuleValidator.isValid(selectedDays, fromHour, fromMinute, toHour, toMinute)) {
-                Toast.makeText(requireContext(), getString(R.string.quiet_invalid_rule), Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            val rule = QuietRule(selectedDays, fromHour, fromMinute, toHour, toMinute)
-            quietRules.add(rule)
-            prefs.saveQuietRules(quietRules)
-            if (prefs.isInQuietPeriod()) CallMonitorService.getInstance()?.suspendActiveAlert()
-            refreshQuietRulesUI()
-            dialog.dismiss()
         }
     }
 }

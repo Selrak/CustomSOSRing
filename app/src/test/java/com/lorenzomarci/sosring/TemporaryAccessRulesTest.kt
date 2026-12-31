@@ -163,11 +163,91 @@ class TemporaryAccessRulesTest {
         assertEquals(next, TemporaryAccessRules.extend(a, AccessExtension.Days(1), eve - 1, paris).endMillis)
     }
 
-    @Test fun endlessEndedAndRevokedAreNotExtended() {
-        val a = access("a", "Sam", sound, 0, 100)
-        for (x in listOf(a.copy(endMillis = null), a.copy(revoked = true)))
-            assertEquals(x, TemporaryAccessRules.extend(x, AccessExtension.Minutes(30), 50, paris))
-        assertEquals(a, TemporaryAccessRules.extend(a, AccessExtension.Minutes(30), 200, paris))
+    @Test fun anEndlessAccessIsNotExtended() {
+        val a = access("a", "Sam", sound, 0, null)
+        assertEquals(a, TemporaryAccessRules.extend(a, AccessExtension.Minutes(30), 50, paris))
+    }
+
+    @Test fun anEndedOrStoppedAccessStartsAgainFromNow() {
+        val a = access("a", "Sam", sound, at(31, 10), at(31, 10, 30))
+        val now = at(31, 10, 40)
+        for (x in listOf(a, a.copy(endMillis = at(31, 12), stoppedMillis = at(31, 10, 35)), a.copy(endMillis = null, stoppedMillis = at(31, 10, 35)))) {
+            val again = TemporaryAccessRules.extend(x, AccessExtension.Minutes(30), now, paris)
+            assertEquals(at(31, 11, 10), again.endMillis)
+            assertTrue(TemporaryAuthorizationPolicy.isActive(again, now))
+            assertEquals("it takes the first place, like an activation", now, again.rank)
+        }
+        val untilSunday = a.copy(endMillis = at(34, 23), untilDay = true)
+        assertEquals("one more day keeps the chosen clock time", at(36, 23),
+            TemporaryAccessRules.extend(untilSunday, AccessExtension.Days(1), at(35, 10), paris).endMillis)
+    }
+
+    // --- list
+    @Test fun anEndedAccessStaysForHalfItsDuration() {
+        fun visible(a: TemporaryAuthorization, now: Long) = TemporaryAccessRules.prune(listOf(a), now).isNotEmpty()
+        val half = access("a", "Sam", sound, 0, 30 * min)
+        assertTrue(visible(half, 44 * min))
+        assertFalse(visible(half, 45 * min))
+        val stopped = half.copy(stoppedMillis = 10 * min)
+        assertTrue(visible(stopped, 24 * min))
+        assertFalse(visible(stopped, 25 * min))
+        val endless = access("a", "Sam", sound, 0, null).copy(stoppedMillis = 0)
+        assertTrue(visible(endless, 24 * 60 * min - 1))
+        assertFalse(visible(endless, 24 * 60 * min))
+        assertTrue("a running access always stays", visible(access("a", "Sam", sound, 0, null), at(31, 0)))
+    }
+
+    @Test fun theListIsNumberedByPriorityThenPlannedThenEnded() {
+        val now = 100 * min
+        val list = listOf(
+            access("ended", "Sam", sound, 0, 90 * min), access("first", "Sam", sound, 50 * min, null),
+            access("second", "Sam", vibrate, 40 * min, null), access("planned", "Sam", sound, 200 * min, null),
+            access("stopped", "Sam", sound, 0, 300 * min).copy(stoppedMillis = 95 * min))
+        val lines = TemporaryAccessRules.display(list, now)
+        assertEquals(listOf("first", "second", "planned", "stopped", "ended"), lines.map { it.access.id })
+        assertEquals(listOf(1, 2, null, null, null), lines.map { it.number })
+        assertEquals(listOf(AccessState.RUNNING, AccessState.RUNNING, AccessState.PLANNED, AccessState.STOPPED, AccessState.ENDED), lines.map { it.state })
+    }
+
+    // --- until tonight
+    private val s23 = NightHours.DEFAULT
+    private fun tonight(now: Long) = TemporaryAccessRules.tap(emptyList(), shortcut("s", vibrate, ShortcutEnd.Tonight), now, "1", s23, paris).single()
+
+    @Test fun untilTonightEndsWhenTheNightStarts() {
+        assertEquals(at(31, 23), tonight(at(31, 18)).endMillis)
+        assertEquals("already night: the next evening", at(32, 23), tonight(at(31, 23, 30)).endMillis)
+        val a = tonight(at(31, 18))
+        val again = TemporaryAccessRules.tap(listOf(a), shortcut("s", vibrate, ShortcutEnd.Tonight), at(31, 19), "2", s23, paris).single()
+        assertEquals("a second tap only takes the first place", at(31, 23), again.endMillis)
+        assertEquals(at(31, 19), again.rank)
+        assertTrue(again.untilNight)
+    }
+
+    @Test fun untilTonightFollowsTheNightSetting() {
+        val now = at(31, 18)
+        val a = tonight(now)
+        fun follow(x: TemporaryAuthorization, start: Int, at: Long = now) =
+            TemporaryAccessRules.followNight(listOf(x), NightHours(start, 7 * 60), at, paris).single().endMillis
+        assertEquals(at(31, 22), follow(a, 22 * 60))
+        assertEquals("after midnight is still that evening", at(32, 0, 30), follow(a, 30))
+        assertEquals("and back", at(31, 22), follow(a.copy(endMillis = at(32, 0, 30)), 22 * 60))
+        assertEquals("already past: it is over", at(31, 22), follow(a, 22 * 60, at(31, 22, 30)))
+        val extended = TemporaryAccessRules.extend(a, AccessExtension.Minutes(30), now, paris)
+        assertEquals("extended by hand: no longer follows", at(31, 23, 30), follow(extended, 22 * 60))
+        assertEquals("a chosen hour does not move", at(31, 23), follow(a.copy(untilNight = false, untilDay = true), 22 * 60))
+        assertEquals("nor an ended one", at(31, 23), follow(a, 22 * 60, at(31, 23, 30)))
+    }
+
+    // --- pause
+    @Test fun thePauseSparesTheVips() {
+        assertTrue(PausePolicy.allowsAlert(fromVip = true, paused = true))
+        assertFalse(PausePolicy.allowsAlert(fromVip = false, paused = true))
+        assertTrue(PausePolicy.allowsAlert(fromVip = false, paused = false))
+        assertFalse(PausePolicy.isPaused(0, 5))
+        assertTrue(PausePolicy.isPaused(6, 5))
+        assertFalse(PausePolicy.isPaused(5, 5))
+        assertTrue(PausePolicy.isPaused(PausePolicy.UNTIL_LIFTED, at(400, 0)))
+        assertEquals(at(32, 7), PausePolicy.tomorrow(at(31, 18), s23, paris))
     }
 
     // --- shortcuts
@@ -177,49 +257,49 @@ class TemporaryAccessRulesTest {
     @Test fun oneTapStartsThenExtendsAndTakesTheFirstPlace() {
         val now = at(31, 18)
         val s = shortcut("s", vibrate, ShortcutEnd.After(60))
-        val first = TemporaryAccessRules.tap(emptyList(), s, now, "1", paris)
+        val first = TemporaryAccessRules.tap(emptyList(), s, now, "1", NightHours.DEFAULT, paris)
         assertEquals(now + 60 * min, first.single().endMillis)
         val withOther = first + access("other", "Sam", sound, now + min, null)
         assertEquals("other", whatsapp(withOther, now + 2 * min))
-        val again = TemporaryAccessRules.tap(withOther, s, now + 5 * min, "2", paris)
+        val again = TemporaryAccessRules.tap(withOther, s, now + 5 * min, "2", NightHours.DEFAULT, paris)
         assertEquals(2, again.size)
         assertEquals("1", whatsapp(again, now + 6 * min))
         assertEquals(now + 120 * min, again.first { it.id == "1" }.endMillis)
     }
 
-    @Test fun afterItsEndTheShortcutStartsANewAccess() {
+    @Test fun afterItsEndTheShortcutStartsANewAccessInPlaceOfTheEndedOne() {
         val s = shortcut("s", vibrate, ShortcutEnd.After(60))
-        val first = TemporaryAccessRules.tap(emptyList(), s, 0, "1", paris)
-        val later = TemporaryAccessRules.tap(first, s, 90 * min, "2", paris)
-        assertEquals(listOf("1", "2"), later.map { it.id })
+        val first = TemporaryAccessRules.tap(emptyList(), s, 0, "1", NightHours.DEFAULT, paris)
+        val later = TemporaryAccessRules.tap(first, s, 90 * min, "2", NightHours.DEFAULT, paris)
+        assertEquals(listOf("2"), later.map { it.id })
         assertEquals(150 * min, later.last().endMillis)
     }
 
     @Test fun untilSundayAlwaysAimsAtTheNextSunday() {
         val s = shortcut("s", vibrate, ShortcutEnd.OnDay(DayOfWeek.SUNDAY, TemporaryAccessRules.DEFAULT_END_MINUTE, true))
-        val a = TemporaryAccessRules.tap(emptyList(), s, at(31, 18), "1", paris).single()
+        val a = TemporaryAccessRules.tap(emptyList(), s, at(31, 18), "1", NightHours.DEFAULT, paris).single()
         assertEquals(at(34, 23), a.endMillis)
         assertTrue(a.untilDay && a.exceptNight)
         assertEquals("Sunday 23:30 aims at the following one", at(41, 23),
-            TemporaryAccessRules.tap(emptyList(), s, at(34, 23, 30), "2", paris).single().endMillis)
+            TemporaryAccessRules.tap(emptyList(), s, at(34, 23, 30), "2", NightHours.DEFAULT, paris).single().endMillis)
     }
 
     @Test fun aShortcutEditedWhileRunningForgetsItsFormerPeople() {
         val s = shortcut("s", vibrate, ShortcutEnd.After(60))
-        val before = TemporaryAccessRules.tap(emptyList(), s, 0, "1", paris)
+        val before = TemporaryAccessRules.tap(emptyList(), s, 0, "1", NightHours.DEFAULT, paris)
         val lea = s.copy(people = listOf(AccessPerson("Léa", emptyList())))
-        assertEquals(setOf("1"), TemporaryAuthorizationPolicy.withOtherPeople(before, TemporaryAccessRules.tap(before, lea, 5, "2", paris)))
-        assertEquals(emptySet<String>(), TemporaryAuthorizationPolicy.withOtherPeople(before, TemporaryAccessRules.tap(before, s, 5, "2", paris)))
+        assertEquals(setOf("1"), TemporaryAuthorizationPolicy.withOtherPeople(before, TemporaryAccessRules.tap(before, lea, 5, "2", NightHours.DEFAULT, paris)))
+        assertEquals(emptySet<String>(), TemporaryAuthorizationPolicy.withOtherPeople(before, TemporaryAccessRules.tap(before, s, 5, "2", NightHours.DEFAULT, paris)))
     }
 
     // --- storage
     @Test fun codecKeepsPeopleOptionsAndShortcuts() {
         val a = access("a", "Sam", sound, 5, 10).copy(
             people = listOf(AccessPerson("Sam", listOf(samNumber)), AccessPerson("Léa", emptyList())),
-            activatedMillis = 7, untilDay = true, exceptNight = true, shortcutId = "s")
+            activatedMillis = 7, untilDay = true, exceptNight = true, untilNight = true, stoppedMillis = 9, shortcutId = "s")
         val list = listOf(a, everyone("all", vibrate, 0, null))
         assertEquals(list, TemporaryAuthorizationCodec.decode(TemporaryAuthorizationCodec.encode(list)))
-        val shortcuts = listOf(shortcut("1", sound, ShortcutEnd.After(60)), shortcut("2", vibrate, ShortcutEnd.Never),
+        val shortcuts = listOf(shortcut("1", sound, ShortcutEnd.After(60)), shortcut("2", vibrate, ShortcutEnd.Never), shortcut("4", vibrate, ShortcutEnd.Tonight),
             shortcut("3", vibrate, ShortcutEnd.OnDay(DayOfWeek.SUNDAY, 1380, true)).copy(escalation = EscalationSettings(30, 5, AfterMaximum.STOP)))
         assertEquals(shortcuts, TemporaryAuthorizationCodec.decodeShortcuts(TemporaryAuthorizationCodec.encodeShortcuts(shortcuts)))
     }

@@ -4,47 +4,51 @@ import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.content.pm.PackageManager
-import android.database.Cursor
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
-import android.provider.ContactsContract
 import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.NumberPicker
+import android.widget.LinearLayout
+import android.widget.Space
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
-import androidx.recyclerview.widget.LinearLayoutManager
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.snackbar.Snackbar
 import com.lorenzomarci.sosring.databinding.FragmentHomeBinding
+import com.lorenzomarci.sosring.databinding.ItemHomeRowBinding
+import com.lorenzomarci.sosring.databinding.ItemNoticeBinding
+import com.lorenzomarci.sosring.databinding.ItemShortcutBinding
+import java.util.UUID
 
+/** The only screen of everyday use: state, shortcuts, accesses in progress, VIPs. */
 class HomeFragment : Fragment() {
 
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
     private lateinit var prefs: PrefsManager
-    private lateinit var adapter: VipNumbersAdapter
-    private val contacts = mutableListOf<VipContact>()
-    private var pairingAwaitingAccess: Pair<VipContact, MessageApp>? = null
+    private lateinit var store: TemporaryAuthorizationStore
+    private var vipsOpen = false
+    private var shown: List<Any?>? = null
 
-    private val countdownHandler = Handler(Looper.getMainLooper())
-    private val countdownRunnable = object : Runnable {
+    private val clock = Handler(Looper.getMainLooper())
+    private val tick = object : Runnable {
         override fun run() {
-            updateMuteTimerUI()
-            if (prefs.isMuted) {
-                countdownHandler.postDelayed(this, 60_000)
-            }
+            refresh()
+            clock.postDelayed(this, REFRESH_MS)
         }
     }
 
@@ -52,28 +56,15 @@ class HomeFragment : Fragment() {
         add(Manifest.permission.READ_PHONE_STATE)
         add(Manifest.permission.READ_CALL_LOG)
         add(Manifest.permission.READ_CONTACTS)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            add(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }.toTypedArray()
-
-    private val contactPickerLauncher = registerForActivityResult(
-        ActivityResultContracts.PickContact()
-    ) { uri: Uri? ->
-        uri?.let { handleContactPicked(it) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    private val permissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        updatePermissionStatus()
-        val allGranted = results.values.all { it }
-        if (allGranted) {
-            Toast.makeText(requireContext(), getString(R.string.perm_all_granted), Toast.LENGTH_SHORT).show()
-        } else {
-            Toast.makeText(requireContext(), getString(R.string.perm_some_missing), Toast.LENGTH_LONG).show()
-        }
+    private val askPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
+        // Refused twice, Android no longer asks: only the app settings can grant them.
+        if (results.any { !it.value && !shouldShowRequestPermissionRationale(it.key) }) openAppSettings()
     }
+    private val askContacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) pickVip.launch(null) }
+    private val pickVip = registerForActivityResult(ActivityResultContracts.PickContact()) { it?.let(::addPickedVip) }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
@@ -81,644 +72,362 @@ class HomeFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
         prefs = PrefsManager(requireContext())
-        setupRecyclerView()
-        setupListeners()
-        loadContacts()
+        store = TemporaryAuthorizationStore(requireContext())
+        shown = null
+        binding.homeStatus.setOnClickListener { showPauseChoice() }
+        binding.homeAddShortcut.setOnClickListener { open(AccessFragment.forShortcut()) }
+        binding.homeAddAccess.setOnClickListener { open(AccessFragment.forAccess()) }
+        binding.homeAddShortcut.contentDescription = getString(R.string.shortcut_new)
+        binding.homeAddAccess.contentDescription = getString(R.string.access_new)
+        binding.homeVip.setOnClickListener { vipsOpen = !vipsOpen; refresh() }
     }
 
     override fun onResume() {
         super.onResume()
-        updatePermissionStatus()
-        binding.switchService.isChecked = prefs.isServiceEnabled
-        updateServiceHero(binding.switchService.isChecked)
-        updateCallModeSummary()
-        loadContacts()
-        updateMuteTimerUI()
-        if (prefs.isMuted) {
-            countdownHandler.post(countdownRunnable)
-        }
-        resumePairingAfterAccessSettings()
-    }
-
-    /** Back from the notification-access screen: go on with the pairing, or say why it cannot start. */
-    private fun resumePairingAfterAccessSettings() {
-        val (contact, app) = pairingAwaitingAccess ?: return
-        pairingAwaitingAccess = null
-        if (VipMessageAlerts.hasNotificationAccess(requireContext())) {
-            beginMessagePairing(contact, app)
-        } else {
-            VipMessageAlerts.cancelPairing(requireContext())
-            adapter.notifyDataSetChanged()
-            Toast.makeText(requireContext(), getString(R.string.message_pair_access_missing), Toast.LENGTH_LONG).show()
-        }
+        startMonitoring()
+        clock.post(tick)
     }
 
     override fun onPause() {
         super.onPause()
-        countdownHandler.removeCallbacks(countdownRunnable)
-        (binding.imgHeroPulse.drawable as? android.graphics.drawable.Animatable)?.stop()
+        clock.removeCallbacks(tick)
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
-        countdownHandler.removeCallbacks(countdownRunnable)
+        undoBar?.dismiss()   // later, "Undo" would erase what was changed in between
         _binding = null
     }
 
-private fun setupRecyclerView() {
-        adapter = VipNumbersAdapter(
-            onEdit = { position, contact -> showEditDialog(position, contact) },
-            onCallMode = { contact -> showContactCallMode(contact) },
-            onDelete = { position -> deleteContact(position) },
-            onMessageAlertTap = { contact, app -> handleMessageAlert(contact, app) }
-        )
-        binding.rvContacts.layoutManager = LinearLayoutManager(requireContext())
-        binding.rvContacts.adapter = adapter
+    private fun open(fragment: Fragment) = (activity as? MainActivity)?.open(fragment)
+
+    // --- display
+
+    /** Redraws only when something changed, so that a finger on the screen is not disturbed. */
+    private fun refresh() {
+        if (_binding == null) return
+        val now = System.currentTimeMillis()
+        val stored = store.all()
+        val accesses = TemporaryAccessRules.prune(stored, now).also { if (it != stored) store.save(it) }
+        val lines = TemporaryAccessRules.display(accesses, now)
+        val shortcuts = store.shortcuts()
+        val vips = prefs.getContacts()
+        val notices = notices()
+        val status = status(now)
+        val state = listOf(notices.map { it.text }, status, lines, shortcuts, vips, vipsOpen, prefs.callAlertMode, prefs.repeatCallWindowMinutes)
+        if (state == shown) return
+        shown = state
+
+        binding.homeNotices.removeAllViews()
+        notices.forEach { n ->
+            ItemNoticeBinding.inflate(layoutInflater, binding.homeNotices, true).apply {
+                noticeText.setText(n.text)
+                noticeAction.setText(n.button)
+                noticeAction.setOnClickListener { n.action() }
+            }
+        }
+        // Without the permissions, the notices above already say it.
+        binding.homeStatus.isVisible = status != null
+        binding.homeStatus.text = status
+        showShortcuts(shortcuts, accesses, now)
+        binding.homeAccesses.removeAllViews()
+        if (lines.isEmpty()) binding.homeAccesses.addView(emptyText(R.string.home_no_access))
+        lines.forEach { binding.homeAccesses.addView(row(it, now)) }
+        showVips(vips)
     }
 
-    private fun handleMessageAlert(contact: VipContact, app: MessageApp) {
-        val appName = messageAppName(app)
-        when (VipMessageAlerts.state(requireContext(), contact, app)) {
-            MessageAlertState.PAIRED -> {
-                VipMessageAlerts.unpair(requireContext(), contact, app)
-                Toast.makeText(
-                    requireContext(),
-                    getString(R.string.message_unpaired, appName, contact.name),
-                    Toast.LENGTH_SHORT
-                ).show()
-                adapter.notifyDataSetChanged()
-            }
-            MessageAlertState.PAIRING -> {
-                VipMessageAlerts.cancelPairing(requireContext())
-                Toast.makeText(
-                    requireContext(),
-                    getString(R.string.message_pair_cancelled, appName),
-                    Toast.LENGTH_SHORT
-                ).show()
-                adapter.notifyDataSetChanged()
-            }
-            MessageAlertState.UNPAIRED -> {
-                if (VipMessageAlerts.hasNotificationAccess(requireContext())) {
-                    beginMessagePairing(contact, app)
-                } else {
-                    MaterialAlertDialogBuilder(requireContext())
-                        .setTitle(getString(R.string.message_access_title))
-                        .setMessage(getString(R.string.message_access_message))
-                        .setPositiveButton(getString(R.string.btn_open_settings)) { _, _ ->
-                            VipMessageAlerts.beginPairing(requireContext(), contact, app)
-                            pairingAwaitingAccess = contact to app
-                            startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-                        }
-                        .setNegativeButton(getString(R.string.btn_cancel), null)
-                        .show()
+    private fun emptyText(text: Int) = TextView(requireContext()).apply {
+        setText(text)
+        setTextColor(ContextCompat.getColor(context, R.color.ink_secondary))
+        textSize = 14f
+    }
+
+    private fun status(now: Long): String? {
+        val until = prefs.pauseUntil
+        return when {
+            !monitoringAllowed() -> null
+            until == PausePolicy.UNTIL_LIFTED -> getString(R.string.status_paused_vip, getString(R.string.status_paused))
+            PausePolicy.isPaused(until, now) -> getString(R.string.status_paused_vip,
+                getString(R.string.status_paused_until, AccessLabels.moment(requireContext(), until, now)))
+            else -> getString(R.string.status_active)
+        }
+    }
+
+    private fun showShortcuts(shortcuts: List<AccessShortcut>, accesses: List<TemporaryAuthorization>, now: Long) {
+        binding.homeShortcuts.removeAllViews()
+        if (shortcuts.isEmpty()) binding.homeShortcuts.addView(emptyText(R.string.home_no_shortcut))
+        shortcuts.chunked(2).forEach { pair ->
+            val line = LinearLayout(requireContext()).apply { isBaselineAligned = false }
+            pair.forEach { s ->
+                val running = accesses.firstOrNull { it.shortcutId == s.id && TemporaryAuthorizationPolicy.isActive(it, now) }
+                ItemShortcutBinding.inflate(layoutInflater, line, true).apply {
+                    shortcutTitle.text = AccessLabels.names(requireContext(), s.people, s.everyone)
+                    shortcutDetail.text = running?.let { AccessLabels.running(requireContext(), it, now) }
+                        ?: AccessLabels.shortcut(requireContext(), s)
+                    if (running != null) {
+                        root.setCardBackgroundColor(ThemeManager.color(requireContext(), com.google.android.material.R.attr.colorPrimaryContainer))
+                        val ink = ThemeManager.color(requireContext(), com.google.android.material.R.attr.colorOnPrimaryContainer)
+                        shortcutTitle.setTextColor(ink)
+                        shortcutDetail.setTextColor(ink)
+                    }
+                    root.setOnClickListener { tap(s) }
+                    root.setOnLongClickListener { shortcutMenu(it, s); true }
                 }
             }
+            if (pair.size == 1) line.addView(Space(requireContext()), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                val margin = resources.getDimensionPixelSize(R.dimen.shortcut_margin)
+                setMargins(margin, margin, margin, margin)
+            })
+            binding.homeShortcuts.addView(line)
         }
     }
 
-    private fun beginMessagePairing(contact: VipContact, app: MessageApp) {
-        val appName = messageAppName(app)
-        VipMessageAlerts.beginPairing(requireContext(), contact, app)
-        adapter.notifyDataSetChanged()
-        val instructions = if (app == MessageApp.SMS) {
-            getString(R.string.message_pair_sms_message, contact.name)
-        } else {
-            getString(R.string.message_pair_message, appName, contact.name)
-        }
-        val message = if (VipMessageAlerts.isListenerConnected(requireContext())) {
-            instructions
-        } else {
-            instructions + "\n\n" + getString(R.string.message_listener_not_connected)
-        }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.message_pair_title, appName))
-            .setMessage(message)
-            .setPositiveButton(getString(R.string.btn_continue), null)
-            .setNegativeButton(getString(R.string.btn_cancel)) { _, _ ->
-                VipMessageAlerts.cancelPairing(requireContext())
-                adapter.notifyDataSetChanged()
+    private fun row(line: AccessLine, now: Long): View {
+        val a = line.access
+        val current = line.state == AccessState.RUNNING || line.state == AccessState.PLANNED
+        return ItemHomeRowBinding.inflate(layoutInflater, binding.homeAccesses, false).apply {
+            rowNumber.text = line.number?.toString().orEmpty()
+            rowTitle.text = AccessLabels.names(requireContext(), a.people, a.everyone)
+            rowDetail.text = AccessLabels.access(requireContext(), line, now)
+            if (!current) {
+                rowTitle.setTypeface(rowTitle.typeface, Typeface.ITALIC)
+                rowDetail.setTypeface(rowDetail.typeface, Typeface.ITALIC)
+                rowTitle.setTextColor(ContextCompat.getColor(requireContext(), R.color.ink_secondary))
             }
+            val by = TemporaryAccessRules.defaultExtension(a)
+            rowExtend.isVisible = !(current && a.endMillis == null)
+            rowExtend.text = AccessLabels.extension(requireContext(), by)
+            rowExtend.setOnClickListener {
+                change { list, t -> list.map { if (it.id == a.id) TemporaryAccessRules.extend(it, by, t) else it } }
+                announce(a.id)
+            }
+            rowStop.isVisible = current
+            rowStop.setOnClickListener {
+                change { list, t -> list.map { if (it.id == a.id) TemporaryAccessRules.stop(it, t) else it } }
+                forgetReminder(a.id)
+                announce(a.id)
+            }
+            root.setOnClickListener { open(AccessFragment.forAccess(a.id)) }
+            root.setOnLongClickListener { accessMenu(it, a, current); true }
+        }.root
+    }
+
+    // --- actions on accesses and shortcuts
+
+    private var undoBar: Snackbar? = null
+    private var beforeChange: List<TemporaryAuthorization> = emptyList()
+
+    private fun change(edit: (List<TemporaryAuthorization>, Long) -> List<TemporaryAuthorization>) {
+        beforeChange = store.all()
+        store.save(edit(beforeChange, System.currentTimeMillis()))
+        refresh()
+    }
+
+    /** Says what was just done, with "Undo". */
+    private fun announce(id: String) {
+        val a = store.all().firstOrNull { it.id == id } ?: return
+        val before = beforeChange
+        undoBar = Snackbar.make(binding.root, AccessLabels.names(requireContext(), a.people, a.everyone) + " " +
+            if (a.stoppedMillis != null) getString(R.string.access_stopped)
+            else AccessLabels.running(requireContext(), a, System.currentTimeMillis()), Snackbar.LENGTH_LONG)
+            .setAction(R.string.undo) { store.save(before); refresh() }.apply { show() }
+    }
+
+    private fun tap(s: AccessShortcut) {
+        val newId = UUID.randomUUID().toString()
+        change { list, now -> TemporaryAccessRules.tap(list, s, now, newId, store.nightHours) }
+        store.all().filter { it.shortcutId == s.id }.maxByOrNull { it.rank }?.let { announce(it.id) }
+    }
+
+    /** A reminder in progress ends with its access. */
+    private fun forgetReminder(id: String) {
+        if (store.pendingEscalation?.authorizationId == id) TemporaryEscalation.cancel(requireContext(), "access stopped")
+    }
+
+    private fun menu(anchor: View, vararg items: Pair<Int, () -> Unit>) = PopupMenu(requireContext(), anchor).apply {
+        items.forEachIndexed { i, (label, _) -> menu.add(0, i, i, label) }
+        setOnMenuItemClickListener { items[it.itemId].second(); true }
+    }.show()
+
+    private fun shortcutMenu(anchor: View, s: AccessShortcut) = menu(anchor,
+        R.string.menu_edit to { open(AccessFragment.forShortcut(s.id)); Unit },
+        R.string.menu_delete to { store.saveShortcuts(store.shortcuts().filterNot { it.id == s.id }); refresh() })
+
+    private fun accessMenu(anchor: View, a: TemporaryAuthorization, current: Boolean) = menu(anchor, *listOfNotNull<Pair<Int, () -> Unit>>(
+        R.string.menu_edit to { open(AccessFragment.forAccess(a.id)); Unit },
+        if (store.shortcuts().any { it.id == a.shortcutId }) null else R.string.access_keep to {
+            val shortcut = AccessForm.shortcutFrom(a, UUID.randomUUID().toString())
+            store.saveShortcuts(store.shortcuts() + shortcut)
+            store.upsert(a.copy(shortcutId = shortcut.id))
+            refresh()
+        },
+        if (current) null else R.string.menu_delete to { store.delete(a.id); refresh() }
+    ).toTypedArray())
+
+    private fun showPauseChoice() {
+        val now = System.currentTimeMillis()
+        val tomorrow = PausePolicy.tomorrow(now, store.nightHours)
+        val choices = buildList {
+            if (prefs.isPaused) add(getString(R.string.pause_resume) to 0L)
+            add(getString(R.string.duration_hours, 1) to now + 3_600_000L)
+            add(getString(R.string.duration_hours, 4) to now + 4 * 3_600_000L)
+            add(getString(R.string.pause_tomorrow, AccessLabels.moment(requireContext(), tomorrow, now)) to tomorrow)
+            add(getString(R.string.pause_until_lifted) to PausePolicy.UNTIL_LIFTED)
+        }
+        MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.pause_title)
+            .setItems(choices.map { it.first }.toTypedArray()) { _, i -> prefs.pauseUntil = choices[i].second; refresh() }
             .show()
     }
 
-    private fun messageAppName(app: MessageApp): String = getString(
-        when (app) {
-            MessageApp.WHATSAPP -> R.string.message_app_whatsapp
-            MessageApp.SMS -> R.string.message_app_google_messages
-            MessageApp.TELEGRAM -> R.string.message_app_telegram
-        }
-    )
+    // --- VIPs
 
-    private fun setupListeners() {
-        binding.btnCallModeSummary.setOnClickListener {
-            CallAlertSettingsUi.show(requireContext(), prefs) { updateCallModeSummary() }
+    private fun showVips(vips: List<VipContact>) {
+        binding.homeVip.text = getString(R.string.home_vip, vips.size)
+        binding.homeVip.setIconResource(if (vipsOpen) R.drawable.ic_chevron_up else R.drawable.ic_chevron_down)
+        binding.homeVips.removeAllViews()
+        binding.homeVips.isVisible = vipsOpen
+        if (!vipsOpen) return
+        vips.forEach { vip ->
+            ItemHomeRowBinding.inflate(layoutInflater, binding.homeVips, true).apply {
+                rowNumber.isVisible = false
+                rowExtend.isVisible = false
+                rowStop.isVisible = false
+                rowTitle.text = vip.name
+                val mode = vip.callAlertMode.takeUnless { it == CallAlertMode.INHERIT } ?: prefs.callAlertMode
+                rowDetail.text = vip.number + " · " + getString(if (mode == CallAlertMode.SECOND) R.string.vip_second_call else R.string.vip_first_call)
+                root.setOnClickListener { vipMenu(it, vip) }
+            }
         }
-        binding.switchService.setOnCheckedChangeListener { _, isChecked ->
-            updateServiceHero(isChecked)
-            if (isChecked) {
-                if (checkAllPermissions()) {
-                    startMonitoring()
-                } else {
-                    binding.switchService.isChecked = false
-                    Toast.makeText(requireContext(), getString(R.string.grant_perms_first), Toast.LENGTH_LONG).show()
+        MaterialButton(requireContext(), null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
+            setText(R.string.btn_add)
+            setIconResource(R.drawable.ic_plus)
+            contentDescription = getString(R.string.add_choice_title)
+            setOnClickListener { addVip() }
+            binding.homeVips.addView(this, LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        }
+    }
+
+    private fun saveVips(list: List<VipContact>) {
+        prefs.saveContacts(list)
+        CallMonitorService.getInstance()?.refreshNotification()
+        refresh()
+    }
+
+    private fun vipMenu(anchor: View, vip: VipContact) = menu(anchor,
+        R.string.menu_edit to { editVip(vip) },
+        R.string.vip_call_rule to { chooseVipRule(vip) },
+        R.string.menu_delete to { removeVip(vip) })
+
+    private fun addVip() {
+        MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.add_choice_title)
+            .setItems(arrayOf(getString(R.string.choice_from_contacts), getString(R.string.choice_manual))) { _, i ->
+                when {
+                    i == 1 -> askVip(R.string.add_choice_title, "", "", R.string.btn_add) { saveVips(prefs.getContacts() + it) }
+                    granted(Manifest.permission.READ_CONTACTS) -> pickVip.launch(null)
+                    else -> askContacts.launch(Manifest.permission.READ_CONTACTS)
                 }
-            } else {
-                stopMonitoring()
-            }
-        }
+            }.show()
+    }
 
-        binding.btnRequestRuntime.setOnClickListener {
-            permissionLauncher.launch(runtimePermissions)
-        }
-
-        binding.btnRequestDnd.setOnClickListener {
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle(getString(R.string.dnd_dialog_title))
-                .setMessage(getString(R.string.dnd_dialog_msg))
-                .setPositiveButton(getString(R.string.btn_open_settings)) { _, _ ->
-                    startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
-                }
-                .setNegativeButton(getString(R.string.btn_cancel), null)
-                .show()
-        }
-
-        binding.fabAdd.setOnClickListener {
-            showAddChoiceDialog()
-        }
-
-        binding.btnMuteTimer.setOnClickListener {
-            if (prefs.isMuted) {
-                prefs.muteUntilTimestamp = 0L
-                BootReceiver.cancelMuteAlarm(requireContext())
-                Toast.makeText(requireContext(), getString(R.string.mute_cancelled), Toast.LENGTH_SHORT).show()
-                updateMuteTimerUI()
-                countdownHandler.removeCallbacks(countdownRunnable)
-            } else {
-                showMuteTimerDialog()
-            }
-        }
-        binding.cardMuteTimer.setOnClickListener {
-            binding.btnMuteTimer.performClick()
+    private fun addPickedVip(uri: Uri) {
+        val (name, options) = PickedContactReader.read(requireContext(), uri)
+        if (options.isEmpty()) return toast(getString(R.string.no_phone_found))
+        chooseNumbers(name, options) { chosen ->
+            val existing = prefs.getContacts()
+            val added = ContactImportPolicy.createVipContacts(name, chosen, existing, includeLabels = options.size > 1)
+            if (added.isEmpty()) return@chooseNumbers toast(getString(R.string.contact_numbers_already_added))
+            saveVips(existing + added)
         }
     }
 
-    private fun updateServiceHero(isActive: Boolean) {
-        val context = requireContext()
-        binding.tvServiceState.setText(
-            if (isActive) R.string.home_service_state_on else R.string.home_service_state_off
-        )
-
-        val backgroundColor = if (isActive) {
-            ThemeManager.color(context, R.attr.tokenHeroBg)
-        } else {
-            ContextCompat.getColor(context, R.color.hero_off_bg)
-        }
-        val stateColor = ContextCompat.getColor(
-            context,
-            if (isActive) R.color.hero_on else R.color.hero_off_on
-        )
-        val labelColor = if (isActive) {
-            ThemeManager.color(context, R.attr.tokenFaded)
-        } else {
-            ContextCompat.getColor(context, R.color.hero_off_muted)
-        }
-        val bellBackground = if (isActive) R.drawable.bg_hero_dot else R.drawable.bg_hero_dot_off
-        val bellIcon = if (isActive) R.drawable.ic_bell else R.drawable.ic_bell_off
-        val bellTint = if (isActive) {
-            ThemeManager.color(context, R.attr.tokenHeroBg)
-        } else {
-            ContextCompat.getColor(context, R.color.hero_off_badge_icon)
+    private fun askVip(title: Int, name: String, number: String, button: Int, onDone: (VipContact) -> Unit) =
+        askNameAndNumber(title, name, number, button) { n, p ->
+            val valid = n.isNotEmpty() && p.count(Char::isDigit) >= 4
+            if (valid) onDone(VipContact(n, p)) else toast(getString(R.string.contact_invalid_input))
+            valid
         }
 
-        binding.cardService.setCardBackgroundColor(backgroundColor)
-        binding.tvServiceState.setTextColor(stateColor)
-        binding.tvHeroLabel.setTextColor(labelColor)
-        binding.imgHeroBell.setBackgroundResource(bellBackground)
-        binding.imgHeroBell.setImageResource(bellIcon)
-        binding.imgHeroBell.imageTintList = ColorStateList.valueOf(bellTint)
-        binding.chipBypass.isVisible = isActive
-        binding.tvHeroHint.isVisible = !isActive
-
-        val pulse = binding.imgHeroPulse.drawable as? android.graphics.drawable.Animatable
-        if (isActive) {
-            binding.imgHeroPulse.alpha = 1f
-            pulse?.start()
-        } else {
-            pulse?.stop()
-            binding.imgHeroPulse.alpha = 0f
-        }
+    private fun editVip(vip: VipContact) = askVip(R.string.edit_contact_title, vip.name, vip.number, R.string.btn_save) { new ->
+        VipMessageAlerts.onContactChanged(requireContext(), vip.number, new.number)
+        saveVips(prefs.getContacts().map { if (it == vip) vip.copy(name = new.name, number = new.number) else it })
     }
 
-    private fun showMuteTimerDialog() {
-        val picker = NumberPicker(requireContext()).apply {
-            minValue = 1
-            maxValue = 12
-            value = 1
-            wrapSelectorWheel = false
-        }
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.mute_dialog_title))
-            .setMessage(getString(R.string.mute_dialog_message))
-            .setView(picker)
-            .setPositiveButton(getString(R.string.btn_save)) { _, _ ->
-                val hours = picker.value
-                val muteUntil = System.currentTimeMillis() + hours * 3600_000L
-                prefs.muteUntilTimestamp = muteUntil
-                CallMonitorService.getInstance()?.suspendActiveAlert()
-                BootReceiver.scheduleMuteAlarm(requireContext(), muteUntil)
-                Toast.makeText(requireContext(), getString(R.string.mute_activated, hours), Toast.LENGTH_SHORT).show()
-                updateMuteTimerUI()
-                countdownHandler.post(countdownRunnable)
-            }
-            .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
-    }
-
-    private fun updateMuteTimerUI() {
-        if (prefs.isMuted) {
-            val remaining = prefs.muteUntilTimestamp - System.currentTimeMillis()
-            val hours = (remaining / 3600_000).toInt()
-            val minutes = ((remaining % 3600_000) / 60_000).toInt()
-            binding.tvMuteCountdown.text = getString(R.string.mute_countdown, hours, minutes)
-            binding.tvMuteCountdown.visibility = View.VISIBLE
-            binding.btnMuteTimer.text = getString(R.string.mute_button_cancel)
-        } else {
-            binding.tvMuteCountdown.visibility = View.GONE
-            binding.btnMuteTimer.text = getString(R.string.mute_button)
-        }
-    }
-
-    private fun loadContacts() {
-        contacts.clear()
-        contacts.addAll(prefs.getContacts())
-        adapter.submitList(contacts.toList())
-    }
-
-    private fun showAddChoiceDialog() {
-        val options = arrayOf(getString(R.string.choice_from_contacts), getString(R.string.choice_manual))
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.add_choice_title))
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> pickFromContacts()
-                    1 -> showManualAddDialog()
-                }
-            }
-            .show()
-    }
-
-    private fun pickFromContacts() {
-        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.READ_CONTACTS)
-            != PackageManager.PERMISSION_GRANTED) {
-            permissionLauncher.launch(arrayOf(Manifest.permission.READ_CONTACTS))
-            return
-        }
-        contactPickerLauncher.launch(null)
-    }
-
-    private fun handleContactPicked(contactUri: Uri) {
-        var name = ""
-        var contactId = ""
-        val ctx = requireContext()
-
-        val nameCursor: Cursor? = ctx.contentResolver.query(
-            contactUri, arrayOf(ContactsContract.Contacts.DISPLAY_NAME, ContactsContract.Contacts._ID),
-            null, null, null
-        )
-        nameCursor?.use {
-            if (it.moveToFirst()) {
-                name = it.getString(it.getColumnIndexOrThrow(ContactsContract.Contacts.DISPLAY_NAME)) ?: ""
-                contactId = it.getString(it.getColumnIndexOrThrow(ContactsContract.Contacts._ID)) ?: ""
-            }
-        }
-
-        val phoneOptions = readContactPhones(contactId)
-        if (phoneOptions.isEmpty()) {
-            Toast.makeText(ctx, getString(R.string.no_phone_found), Toast.LENGTH_LONG).show()
-            return
-        }
-
-        if (phoneOptions.size == 1) {
-            showContactConfirmation(name, phoneOptions.single().number)
-        } else {
-            showContactNumberSelection(name, phoneOptions)
-        }
-    }
-
-    private fun readContactPhones(contactId: String): List<ContactPhoneOption> {
-        if (contactId.isBlank()) return emptyList()
-        val raw = mutableListOf<ContactPhoneOption>()
-        requireContext().contentResolver.query(
-            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            arrayOf(
-                ContactsContract.CommonDataKinds.Phone.NUMBER,
-                ContactsContract.CommonDataKinds.Phone.TYPE,
-                ContactsContract.CommonDataKinds.Phone.LABEL
-            ),
-            "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?",
-            arrayOf(contactId),
-            ContactsContract.CommonDataKinds.Phone.IS_PRIMARY + " DESC"
-        )?.use { cursor ->
-            val numberIndex = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
-            val typeIndex = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.TYPE)
-            val labelIndex = cursor.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.LABEL)
-            while (cursor.moveToNext()) {
-                val number = cursor.getString(numberIndex).orEmpty()
-                val type = cursor.getInt(typeIndex)
-                val customLabel = cursor.getString(labelIndex)
-                val label = ContactsContract.CommonDataKinds.Phone.getTypeLabel(
-                    resources,
-                    type,
-                    customLabel
-                ).toString()
-                raw += ContactPhoneOption(number, label)
-            }
-        }
-        return ContactImportPolicy.uniqueOptions(raw)
-    }
-
-    private fun showContactNumberSelection(name: String, options: List<ContactPhoneOption>) {
-        val checked = BooleanArray(options.size) { true }
-        val labels = options.map { option ->
-            if (option.label.isBlank()) option.number
-            else getString(R.string.contact_number_option, option.label, option.number)
-        }.toTypedArray()
-
-        val dialog = MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.contact_numbers_title, name))
-            .setMultiChoiceItems(labels, checked) { _, which, selected -> checked[which] = selected }
-            .setPositiveButton(getString(R.string.btn_add), null)
-            .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
-
-        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setOnClickListener {
-            val selected = options.filterIndexed { index, _ -> checked[index] }
-            if (selected.isEmpty()) {
-                Toast.makeText(requireContext(), R.string.contact_numbers_none_selected, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            val additions = ContactImportPolicy.createVipContacts(
-                contactName = name,
-                selected = selected,
-                existing = contacts,
-                includeLabels = true
-            )
-            if (additions.isEmpty()) {
-                Toast.makeText(requireContext(), R.string.contact_numbers_already_added, Toast.LENGTH_LONG).show()
-                return@setOnClickListener
-            }
-            contacts.addAll(additions)
-            saveAndRefresh()
-            Toast.makeText(
-                requireContext(),
-                resources.getQuantityString(R.plurals.contact_numbers_added, additions.size, additions.size),
-                Toast.LENGTH_SHORT
-            ).show()
-            dialog.dismiss()
-        }
-    }
-
-    private fun showContactConfirmation(name: String, phone: String) {
-        val ctx = requireContext()
-
-        val view = LayoutInflater.from(ctx).inflate(R.layout.dialog_add_number, null)
-        val etName = view.findViewById<EditText>(R.id.etDialogName)
-        val etNumber = view.findViewById<EditText>(R.id.etDialogNumber)
-        etName.setText(name)
-        etNumber.setText(phone)
-
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle(getString(R.string.confirm_contact_title))
-            .setView(view)
-            .setPositiveButton(getString(R.string.btn_add)) { _, _ ->
-                val finalName = etName.text.toString().trim()
-                val finalNumber = etNumber.text.toString().trim()
-                if (finalName.isNotEmpty() && finalNumber.length > 3) {
-                    contacts.add(VipContact(finalName, finalNumber))
-                    saveAndRefresh()
-                } else {
-                    Toast.makeText(requireContext(), getString(R.string.contact_invalid_input), Toast.LENGTH_LONG).show()
-                }
-            }
-            .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
-    }
-
-    private fun showManualAddDialog() {
-        val view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_add_number, null)
-        val etName = view.findViewById<EditText>(R.id.etDialogName)
-        val etNumber = view.findViewById<EditText>(R.id.etDialogNumber)
-        etNumber.setText("+")
-
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.add_choice_title))
-            .setView(view)
-            .setPositiveButton(getString(R.string.btn_add)) { _, _ ->
-                val name = etName.text.toString().trim()
-                val number = etNumber.text.toString().trim()
-                if (name.isNotEmpty() && number.length > 3) {
-                    contacts.add(VipContact(name, number))
-                    saveAndRefresh()
-                } else {
-                    Toast.makeText(requireContext(), getString(R.string.contact_invalid_input), Toast.LENGTH_LONG).show()
-                }
-            }
-            .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
-    }
-
-    private fun updateCallModeSummary() {
-        binding.btnCallModeSummary.text = CallAlertSettingsUi.summary(requireContext(), prefs)
-    }
-
-    private fun showContactCallMode(contact: VipContact) {
-        val options = arrayOf(getString(R.string.call_mode_inherit), getString(R.string.call_mode_first),
-            getString(R.string.call_mode_second, prefs.repeatCallWindowMinutes))
+    private fun chooseVipRule(vip: VipContact) {
         val modes = listOf(CallAlertMode.INHERIT, CallAlertMode.FIRST, CallAlertMode.SECOND)
-        MaterialAlertDialogBuilder(requireContext()).setTitle(getString(R.string.call_mode_contact, contact.name))
-            .setSingleChoiceItems(options, modes.indexOf(contact.callAlertMode)) { dialog, index ->
-                val position = contacts.indexOfFirst { it.number == contact.number }
-                if (position >= 0) {
-                    contacts[position] = contacts[position].copy(callAlertMode = modes[index])
-                    saveAndRefresh()
-                }
+        val labels = arrayOf(getString(R.string.call_mode_inherit), getString(R.string.call_mode_first),
+            getString(R.string.call_mode_second, prefs.repeatCallWindowMinutes))
+        MaterialAlertDialogBuilder(requireContext()).setTitle(vip.name)
+            .setSingleChoiceItems(labels, modes.indexOf(vip.callAlertMode)) { dialog, i ->
+                saveVips(prefs.getContacts().map { if (it == vip) vip.copy(callAlertMode = modes[i]) else it })
                 dialog.dismiss()
+            }.show()
+    }
+
+    private fun removeVip(vip: VipContact) {
+        MaterialAlertDialogBuilder(requireContext()).setMessage(getString(R.string.remove_contact_msg, vip.name, vip.number))
+            .setPositiveButton(R.string.btn_remove) { _, _ ->
+                VipMessageAlerts.onContactRemoved(requireContext(), vip.number)
+                saveVips(prefs.getContacts() - vip)
             }.setNegativeButton(R.string.btn_cancel, null).show()
     }
 
-    private fun showEditDialog(position: Int, contact: VipContact) {
-        val view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_add_number, null)
-        val etName = view.findViewById<EditText>(R.id.etDialogName)
-        val etNumber = view.findViewById<EditText>(R.id.etDialogNumber)
-        etName.setText(contact.name)
-        etNumber.setText(contact.number)
+    private fun toast(text: String) = Toast.makeText(requireContext(), text, Toast.LENGTH_LONG).show()
 
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.edit_contact_title))
-            .setView(view)
-            .setPositiveButton(getString(R.string.btn_save)) { _, _ ->
-                val name = etName.text.toString().trim()
-                val number = etNumber.text.toString().trim()
-                if (name.isNotEmpty() && number.length > 3) {
-                    VipMessageAlerts.onContactChanged(requireContext(), contact.number, number)
-                    contacts[position] = contact.copy(name = name, number = number)
-                    saveAndRefresh()
-                } else {
-                    Toast.makeText(requireContext(), getString(R.string.contact_invalid_input), Toast.LENGTH_LONG).show()
-                }
-            }
-            .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
-    }
+    // --- permissions and monitoring
 
-    private fun deleteContact(position: Int) {
-        val contact = contacts[position]
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(getString(R.string.remove_contact_title))
-            .setMessage(getString(R.string.remove_contact_msg, contact.name, contact.number))
-            .setPositiveButton(getString(R.string.btn_remove)) { _, _ ->
-                VipMessageAlerts.onContactRemoved(requireContext(), contact.number)
-                contacts.removeAt(position)
-                saveAndRefresh()
-            }
-            .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
-    }
+    private class Notice(val text: Int, val button: Int, val action: () -> Unit)
 
-    private fun saveAndRefresh() {
-        prefs.saveContacts(contacts)
-        adapter.submitList(contacts.toList())
-        CallMonitorService.getInstance()?.refreshNotification()
-    }
+    private fun granted(permission: String) =
+        ContextCompat.checkSelfPermission(requireContext(), permission) == PackageManager.PERMISSION_GRANTED
 
+    private fun dndGranted() = (requireContext().getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).isNotificationPolicyAccessGranted
+
+    private fun monitoringAllowed() = ServiceEnableGate.canEnable(
+        granted(Manifest.permission.READ_PHONE_STATE), granted(Manifest.permission.READ_CALL_LOG), dndGranted(),
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || granted(Manifest.permission.POST_NOTIFICATIONS))
+
+    /** No switch: the monitoring runs as soon as it is allowed to. */
     private fun startMonitoring() {
-        prefs.isServiceEnabled = true
-        CallMonitorService.start(requireContext())
-        Toast.makeText(requireContext(), getString(R.string.monitoring_on), Toast.LENGTH_SHORT).show()
+        if (!monitoringAllowed()) return
+        prefs.monitoringSetUp = true
+        if (CallMonitorService.getInstance() == null) CallMonitorService.start(requireContext())
     }
 
-    private fun stopMonitoring() {
-        prefs.isServiceEnabled = false
-        CallMonitorService.stop(requireContext())
-        Toast.makeText(requireContext(), getString(R.string.monitoring_off), Toast.LENGTH_SHORT).show()
-    }
-
-    private fun checkAllPermissions(): Boolean {
-        val ctx = requireContext()
-        val phoneOk = ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_PHONE_STATE) ==
-            PackageManager.PERMISSION_GRANTED
-        val callLogOk = ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CALL_LOG) ==
-            PackageManager.PERMISSION_GRANTED
-        val notifOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) ==
-                PackageManager.PERMISSION_GRANTED
-        } else true
-        val dndOk = (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .isNotificationPolicyAccessGranted
-        return ServiceEnableGate.canEnable(phoneOk, callLogOk, dndOk, notifOk)
-    }
-
-    private fun updatePermissionStatus() {
-        val ctx = requireContext()
-        val phoneOk = ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_PHONE_STATE) ==
-                PackageManager.PERMISSION_GRANTED
-        val callLogOk = ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CALL_LOG) ==
-                PackageManager.PERMISSION_GRANTED
-        val notifOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) ==
-                    PackageManager.PERMISSION_GRANTED
-        } else true
-        val dndOk = (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
-            .isNotificationPolicyAccessGranted
-        val allOk = ServiceEnableGate.canEnable(phoneOk, callLogOk, dndOk, notifOk)
-        val allRuntimePermissionsGranted = runtimePermissions.all {
-            ContextCompat.checkSelfPermission(ctx, it) == PackageManager.PERMISSION_GRANTED
+    private fun notices(): List<Notice> {
+        val context = requireContext()
+        val missing = buildList {
+            if (!runtimePermissions.all(::granted)) add(Notice(R.string.notice_phone, R.string.authorize) {
+                askPermissions.launch(runtimePermissions.toTypedArray())
+            })
+            if (!dndGranted()) add(Notice(R.string.notice_dnd, R.string.authorize) {
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+            })
+            if (!VipMessageAlerts.hasNotificationAccess(context)) add(Notice(R.string.notice_messages, R.string.authorize) {
+                startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            })
         }
-
-        binding.tvRuntimeStatus.text = getString(if (allRuntimePermissionsGranted) R.string.status_granted else R.string.status_missing)
-        binding.tvRuntimeStatus.setTextColor(
-            ThemeManager.color(
-                ctx,
-                if (allRuntimePermissionsGranted) R.attr.tokenStatusOk else com.google.android.material.R.attr.colorError
-            )
-        )
-        binding.btnRequestRuntime.isEnabled = !allRuntimePermissionsGranted
-        binding.imgRuntimeOk.isVisible = allRuntimePermissionsGranted
-        binding.btnRequestRuntime.isVisible = !allRuntimePermissionsGranted
-
-        binding.tvDndStatus.text = getString(if (dndOk) R.string.status_granted else R.string.status_missing)
-        binding.tvDndStatus.setTextColor(
-            ThemeManager.color(ctx, if (dndOk) R.attr.tokenStatusOk else com.google.android.material.R.attr.colorError)
-        )
-        binding.btnRequestDnd.isEnabled = !dndOk
-        binding.imgDndOk.isVisible = dndOk
-        binding.btnRequestDnd.isVisible = !dndOk
-
-        binding.switchService.isEnabled = allOk || prefs.isServiceEnabled
-        updateWarningBanner()
-    }
-
-    private fun updateWarningBanner() {
-        val ctx = requireContext()
-        val callLogOk = ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CALL_LOG) == PackageManager.PERMISSION_GRANTED
-        val phoneStateOk = ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
-        val dndOk = (ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).isNotificationPolicyAccessGranted
-        val criticalMissing = PermissionHealth.criticalMissing(callLogOk, phoneStateOk, dndOk).isNotEmpty()
-        val autoRevokeActive = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            !ctx.packageManager.isAutoRevokeWhitelisted
-        } else false
-        val powerManager = ctx.getSystemService(Context.POWER_SERVICE) as PowerManager
-        val batteryOptimizationActive = !powerManager.isIgnoringBatteryOptimizations(ctx.packageName)
-        val warning = HomeWarningPolicy.decide(
-            prefs.isServiceEnabled,
-            criticalMissing,
-            autoRevokeActive,
-            batteryOptimizationActive,
-            prefs.autoRevokeWarningDismissed
-        )
-        when (warning) {
-            HomeWarning.PERMISSIONS_REVOKED -> {
-                binding.tvWarning.text = getString(R.string.home_warn_perms_revoked)
-                binding.warningBanner.visibility = View.VISIBLE
-            }
-            HomeWarning.AUTO_REVOKE -> {
-                binding.tvWarning.text = getString(R.string.home_warn_auto_revoke)
-                binding.warningBanner.visibility = View.VISIBLE
-            }
-            HomeWarning.BATTERY_UNRESTRICTED_NEEDED -> {
-                binding.tvWarning.text = getString(R.string.home_warn_battery_unrestricted)
-                binding.warningBanner.visibility = View.VISIBLE
-            }
-            HomeWarning.NONE -> binding.warningBanner.visibility = View.GONE
-        }
-        binding.btnWarningAction.setOnClickListener {
-            when (warning) {
-                HomeWarning.BATTERY_UNRESTRICTED_NEEDED ->
-                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                HomeWarning.AUTO_REVOKE -> showAutoRevokeGuide(ctx)
-                else -> openAppSettings()
-            }
+        if (missing.isNotEmpty()) return missing
+        val autoRevoke = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && !context.packageManager.isAutoRevokeWhitelisted
+        val battery = !(context.getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(context.packageName)
+        return when (HomeWarningPolicy.decide(true, false, autoRevoke, battery, prefs.autoRevokeWarningDismissed)) {
+            HomeWarning.AUTO_REVOKE -> listOf(Notice(R.string.home_warn_auto_revoke, R.string.home_warn_action_fix, ::showAutoRevokeGuide))
+            HomeWarning.BATTERY_UNRESTRICTED_NEEDED -> listOf(Notice(R.string.home_warn_battery_unrestricted, R.string.home_warn_action_fix) {
+                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            })
+            else -> emptyList()
         }
     }
 
-    private fun showAutoRevokeGuide(ctx: Context) {
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle(getString(R.string.home_auto_revoke_title))
-            .setMessage(getString(R.string.home_auto_revoke_steps))
-            .setPositiveButton(getString(R.string.home_auto_revoke_open)) { _, _ -> openAppSettings() }
-            .setNeutralButton(getString(R.string.home_auto_revoke_dismiss)) { _, _ ->
-                prefs.autoRevokeWarningDismissed = true
-                updatePermissionStatus()
-            }
-            .setNegativeButton(getString(R.string.btn_cancel), null)
-            .show()
+    private fun showAutoRevokeGuide() {
+        MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.home_auto_revoke_title).setMessage(R.string.home_auto_revoke_steps)
+            .setPositiveButton(R.string.home_auto_revoke_open) { _, _ -> openAppSettings() }
+            .setNeutralButton(R.string.home_auto_revoke_dismiss) { _, _ -> prefs.autoRevokeWarningDismissed = true; refresh() }
+            .setNegativeButton(R.string.btn_cancel, null).show()
     }
 
-    private fun openAppSettings() {
-        val uri = Uri.parse("package:${requireContext().packageName}")
-        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))
-    }
+    private fun openAppSettings() =
+        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${requireContext().packageName}")))
+
+    private companion object { const val REFRESH_MS = 10_000L }
 }

@@ -12,7 +12,6 @@ data class AppConfig(
     val messageSoundEnabled: Boolean,
     val messageSoundType: Int,
     val contacts: List<VipContact>,
-    val quietRules: List<QuietRule>,
     val callAlertMode: CallAlertMode = CallAlertMode.FIRST,
     val repeatCallWindowMinutes: Int = 5,
     val escalateCallVolume: Boolean = false,
@@ -24,15 +23,6 @@ object ConfigExporter {
 
     private const val CURRENT_VERSION = 1
 
-    fun isValidRuleRanges(
-        startHour: Int, startMinute: Int, endHour: Int, endMinute: Int, days: Set<Int>
-    ): Boolean {
-        return startHour in 0..23 && endHour in 0..23 &&
-            startMinute in 0..59 && endMinute in 0..59 &&
-            days.isNotEmpty() && days.all { it in 1..7 } &&
-            QuietRuleValidator.isValid(days, startHour, startMinute, endHour, endMinute)
-    }
-
     fun buildConfig(
         volumePercent: Int,
         overrideSoundType: Int,
@@ -40,7 +30,6 @@ object ConfigExporter {
         messageSoundEnabled: Boolean,
         messageSoundType: Int,
         contacts: List<VipContact>,
-        quietRules: List<QuietRule>,
         callAlertMode: CallAlertMode = CallAlertMode.FIRST,
         repeatCallWindowMinutes: Int = 5,
         escalateCallVolume: Boolean = false,
@@ -55,7 +44,6 @@ object ConfigExporter {
         messageSoundEnabled = messageSoundEnabled,
         messageSoundType = messageSoundType,
         contacts = contacts,
-        quietRules = quietRules,
         callAlertMode = callAlertMode,
         repeatCallWindowMinutes = repeatCallWindowMinutes,
         escalateCallVolume = escalateCallVolume,
@@ -71,16 +59,6 @@ object ConfigExporter {
                 put("number", c.number)
                 put("ringtoneEnabled", c.ringtoneEnabled)
                 put("callAlertMode", c.callAlertMode.name)
-            })
-        }
-        val rulesArr = JSONArray()
-        config.quietRules.forEach { r ->
-            rulesArr.put(JSONObject().apply {
-                put("days", JSONArray(r.days.toList()))
-                put("startHour", r.startHour)
-                put("startMinute", r.startMinute)
-                put("endHour", r.endHour)
-                put("endMinute", r.endMinute)
             })
         }
         val root = JSONObject().apply {
@@ -100,7 +78,6 @@ object ConfigExporter {
                 put("callRampEndPercent", it.endPercent)
             }
             put("contacts", contactsArr)
-            put("quietRules", rulesArr)
         }
         return root.toString(2)
     }
@@ -136,34 +113,6 @@ object ConfigExporter {
                 }
             }
 
-            val rulesArr = root.optJSONArray("quietRules")
-            val rules = mutableListOf<QuietRule>()
-            if (rulesArr != null) {
-                for (i in 0 until rulesArr.length()) {
-                    val obj = rulesArr.getJSONObject(i)
-                    val daysArr = obj.optJSONArray("days")
-                    val days = mutableSetOf<Int>()
-                    if (daysArr != null) {
-                        for (j in 0 until daysArr.length()) {
-                            days.add(daysArr.getInt(j))
-                        }
-                    }
-                    val sh = obj.optInt("startHour", 0)
-                    val sm = obj.optInt("startMinute", 0)
-                    val eh = obj.optInt("endHour", 0)
-                    val em = obj.optInt("endMinute", 0)
-                    if (isValidRuleRanges(sh, sm, eh, em, days)) {
-                        rules.add(QuietRule(
-                            days = days,
-                            startHour = sh,
-                            startMinute = sm,
-                            endHour = eh,
-                            endMinute = em
-                        ))
-                    }
-                }
-            }
-
             AppConfig(
                 version = version,
                 exportedAt = exportedAt,
@@ -173,7 +122,6 @@ object ConfigExporter {
                 messageSoundEnabled = messageSoundEnabled,
                 messageSoundType = messageSoundType,
                 contacts = contacts,
-                quietRules = rules,
                 callAlertMode = CallAlertMode.parse(root.optString("callAlertMode")).let {
                     if (it == CallAlertMode.INHERIT) CallAlertMode.FIRST else it
                 },

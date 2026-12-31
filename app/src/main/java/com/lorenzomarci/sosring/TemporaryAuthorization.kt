@@ -50,7 +50,8 @@ data class TemporaryAuthorization(
     val messageAlert: TemporaryMessageAlert = TemporaryMessageAlert.SOUND_AND_VIBRATE,
     val callMode: TemporaryCallMode = TemporaryCallMode.NONE,
     val escalation: EscalationSettings? = null,
-    val revoked: Boolean = false,
+    /** When it was stopped by hand, if it was. */
+    val stoppedMillis: Long? = null,
     /** Any contact or number, known or not, hidden numbers included. */
     val everyone: Boolean = false,
     /** When it was last activated: the latest one applies first. */
@@ -59,6 +60,8 @@ data class TemporaryAuthorization(
     val untilDay: Boolean = false,
     /** Silent during the night hours of the general settings. */
     val exceptNight: Boolean = false,
+    /** "Until tonight": ends when the night starts, and follows that setting until extended by hand. */
+    val untilNight: Boolean = false,
     /** The shortcut that started it, if any. */
     val shortcutId: String? = null
 ) {
@@ -66,8 +69,8 @@ data class TemporaryAuthorization(
     constructor(
         id: String, name: String, numbers: List<String>, apps: Set<MessageApp>, startMillis: Long, endMillis: Long?,
         messageAlert: TemporaryMessageAlert = TemporaryMessageAlert.SOUND_AND_VIBRATE,
-        callMode: TemporaryCallMode = TemporaryCallMode.NONE, escalation: EscalationSettings? = null, revoked: Boolean = false
-    ) : this(id, listOf(AccessPerson(name, numbers)), apps, startMillis, endMillis, messageAlert, callMode, escalation, revoked)
+        callMode: TemporaryCallMode = TemporaryCallMode.NONE, escalation: EscalationSettings? = null, stoppedMillis: Long? = null
+    ) : this(id, listOf(AccessPerson(name, numbers)), apps, startMillis, endMillis, messageAlert, callMode, escalation, stoppedMillis)
 
     val name: String get() = people.map { it.name }.filter { it.isNotBlank() }.joinToString(", ")
     val numbers: List<String> get() = people.flatMap { it.numbers }
@@ -81,7 +84,7 @@ data class TemporaryAuthorization(
 object TemporaryAuthorizationPolicy {
 
     fun isActive(a: TemporaryAuthorization, now: Long): Boolean =
-        !a.revoked && now >= a.startMillis && (a.endMillis == null || now < a.endMillis)
+        a.stoppedMillis == null && now >= a.startMillis && (a.endMillis == null || now < a.endMillis)
 
     /** Active and not in its night break. */
     fun isAvailable(a: TemporaryAuthorization, now: Long, night: NightHours, zone: ZoneId = ZoneId.systemDefault()): Boolean =
@@ -216,9 +219,9 @@ object TemporaryAuthorizationCodec {
                 put("id", a.id); put("people", people(a.people)); put("everyone", a.everyone)
                 put("apps", apps(a.apps))
                 put("start", a.startMillis); a.endMillis?.let { put("end", it) }
-                put("message", a.messageAlert.name); put("calls", a.callMode.name); put("revoked", a.revoked)
+                put("message", a.messageAlert.name); put("calls", a.callMode.name); a.stoppedMillis?.let { put("stopped", it) }
                 a.escalation?.let { put("escalation", escalation(it)) }
-                put("activated", a.activatedMillis); put("untilDay", a.untilDay); put("exceptNight", a.exceptNight)
+                put("activated", a.activatedMillis); put("untilDay", a.untilDay); put("exceptNight", a.exceptNight); put("untilNight", a.untilNight)
                 a.shortcutId?.let { put("shortcut", it) }
             })
         }
@@ -234,11 +237,13 @@ object TemporaryAuthorizationCodec {
             messageAlert = TemporaryMessageAlert.parse(o.optString("message")),
             callMode = TemporaryCallMode.parse(o.optString("calls")),
             escalation = escalation(o),
-            revoked = o.optBoolean("revoked", false),
+            // Before 31/12/2026 only the fact was saved, not the time.
+            stoppedMillis = if (o.has("stopped")) o.optLong("stopped") else o.optLong("start").takeIf { o.optBoolean("revoked", false) },
             everyone = o.optBoolean("everyone", false),
             activatedMillis = if (o.has("activated")) o.optLong("activated") else o.optLong("start"),
             untilDay = o.optBoolean("untilDay", false),
             exceptNight = o.optBoolean("exceptNight", false),
+            untilNight = o.optBoolean("untilNight", false),
             shortcutId = o.optString("shortcut").ifBlank { null }
         )
     }
@@ -252,6 +257,7 @@ object TemporaryAuthorizationCodec {
                 when (val e = s.end) {
                     is ShortcutEnd.After -> put("minutes", e.minutes)
                     is ShortcutEnd.OnDay -> { put("day", e.day.value); put("at", e.minuteOfDay); put("exceptNight", e.exceptNight) }
+                    ShortcutEnd.Tonight -> put("tonight", true)
                     ShortcutEnd.Never -> Unit
                 }
             })
@@ -270,6 +276,7 @@ object TemporaryAuthorizationCodec {
             end = when {
                 o.has("minutes") -> ShortcutEnd.After(o.getInt("minutes"))
                 o.has("day") -> ShortcutEnd.OnDay(DayOfWeek.of(o.getInt("day")), o.getInt("at"), o.optBoolean("exceptNight", false))
+                o.optBoolean("tonight", false) -> ShortcutEnd.Tonight
                 else -> ShortcutEnd.Never
             }
         )

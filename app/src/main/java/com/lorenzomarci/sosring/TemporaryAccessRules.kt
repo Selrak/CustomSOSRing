@@ -26,6 +26,8 @@ sealed interface AccessExtension {
 sealed interface ShortcutEnd {
     data class After(val minutes: Int) : ShortcutEnd
     object Never : ShortcutEnd
+    /** When the night starts. */
+    object Tonight : ShortcutEnd
     /** Always the next such day: the shortcut stays usable every week. */
     data class OnDay(val day: DayOfWeek, val minuteOfDay: Int, val exceptNight: Boolean) : ShortcutEnd
 }
@@ -42,6 +44,11 @@ data class AccessShortcut(
     val end: ShortcutEnd
 )
 
+enum class AccessState { RUNNING, PLANNED, ENDED, STOPPED }
+
+/** One line of the home screen. [number]: its priority among the running accesses. */
+data class AccessLine(val access: TemporaryAuthorization, val state: AccessState, val number: Int? = null)
+
 /** Extending an access and starting one from a shortcut. The lists are returned, never stored here. */
 object TemporaryAccessRules {
     const val DEFAULT_END_MINUTE = 23 * 60
@@ -50,14 +57,27 @@ object TemporaryAccessRules {
     fun defaultExtension(a: TemporaryAuthorization): AccessExtension =
         if (a.untilDay) AccessExtension.Days(1) else AccessExtension.Minutes(30)
 
-    /** Extending never changes the priority. Endless, ended or revoked accesses stay as they are. */
+    /** Running or planned: neither stopped nor ended. */
+    fun isCurrent(a: TemporaryAuthorization, now: Long): Boolean =
+        a.stoppedMillis == null && (a.endMillis == null || now < a.endMillis)
+
+    /**
+     * Extending a running or planned access never changes the priority. An ended or stopped one starts
+     * again now, like an activation; a day keeps the clock time of a chosen end.
+     */
     fun extend(a: TemporaryAuthorization, by: AccessExtension, now: Long, zone: ZoneId = ZoneId.systemDefault()): TemporaryAuthorization {
-        val end = a.endMillis ?: return a
-        if (!TemporaryAuthorizationForm.isCurrent(a, now)) return a
-        return a.copy(endMillis = when (by) {
-            is AccessExtension.Minutes -> end + by.minutes * 60_000L
-            is AccessExtension.Days -> Instant.ofEpochMilli(end).atZone(zone).plusDays(by.days.toLong()).toInstant().toEpochMilli()
-        })
+        val current = isCurrent(a, now)
+        val end = a.endMillis
+        if (current && end == null) return a
+        val from = Instant.ofEpochMilli(if (current) end!! else now).atZone(zone)
+        val newEnd = when (by) {
+            is AccessExtension.Minutes -> from.plusMinutes(by.minutes.toLong())
+            is AccessExtension.Days -> from.plusDays(by.days.toLong()).let { day ->
+                if (!current && a.untilDay && end != null) day.with(Instant.ofEpochMilli(end).atZone(zone).toLocalTime()) else day
+            }
+        }.toInstant().toEpochMilli()
+        return if (current) a.copy(endMillis = newEnd, untilNight = false)
+            else a.copy(startMillis = now, endMillis = newEnd, activatedMillis = now, stoppedMillis = null, untilNight = false)
     }
 
     /** The next [day] at [minuteOfDay] that is still to come. */
@@ -68,12 +88,34 @@ object TemporaryAccessRules {
             .first { it > now }
     }
 
+    /** When the night next starts. */
+    fun tonight(now: Long, night: NightHours, zone: ZoneId = ZoneId.systemDefault()): Long =
+        Instant.ofEpochMilli(now).atZone(zone).toLocalDate().let { today ->
+            (0L..1L).map { today.plusDays(it).atTime(night.startMinute / 60, night.startMinute % 60).atZone(zone).toInstant().toEpochMilli() }
+                .first { it > now }
+        }
+
+    /**
+     * The night hours changed: the current "until tonight" accesses follow, on the same evening. One
+     * whose new end is already past is over. A night that starts before noon belongs to the evening before.
+     */
+    fun followNight(
+        list: List<TemporaryAuthorization>, night: NightHours, now: Long, zone: ZoneId = ZoneId.systemDefault()
+    ): List<TemporaryAuthorization> = list.map { a ->
+        if (!a.untilNight || a.endMillis == null || !isCurrent(a, now)) return@map a
+        val old = Instant.ofEpochMilli(a.endMillis).atZone(zone)
+        val evening = if (old.hour < 12) old.toLocalDate().minusDays(1) else old.toLocalDate()
+        val day = if (night.startMinute < 12 * 60) evening.plusDays(1) else evening
+        a.copy(endMillis = day.atTime(night.startMinute / 60, night.startMinute % 60).atZone(zone).toInstant().toEpochMilli())
+    }
+
     /**
      * One tap on a shortcut. Its access takes the first place with the shortcut's settings; if it is
-     * already running it is extended (by the same duration, or one day), otherwise it starts now.
+     * already running it is extended (by the same duration, or one day; not
+     * an "until tonight", which already has its end), otherwise it starts now.
      */
     fun tap(
-        list: List<TemporaryAuthorization>, shortcut: AccessShortcut, now: Long, newId: String,
+        list: List<TemporaryAuthorization>, shortcut: AccessShortcut, now: Long, newId: String, night: NightHours,
         zone: ZoneId = ZoneId.systemDefault()
     ): List<TemporaryAuthorization> {
         val running = list.filter { it.shortcutId == shortcut.id && TemporaryAuthorizationPolicy.isActive(it, now) }
@@ -82,10 +124,12 @@ object TemporaryAccessRules {
         val endMillis = if (running != null) when (end) {
             is ShortcutEnd.After -> extend(running, AccessExtension.Minutes(end.minutes), now, zone).endMillis
             is ShortcutEnd.OnDay -> extend(running, AccessExtension.Days(1), now, zone).endMillis
+            ShortcutEnd.Tonight -> running.endMillis
             ShortcutEnd.Never -> null
         } else when (end) {
             is ShortcutEnd.After -> now + end.minutes * 60_000L
             is ShortcutEnd.OnDay -> nextOccurrence(end.day, end.minuteOfDay, now, zone)
+            ShortcutEnd.Tonight -> tonight(now, night, zone)
             ShortcutEnd.Never -> null
         }
         val access = TemporaryAuthorization(
@@ -101,8 +145,34 @@ object TemporaryAccessRules {
             activatedMillis = now,
             untilDay = end is ShortcutEnd.OnDay,
             exceptNight = end is ShortcutEnd.OnDay && end.exceptNight,
+            untilNight = end == ShortcutEnd.Tonight && running?.untilNight != false,
             shortcutId = shortcut.id
         )
-        return list.filterNot { it.id == access.id } + access
+        // The ended access of this shortcut would only repeat it in the list.
+        return list.filterNot { it.id == access.id || (it.shortcutId == shortcut.id && !isCurrent(it, now)) } + access
     }
+
+    fun stop(a: TemporaryAuthorization, now: Long): TemporaryAuthorization =
+        if (isCurrent(a, now)) a.copy(stoppedMillis = now) else a
+
+    /** Until when an ended or stopped access stays in the list: half the duration it had, 24 h if it had no end. */
+    fun visibleUntil(a: TemporaryAuthorization): Long? {
+        val over = a.stoppedMillis ?: a.endMillis ?: return null
+        return over + (a.endMillis?.let { ((it - a.startMillis) / 2).coerceAtLeast(0) } ?: DAY)
+    }
+
+    fun prune(list: List<TemporaryAuthorization>, now: Long): List<TemporaryAuthorization> =
+        list.filter { a -> isCurrent(a, now) || visibleUntil(a).let { it != null && now < it } }
+
+    /** Running accesses by priority, numbered; then the planned ones, soonest first; then the ended ones, latest first. */
+    fun display(list: List<TemporaryAuthorization>, now: Long): List<AccessLine> {
+        val (current, over) = prune(list, now).partition { isCurrent(it, now) }
+        val (running, planned) = current.partition { it.startMillis <= now }
+        return TemporaryAuthorizationPolicy.byPriority(running).mapIndexed { i, a -> AccessLine(a, AccessState.RUNNING, i + 1) } +
+            planned.sortedBy { it.startMillis }.map { AccessLine(it, AccessState.PLANNED) } +
+            over.sortedByDescending { it.stoppedMillis ?: it.endMillis }
+                .map { AccessLine(it, if (it.stoppedMillis != null) AccessState.STOPPED else AccessState.ENDED) }
+    }
+
+    private const val DAY = 24 * 60 * 60_000L
 }

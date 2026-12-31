@@ -1,0 +1,90 @@
+package com.lorenzomarci.sosring
+
+import android.content.Context
+import android.text.format.DateFormat
+import android.text.format.DateUtils
+import java.time.DayOfWeek
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+
+/** The words of the home screen, the panel and the widget. */
+object AccessLabels {
+    fun names(context: Context, people: List<AccessPerson>, everyone: Boolean): String =
+        if (everyone) context.getString(R.string.everyone)
+        else people.map { it.name.ifBlank { it.numbers.firstOrNull().orEmpty() } }.filter { it.isNotBlank() }.joinToString(", ")
+
+    fun alert(context: Context, rings: Boolean): String = context.getString(if (rings) R.string.vibrates_or_rings_rings else R.string.vibrates_or_rings_vibrates)
+
+    fun rings(alert: TemporaryMessageAlert, calls: TemporaryCallMode, apps: Set<MessageApp>) =
+        calls == TemporaryCallMode.RING_AND_VIBRATE || (apps.isNotEmpty() && alert == TemporaryMessageAlert.SOUND_AND_VIBRATE)
+
+    fun clock(context: Context, minuteOfDay: Int): String = DateFormat.getTimeFormat(context).format(
+        Date(Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, minuteOfDay / 60); set(Calendar.MINUTE, minuteOfDay % 60) }.timeInMillis))
+
+    /** "17:54" today, "Sun 23:00" within the week, else with the date. */
+    fun moment(context: Context, millis: Long, now: Long): String {
+        val time = DateFormat.getTimeFormat(context).format(Date(millis))
+        val days = ChronoUnit.DAYS.between(date(now), date(millis))
+        return if (days == 0L) time else day(context, millis, weekdayOnly = days in 1..6) + " " + time
+    }
+
+    private fun date(millis: Long) = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+
+    fun day(context: Context, millis: Long, weekdayOnly: Boolean = false): String = DateUtils.formatDateTime(context, millis,
+        DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_ALL or
+            if (weekdayOnly) 0 else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR)
+
+    fun until(context: Context, end: Long?, now: Long): String =
+        if (end == null) context.getString(R.string.no_end_lower) else context.getString(R.string.until_moment, moment(context, end, now))
+
+    fun duration(context: Context, minutes: Int): String = when {
+        minutes % 60 == 0 -> context.getString(R.string.duration_hours, minutes / 60)
+        minutes < 60 -> context.getString(R.string.duration_minutes, minutes)
+        else -> context.getString(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
+    }
+
+    private fun weekday(day: DayOfWeek) = day.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+
+    /** Second line of a shortcut that is not running: "vibrates · 1 h". */
+    fun shortcut(context: Context, s: AccessShortcut): String = alert(context, rings(s.messageAlert, s.callMode, s.apps)) + " · " + when (val e = s.end) {
+        is ShortcutEnd.After -> duration(context, e.minutes)
+        is ShortcutEnd.OnDay -> context.getString(R.string.until_moment, weekday(e.day) + " " + clock(context, e.minuteOfDay))
+        ShortcutEnd.Tonight -> context.getString(R.string.until_tonight_lower)
+        ShortcutEnd.Never -> context.getString(R.string.no_end_lower)
+    }
+
+    fun running(context: Context, a: TemporaryAuthorization, now: Long): String =
+        alert(context, rings(a.messageAlert, a.callMode, a.apps)) + " " + until(context, a.endMillis, now)
+
+    /** Second line of an access: how, until when, and what differs from the usual settings. */
+    fun access(context: Context, line: AccessLine, now: Long): String {
+        val a = line.access
+        val how = alert(context, rings(a.messageAlert, a.callMode, a.apps))
+        val first = when (line.state) {
+            AccessState.RUNNING -> running(context, a, now)
+            AccessState.PLANNED -> how + " " + (a.endMillis?.let {
+                context.getString(R.string.from_to, moment(context, a.startMillis, now), moment(context, it, now))
+            } ?: context.getString(R.string.from_moment, moment(context, a.startMillis, now)))
+            AccessState.ENDED -> how + " · " + context.getString(R.string.access_ended)
+            AccessState.STOPPED -> how + " · " + context.getString(R.string.access_stopped)
+        }
+        return listOfNotNull(
+            first,
+            if (a.exceptNight) context.getString(R.string.except_night_lower) else null,
+            when {
+                a.apps.isEmpty() -> context.getString(R.string.calls_only)
+                a.callMode == TemporaryCallMode.NONE -> context.getString(R.string.messages_only)
+                else -> null
+            },
+            if (a.escalation != null) context.getString(R.string.with_reminder) else null
+        ).joinToString(" · ")
+    }
+
+    fun extension(context: Context, by: AccessExtension): String =
+        context.getString(if (by is AccessExtension.Days) R.string.plus_day else R.string.plus_30)
+}
