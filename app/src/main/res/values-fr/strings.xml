@@ -216,4 +216,5 @@
         <item quantity="many">%1$d jours</item>
         <item quantity="other">%1$d jours</item>
     </plurals>
+    <string name="until_next">Jusqu’au prochain…</string>
 </resources>

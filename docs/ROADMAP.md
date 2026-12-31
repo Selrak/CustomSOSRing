@@ -14,17 +14,6 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste 
 - **R18.4 Heures de nuit reprises d'Android** : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
 - **R18.6 « Tout le monde », appels des autres applications** : les appels WhatsApp et autres ne sont pas gérés et ne se voient que par leur notification. À étudier application par application, en dernier. Groupes : voir R19.
 
-### R27. Raccourci « jusqu'au prochain dimanche » — idée, 31/12/2026
-À faire en premier. En plus du nombre de jours, un raccourci peut viser le prochain jour de la semaine choisi. Selrak laisse le choix entre sept boutons et un bouton qui ouvre un menu. Questions posées, avec une proposition :
-- **Forme** : un seul bouton « Jusqu'au prochain… », qui ouvre la liste des sept jours ; heure de fin et « Sauf la nuit » comme pour les autres.
-- **Touché ce jour-là** : si l'heure de fin n'est pas passée, il finit le jour même ; sinon, la semaine suivante.
-- **Touché alors qu'il est en cours** : il passe n° 1 sans changer de fin, comme « jusqu'à ce soir ».
-- **« Garder en raccourci »** continue de donner un nombre de jours ; le jour de la semaine se choisit en modifiant le raccourci.
-
-### R28. Ne numéroter que les laisser-passer en conflit — idée, 31/12/2026
-À faire avec R27. Les numéros montrent qui l'emporte : ils n'ont de sens qu'entre laisser-passer en conflit. Les conflits en haut, regroupés, avec une numérotation continue d'un groupe à l'autre ; puis ceux sans conflit, sans numéro. Question posée, avec une proposition :
-- **Conflit** : deux laisser-passer actifs qui concernent une même personne, « Tout le monde » compris, et qui la traiteraient **différemment** pour les appels ou pour les messages (vibre ou sonne, avec ou sans relance). Deux règles identiques, ou l'une pour les appels et l'autre pour les messages, ne sont pas en conflit.
-
 ### R26. Photo du contact — idée, 31/12/2026
 Si le contact a une photo, dans WhatsApp ou sur sa fiche, la montrer en petit à côté du raccourci, du laisser-passer en cours et de la ligne VIP. **Tester l'encombrement visuel** avant de garder. À préciser : la photo de la fiche est lisible, celle de WhatsApp peut-être seulement dans ses notifications ; que montrer quand il y a plusieurs personnes ; et dans le widget ?
 

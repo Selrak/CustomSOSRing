@@ -257,6 +257,7 @@ object TemporaryAuthorizationCodec {
                 when (val e = s.end) {
                     is ShortcutEnd.After -> put("minutes", e.minutes)
                     is ShortcutEnd.Days -> { put("days", e.days); put("at", e.minuteOfDay); put("exceptNight", e.exceptNight) }
+                    is ShortcutEnd.Weekday -> { put("weekday", e.day.value); put("at", e.minuteOfDay); put("exceptNight", e.exceptNight) }
                     ShortcutEnd.Tonight -> put("tonight", true)
                     ShortcutEnd.Never -> Unit
                 }
@@ -278,6 +279,7 @@ object TemporaryAuthorizationCodec {
             end = when {
                 o.has("minutes") -> ShortcutEnd.After(o.getInt("minutes"))
                 o.has("days") -> ShortcutEnd.Days(o.getInt("days"), o.getInt("at"), o.optBoolean("exceptNight", false))
+                o.has("weekday") -> ShortcutEnd.Weekday(DayOfWeek.of(o.getInt("weekday")), o.getInt("at"), o.optBoolean("exceptNight", false))
                 // Until 31/12/2026 a shortcut aimed at a day of the week.
                 o.has("day") -> ShortcutEnd.Days(TemporaryAccessRules.daysBetween(now,
                     TemporaryAccessRules.nextOccurrence(DayOfWeek.of(o.getInt("day")), o.getInt("at"), now, zone), zone),

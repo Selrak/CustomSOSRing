@@ -76,7 +76,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 
 - **Accueil** : « Ajouter » sous « En cours » ouvre le panneau. Il propose d'abord les personnes déjà utilisées dans un accès ou un raccourci, puis les plus appelées et les favoris ; « Autre contact… » donne le répertoire ou la saisie d'un numéro. « Garder en raccourci » crée aussi le raccourci.
 - **Par partage** : une fiche de l'application Contacts donne nom et numéro. Dans WhatsApp, « Exporter la discussion » donne le nom exact ; le numéro est cherché dans le répertoire. La discussion n'est jamais lue. Le panneau s'ouvre prérempli ; rien n'est activé sans l'utilisateur.
-- **Liste « En cours »** : accès actifs, numérotés dans l'ordre de priorité, puis accès prévus, puis accès finis. Sur chaque ligne, une prolongation (« +1 jour » pour un « jusqu'à… », sinon « +30 min ») et « Arrêter ». Toucher la ligne ouvre le panneau, avec « +30 min », « +1 h » et « +1 jour » tout en bas.
+- **Liste « En cours »** : d'abord les accès actifs en conflit, puis les autres actifs, puis les accès prévus, puis les accès finis. Seuls les accès **en conflit** sont numérotés : le plus petit numéro l'emporte. Ils sont réunis par groupe, avec une seule numérotation pour toute la liste. Deux accès sont en conflit s'ils concernent une même personne (« tout le monde » compris) et la traiteraient différemment, pour les appels ou pour les messages : vibre ou sonne, avec ou sans relance. Sur chaque ligne, une prolongation (« +1 jour » pour un « jusqu'à… », sinon « +30 min ») et « Arrêter ». Toucher la ligne ouvre le panneau, avec « +30 min », « +1 h » et « +1 jour » tout en bas.
 - **Modifier ou prolonger** un accès actif ou prévu ne change pas sa priorité. « +1 jour » garde l'heure de fin.
 - **« Annuler »** s'affiche quelques secondes après une prolongation, un arrêt ou une touche sur un raccourci.
 - **Accès fini** : il reste en italique, avec sa fin prévue et la mention « expiré » ou « arrêté » (« vibre jusqu'à dim. 23:00 · arrêté »), quel que soit le moment de l'arrêt, pendant la **moitié de la durée qu'il avait** (24 h s'il était sans fin), puis disparaît. Le prolonger le relance **à partir de maintenant** ; « +1 jour » garde l'heure d'un « jusqu'à… » : fini dimanche 23 h, prolongé lundi à 10 h, il finit mardi à 23 h.
@@ -114,9 +114,11 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 ### 3.7 Raccourcis
 
 - Une seule liste, commune à l'accueil et au **widget** de l'écran d'accueil d'Android.
-- **Une touche** démarre l'accès. S'il est déjà en cours, il est prolongé de la même durée (au moins un jour quand elle est en jours) ; dans les deux cas il passe n° 1. Un « jusqu'à ce soir » ou un « sans fin » en cours passe n° 1 sans changer de fin.
-- Un raccourci n'a **pas de date, seulement une durée**. « Garder en raccourci » transforme un « jusqu'à tel jour » en nombre de jours, comptés du début de l'accès à sa fin prévue, avec la même heure de fin : du jeudi au dimanche 23:00, « 3 jours, fin 23:00 ». Fin le jour même : « jusqu'à 22:00 ».
-- Dans le panneau d'un raccourci, « Plusieurs jours » remplace donc « Jusqu'à… » : un nombre de jours, 2 proposés, et une heure de fin.
+- **Une touche** démarre l'accès. S'il est déjà en cours, il est prolongé de la même durée (au moins un jour quand elle est en jours) ; dans les deux cas il devient prioritaire. Un « jusqu'à ce soir », un « jusqu'au prochain… » ou un « sans fin » en cours devient prioritaire sans changer de fin.
+- **Fin en jours**, au choix dans le panneau d'un raccourci, à la place de « Jusqu'à… » :
+  - « Plusieurs jours » : un nombre de jours et une heure de fin. Zéro jour : « jusqu'à 22:00 », le jour même, ou le lendemain si l'heure est passée.
+  - « Jusqu'au prochain… » : un jour de la semaine et une heure. Touché ce jour-là, il finit le jour même si l'heure n'est pas passée, sinon la semaine suivante.
+- « Garder en raccourci » un « jusqu'à dimanche » donne un raccourci « jusqu'à dim. 23:00 ». Si la fin est à une semaine ou plus, le jour serait trompeur : le raccourci prend alors le nombre de jours.
 - « Ajouter » sous « Raccourcis » crée sans activer, sauf si « Activer aussi maintenant » est coché. Appui long : modifier ou supprimer. Modifier ou supprimer un raccourci ne touche pas l'accès qu'il a lancé.
 - Widget : autant de raccourcis que sa hauteur le permet, sur deux colonnes, avec la fin de ceux qui sont en cours. Il indique la pause. Toucher le fond ouvre l'application.
 

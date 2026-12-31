@@ -80,11 +80,20 @@ class AccessFormTest {
         assertEquals(ShortcutEnd.After(120), end(DraftEnd.After(120)))
         assertEquals(ShortcutEnd.Never, end(DraftEnd.Never))
         assertEquals(ShortcutEnd.Tonight, end(DraftEnd.Tonight))
-        assertEquals(ShortcutEnd.Days(TemporaryAccessRules.daysBetween(now, at(34, 23), paris), 23 * 60, true), end(DraftEnd.Until(at(34, 23), true)))
+        assertEquals(ShortcutEnd.Weekday(DayOfWeek.SUNDAY, 23 * 60, true), end(DraftEnd.Until(at(34, 23), true)))
         val d = draft.copy(rings = true, calls = false, reminder = true, end = DraftEnd.Days(3, 23 * 60, true))
         assertEquals(d, AccessForm.draftOf(AccessForm.shortcut(d, build(d), "s")))
+        val sunday = d.copy(end = DraftEnd.Weekday(DayOfWeek.SUNDAY, 23 * 60, true))
+        assertEquals(sunday, AccessForm.draftOf(AccessForm.shortcut(sunday, build(sunday), "s")))
         val sameDay = d.copy(end = DraftEnd.Days(0, 1, false))
         assertEquals("already past today, still the same day", sameDay, AccessForm.draftOf(AccessForm.shortcut(sameDay, build(sameDay), "s")))
+    }
+
+    @Test fun aDateAWeekAwayBecomesDays() {
+        val a = build(draft.copy(end = DraftEnd.Until(at(41, 23), true)))
+        assertEquals(ShortcutEnd.Days(TemporaryAccessRules.daysBetween(now, at(41, 23), paris), 23 * 60, true), AccessForm.shortcutFrom(a, "s", paris).end)
+        val today = a.copy(startMillis = at(31, 10), endMillis = at(31, 22))
+        assertEquals(ShortcutEnd.Days(0, 22 * 60, true), AccessForm.shortcutFrom(today, "s", paris).end)
     }
 
     @Test fun suggestionsPutKnownPeopleThenTheMostCalled() {
