@@ -7,20 +7,33 @@ Chaque entrée dit d'où elle vient : **idée** (demande de Selrak) ou **constat
 ## Priorité élevée
 
 ### R1. Refonte de l'interface — idée, 31/12/2026
-Phase en cours, au stade des maquettes. L'interface actuelle demande trop d'étapes.
+Phase en cours, au stade des maquettes (2ᵉ version). Décisions de Selrak du 31/12/2026, sauf mention contraire.
 
-Décidé par Selrak le 31/12/2026 :
-- **On s'écarte des écrans de SOS Ring.**
-- **Un seul écran d'accueil**, sans navigation complexe : raccourcis en haut, accès en cours avec temps restant, prolongation et arrêt, VIP plus bas.
-- **Une seule liste de raccourcis**, affichée à la fois sur l'écran des accès temporaires et dans le widget.
+**R1.1 Un seul écran d'accueil.** On s'écarte des écrans de SOS Ring. Très compact, sans navigation complexe : accès en cours, raccourcis, VIP repliés sur une ligne, préférences derrière la roue dentée.
 
-À réaliser :
-- **R1.1 Créer un accès plus vite.** Aujourd'hui, « Sam vibre pendant 1 h » demande au moins 9 touches : ouvrir l'application, menu, Temporary access, Add, Pick from contacts, contact, 1 h, Vibration only, Save. Piste en maquette : un seul panneau, réglages rares repliés, case « Garder en raccourci ».
-- **R1.2 Prolonger à volonté** un accès en cours, par exemple +30 min.
-- **R1.3 Raccourcis permanents en un clic.** « Sam vibre pendant la prochaine heure » est un bouton toujours disponible : une touche, l'accès est en place.
-- **R1.4 Widget** d'écran d'accueil Android, avec les mêmes raccourcis. Idée retenue par Selrak.
+**R1.2 Accès en cours.** Fin affichée, « Arrêter », prolongation : **+30 min**, ou **+1 jour** pour un accès « jusqu'à tel jour ». Un bouton « Ajouter » crée un accès, indépendamment des raccourcis.
 
-À décider sur maquette : ce que fait une touche sur un raccourci déjà actif (proposé : prolonger de la même durée, avec « Annuler »), le contenu du panneau de création, les réglages par défaut pour les appels.
+**R1.3 Raccourcis.** « Sam vibre pendant la prochaine heure » en une touche.
+- Une seule liste, affichée dans l'application et dans le widget.
+- Un bouton « Ajouter » distinct crée un raccourci **sans** activer l'accès, sauf demande.
+- Appui long : modifier le raccourci (ou le supprimer).
+- Toucher un raccourci actif prolonge l'accès, avec « Annuler ».
+- Proposé, à confirmer : un raccourci « jusqu'à dimanche » vise toujours le prochain dimanche.
+
+**R1.4 Panneau d'un accès**, à la place des 9 touches actuelles pour « Sam vibre pendant 1 h ».
+- Contacts fréquents ou probables proposés d'emblée ; **plusieurs personnes** possibles dans un même accès.
+- Durées courantes, sans fin, ou « Jusqu'à… ». Alerte : Vibre ou Sonne.
+- Appels autorisés par défaut, comme les messages. Case « Garder en raccourci ».
+- Repliés : appels, messages, relance, début.
+
+**R1.5 « Jusqu'à… » un jour.** Un calendrier, fin à **23 h** par défaut, réglable. Option **« Sauf la nuit »**, active par défaut dans ce cas : pas d'alerte de cet accès pendant la nuit, les VIP n'en sont pas affectés.
+- Heures de nuit dans les préférences générales, reprises d'Android si possible. Android n'offre pas, à notre connaissance, d'accès au mode Coucher d'une autre application ; le prochain réveil, lui, est lisible et pourrait proposer la fin de nuit. À vérifier sur le S25.
+
+**R1.6 « Tout le monde ».** Tout contact ou numéro, connu ou non : tout appel, de **toutes les applications de communication**, fait vibrer ou sonner.
+- Nouveau : les appels WhatsApp et autres ne sont pas gérés aujourd'hui. Ils ne se voient que par leur notification ; à étudier application par application.
+- À décider : les messages aussi, ou les appels seulement (proposé : appels seulement).
+
+**R1.7 Widget** d'écran d'accueil Android, avec les mêmes raccourcis.
 
 ### R2. Un VIP n'alerte pas au maximum — constat, 31/12/2026
 La décision du 18/12 dit : un VIP déclenche toujours le maximum. Or la montée progressive héritée de SOS Ring est active à l'installation et plafonne à **80 %**, en partant de 10 %. C'est le cas sur le S25. À décider : la désactiver par défaut, ou la faire monter à 100 %.
