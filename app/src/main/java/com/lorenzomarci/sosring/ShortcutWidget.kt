@@ -33,9 +33,14 @@ class ShortcutWidget : AppWidgetProvider() {
         val store = TemporaryAuthorizationStore(context)
         val shortcut = store.shortcuts().firstOrNull { it.id == shortcutId } ?: return refresh(context)
         val now = System.currentTimeMillis()
-        store.save(TemporaryAccessRules.tap(store.all(), shortcut, now, UUID.randomUUID().toString(), store.nightHours))
-        store.all().firstOrNull { it.shortcutId == shortcutId && it.activatedMillis == now }?.let {
-            Toast.makeText(context, AccessLabels.names(context, it.people, it.everyone) + " " + AccessLabels.running(context, it, now),
+        val before = store.all()
+        val after = TemporaryAccessRules.tap(before, shortcut, now, UUID.randomUUID().toString(), store.nightHours)
+        if (after == before) return   // a double tap
+        store.save(after)
+        after.firstOrNull { it.shortcutId == shortcutId && (it.stoppedMillis == now || it.activatedMillis == now) }?.let {
+            if (it.stoppedMillis != null) TemporaryEscalation.accessStopped(context, it.id)
+            Toast.makeText(context, AccessLabels.names(context, it.people, it.everyone) + " " +
+                if (it.stoppedMillis != null) context.getString(R.string.access_stopped) else AccessLabels.running(context, it, now),
                 Toast.LENGTH_SHORT).show()
         }
     }

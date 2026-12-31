@@ -4,6 +4,7 @@ import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import kotlin.math.abs
 
 /** Night hours, in minutes of the day. Same start and end: no night. */
 data class NightHours(val startMinute: Int, val endMinute: Int) {
@@ -126,48 +127,43 @@ object TemporaryAccessRules {
     }
 
     /**
-     * One tap on a shortcut. Its access takes the first place with the shortcut's settings; if it is
-     * already running it is extended by the same duration (at least one day for days; not
-     * an "until tonight" or a day of the week, which already have their end), otherwise it starts now.
+     * One tap on a shortcut: starts its access, first in priority; if it is already running, stops it.
+     * A second tap within [DOUBLE_TAP_MS] is the same one: the list is returned as it was.
      */
     fun tap(
         list: List<TemporaryAuthorization>, shortcut: AccessShortcut, now: Long, newId: String, night: NightHours,
         zone: ZoneId = ZoneId.systemDefault()
     ): List<TemporaryAuthorization> {
-        val running = list.filter { it.shortcutId == shortcut.id && TemporaryAuthorizationPolicy.isActive(it, now) }
-            .maxByOrNull { it.rank }
+        fun justNow(at: Long?) = at != null && now - at in 0 until DOUBLE_TAP_MS
+        val own = list.filter { it.shortcutId == shortcut.id }
+        if (own.any { justNow(it.activatedMillis) || justNow(it.stoppedMillis) }) return list
+        val running = own.filter { TemporaryAuthorizationPolicy.isActive(it, now) }.map { it.id }
+        if (running.isNotEmpty()) return list.map { if (it.id in running) stop(it, now) else it }
         val end = shortcut.end
-        val endMillis = if (running != null) when (end) {
-            is ShortcutEnd.After -> extend(running, AccessExtension.Minutes(end.minutes), now, zone).endMillis
-            is ShortcutEnd.Days -> extend(running, AccessExtension.Days(end.days.coerceAtLeast(1)), now, zone).endMillis
-            ShortcutEnd.Tonight -> running.endMillis ?: tonight(now, night, zone)
-            is ShortcutEnd.Weekday -> running.endMillis ?: nextOccurrence(end.day, end.minuteOfDay, now, zone)
-            ShortcutEnd.Never -> null
-        } else when (end) {
-            is ShortcutEnd.After -> now + end.minutes * 60_000L
-            is ShortcutEnd.Days -> inDays(end.days, end.minuteOfDay, now, zone)
-            is ShortcutEnd.Weekday -> nextOccurrence(end.day, end.minuteOfDay, now, zone)
-            ShortcutEnd.Tonight -> tonight(now, night, zone)
-            ShortcutEnd.Never -> null
-        }
         val access = TemporaryAuthorization(
-            id = running?.id ?: newId,
+            id = newId,
             people = shortcut.people,
             everyone = shortcut.everyone,
             apps = shortcut.apps,
-            startMillis = running?.startMillis ?: now,
-            endMillis = endMillis,
+            startMillis = now,
+            endMillis = when (end) {
+                is ShortcutEnd.After -> now + end.minutes * 60_000L
+                is ShortcutEnd.Days -> inDays(end.days, end.minuteOfDay, now, zone)
+                is ShortcutEnd.Weekday -> nextOccurrence(end.day, end.minuteOfDay, now, zone)
+                ShortcutEnd.Tonight -> tonight(now, night, zone)
+                ShortcutEnd.Never -> null
+            },
             messageAlert = shortcut.messageAlert,
             callMode = shortcut.callMode,
             escalation = shortcut.escalation,
             activatedMillis = now,
             untilDay = end is ShortcutEnd.Days || end is ShortcutEnd.Weekday,
             exceptNight = (end is ShortcutEnd.Days && end.exceptNight) || (end is ShortcutEnd.Weekday && end.exceptNight),
-            untilNight = end == ShortcutEnd.Tonight && running?.untilNight != false,
+            untilNight = end == ShortcutEnd.Tonight,
             shortcutId = shortcut.id
         )
         // The ended access of this shortcut would only repeat it in the list.
-        return list.filterNot { it.id == access.id || (it.shortcutId == shortcut.id && !isCurrent(it, now)) } + access
+        return list.filterNot { it.shortcutId == shortcut.id && !isCurrent(it, now) } + access
     }
 
     fun stop(a: TemporaryAuthorization, now: Long): TemporaryAuthorization =
@@ -179,8 +175,27 @@ object TemporaryAccessRules {
         return over + (a.endMillis?.let { ((it - a.startMillis) / 2).coerceAtLeast(0) } ?: DAY)
     }
 
-    fun prune(list: List<TemporaryAuthorization>, now: Long): List<TemporaryAuthorization> =
-        list.filter { a -> isCurrent(a, now) || visibleUntil(a).let { it != null && now < it } }
+    /** Without the ended accesses whose time in the list is over, nor those a later look-alike replaces. */
+    fun prune(list: List<TemporaryAuthorization>, now: Long): List<TemporaryAuthorization> {
+        val visible = list.filter { a -> isCurrent(a, now) || visibleUntil(a).let { it != null && now < it } }
+        // By start, then by place in the list: of two look-alikes, exactly one stays.
+        val latestFirst = visible.filterNot { isCurrent(it, now) }.asReversed().sortedByDescending { it.startMillis }
+        val kept = mutableListOf<TemporaryAuthorization>()
+        latestFirst.forEach { a -> if (kept.none { alike(it, a) }) kept += a }
+        return visible.filter { isCurrent(it, now) || it in kept }
+    }
+
+    /** Started a few minutes apart, for the same people, with the same settings and the same duration or end. */
+    private fun alike(a: TemporaryAuthorization, b: TemporaryAuthorization): Boolean {
+        fun minutes(millis: Long) = Math.round(millis / 60_000.0)
+        fun duration(x: TemporaryAuthorization) = x.endMillis?.let { minutes(it - x.startMillis) }
+        return abs(a.startMillis - b.startMillis) <= ALIKE_MS &&
+            (duration(a) == duration(b) || a.endMillis?.let(::minutes) == b.endMillis?.let(::minutes)) &&
+            a.apps == b.apps && a.messageAlert == b.messageAlert && a.callMode == b.callMode &&
+            a.escalation == b.escalation && a.exceptNight == b.exceptNight && a.everyone == b.everyone &&
+            a.people.size == b.people.size && a.people.all { p -> b.people.any { samePerson(p, it) } } &&
+            b.people.all { p -> a.people.any { samePerson(p, it) } }
+    }
 
     /** Both apply to someone, for calls or for messages, and would treat them differently. */
     fun inConflict(a: TemporaryAuthorization, b: TemporaryAuthorization): Boolean {
@@ -226,4 +241,6 @@ object TemporaryAccessRules {
     }
 
     private const val DAY = 24 * 60 * 60_000L
+    private const val DOUBLE_TAP_MS = 1_000L
+    private const val ALIKE_MS = 5 * 60_000L
 }

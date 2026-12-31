@@ -38,6 +38,11 @@ object TemporaryEscalation {
         Log.i(TAG, "Escalating reminder stopped: $reason")
     }
 
+    /** A reminder in progress ends with its access. */
+    fun accessStopped(context: Context, id: String) {
+        if (TemporaryAuthorizationStore(context).pendingEscalation?.authorizationId == id) cancel(context, "access stopped", EventReason.ACCESS_OVER)
+    }
+
     private fun event(p: PendingEscalation, kind: EventKind) =
         LogEvent(System.currentTimeMillis(), kind, who = p.senderName, vip = p.contactIsVip, app = p.app)
 

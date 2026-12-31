@@ -84,7 +84,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 - **Liste « En cours »** : d'abord les accès actifs en conflit, puis les autres actifs, puis les accès prévus. Seuls les accès **en conflit** sont numérotés : le plus petit numéro l'emporte. Ils sont réunis par groupe, avec une seule numérotation pour toute la liste. Deux accès sont en conflit s'ils concernent une même personne (« tout le monde » compris) et la traiteraient différemment, pour les appels ou pour les messages : vibre ou sonne, avec ou sans relance. Sur chaque ligne, une prolongation (« +1 jour » pour un « jusqu'à… », sinon « +30 min ») et « Arrêter ». Toucher la ligne ouvre le panneau, avec « +30 min », « +1 h » et « +1 jour » tout en bas.
 - **Modifier ou prolonger** un accès actif ou prévu ne change pas sa priorité. « +1 jour » garde l'heure de fin.
 - **« Annuler »** s'affiche quelques secondes après une prolongation, un arrêt ou une touche sur un raccourci.
-- **Section « Arrêtés ou expirés »**, entre « En cours » et les VIP, absente si elle est vide. L'accès fini y reste en italique, avec sa fin prévue et la mention « expiré » ou « arrêté » (« vibre jusqu'à dim. 23:00 · arrêté »), quel que soit le moment de l'arrêt, pendant la **moitié de la durée qu'il avait** (24 h s'il était sans fin), puis disparaît. Le prolonger le relance **à partir de maintenant** ; « +1 jour » garde l'heure d'un « jusqu'à… » : fini dimanche 23 h, prolongé lundi à 10 h, il finit mardi à 23 h.
+- **Section « Arrêtés ou expirés »**, entre « En cours » et les VIP, absente si elle est vide. L'accès fini y reste en italique, avec sa fin prévue et la mention « expiré » ou « arrêté » (« vibre jusqu'à dim. 23:00 · arrêté »), quel que soit le moment de l'arrêt, pendant la **moitié de la durée qu'il avait** (24 h s'il était sans fin), puis disparaît. De deux accès finis semblables, seul le dernier reste : mêmes personnes, mêmes réglages, même durée ou même heure de fin, débuts séparés de 5 min au plus. Le prolonger le relance **à partir de maintenant** ; « +1 jour » garde l'heure d'un « jusqu'à… » : fini dimanche 23 h, prolongé lundi à 10 h, il finit mardi à 23 h.
 - **Appui long** : modifier, garder en raccourci et, pour un accès fini, supprimer.
 
 ### 3.3 Reconnaître l'expéditeur
@@ -131,7 +131,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 ### 3.8 Raccourcis
 
 - Une seule liste, commune à l'accueil et au **widget** de l'écran d'accueil d'Android.
-- **Une touche** démarre l'accès. S'il est déjà en cours, il est prolongé de la même durée (au moins un jour quand elle est en jours) ; dans les deux cas il devient prioritaire. Un « jusqu'à ce soir », un « jusqu'au prochain… » ou un « sans fin » en cours devient prioritaire sans changer de fin.
+- **Une touche** démarre l'accès, qui devient prioritaire ; **la suivante l'arrête**, même si un autre accès passait devant. De même sur le widget, qui affiche brièvement le résultat. Deux touches en moins d'une seconde comptent pour une. Prolonger se fait depuis « En cours » ou la notification.
 - **Fin en jours**, au choix dans le panneau d'un raccourci, à la place de « Jusqu'à… » :
   - « Plusieurs jours » : un nombre de jours et une heure de fin. Zéro jour : « jusqu'à 22:00 », le jour même, ou le lendemain si l'heure est passée.
   - « Jusqu'au prochain… » : un jour de la semaine et une heure. Touché ce jour-là, il finit le jour même si l'heure n'est pas passée, sinon la semaine suivante.
