@@ -25,17 +25,18 @@ class TemporaryAuthorizationStore(context: Context) {
 
     fun all(): List<TemporaryAuthorization> = TemporaryAuthorizationCodec.decode(prefs.getString(KEY_LIST, "[]"))
 
+    /** An access whose people changed must recognise its conversations again. */
     fun save(list: List<TemporaryAuthorization>) {
+        val changed = TemporaryAuthorizationPolicy.withOtherPeople(all(), list)
+        if (changed.isNotEmpty()) {
+            val bindings = obj(KEY_BINDINGS)
+            bindings.keys().asSequence().toList().filter { bindings.optString(it) in changed }.forEach { bindings.remove(it) }
+            put(KEY_BINDINGS, bindings)
+        }
         prefs.edit().putString(KEY_LIST, TemporaryAuthorizationCodec.encode(list)).apply()
     }
 
-    /** Editing an access may change its people: conversations recognised by it must be recognised again. */
-    fun upsert(a: TemporaryAuthorization) {
-        val bindings = obj(KEY_BINDINGS)
-        bindings.keys().asSequence().toList().filter { bindings.optString(it) == a.id }.forEach { bindings.remove(it) }
-        put(KEY_BINDINGS, bindings)
-        save(all().filterNot { it.id == a.id } + a)
-    }
+    fun upsert(a: TemporaryAuthorization) = save(all().filterNot { it.id == a.id } + a)
 
     /** One list, shared by the app and the home screen widget. */
     fun shortcuts(): List<AccessShortcut> = TemporaryAuthorizationCodec.decodeShortcuts(prefs.getString(KEY_SHORTCUTS, "[]"))

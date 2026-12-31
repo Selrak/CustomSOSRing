@@ -24,7 +24,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 ## 31/12/2026 — Moteur des accès, sans téléphone
 
-404 tests unitaires réussis, `assembleCustomDebug` compile. Couvert : ordre de priorité, « Tout le monde », plusieurs personnes, nuit, changement d'heure, prolongation, raccourcis, lecture des anciens accès. **Rien n'est encore essayé sur le téléphone** : T32 et T33.
+405 tests unitaires réussis, `assembleCustomDebug` compile. Couvert : ordre de priorité, « Tout le monde », plusieurs personnes, nuit, changement d'heure, prolongation, raccourcis, lecture des anciens accès. **Rien n'est encore essayé sur le téléphone** : T32 et T33.
 
 ## 31/12/2026 — Relecture du code pour la spécification
 

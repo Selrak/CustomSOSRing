@@ -204,6 +204,14 @@ class TemporaryAccessRulesTest {
             TemporaryAccessRules.tap(emptyList(), s, at(34, 23, 30), "2", paris).single().endMillis)
     }
 
+    @Test fun aShortcutEditedWhileRunningForgetsItsFormerPeople() {
+        val s = shortcut("s", vibrate, ShortcutEnd.After(60))
+        val before = TemporaryAccessRules.tap(emptyList(), s, 0, "1", paris)
+        val lea = s.copy(people = listOf(AccessPerson("Léa", emptyList())))
+        assertEquals(setOf("1"), TemporaryAuthorizationPolicy.withOtherPeople(before, TemporaryAccessRules.tap(before, lea, 5, "2", paris)))
+        assertEquals(emptySet<String>(), TemporaryAuthorizationPolicy.withOtherPeople(before, TemporaryAccessRules.tap(before, s, 5, "2", paris)))
+    }
+
     // --- storage
     @Test fun codecKeepsPeopleOptionsAndShortcuts() {
         val a = access("a", "Sam", sound, 5, 10).copy(

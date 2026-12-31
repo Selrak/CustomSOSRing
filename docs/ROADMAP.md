@@ -41,6 +41,9 @@ Si le téléphone est déjà audible, l'application n'ajoute pas de son. C'est v
 
 ## Priorité moyenne
 
+### R20. Un ancien message peut alerter — constat, 31/12/2026
+Si une messagerie republie la notification d'un message arrivé **avant** l'activation d'un accès, il peut alerter comme un nouveau. Gênant surtout avec « Tout le monde ». Trouvé en lisant le code, à confirmer sur le téléphone.
+
 ### R19. Groupes WhatsApp — idée, 31/12/2026
 Les groupes sont ignorés aujourd'hui. « Tout le monde » pourrait légitimement les inclure. Mis de côté par Selrak ; à décider : inclus ou non dans « Tout le monde », et accès pour un groupe précis.
 

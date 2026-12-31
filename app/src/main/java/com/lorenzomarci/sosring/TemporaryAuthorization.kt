@@ -91,6 +91,10 @@ object TemporaryAuthorizationPolicy {
     fun byPriority(list: List<TemporaryAuthorization>): List<TemporaryAuthorization> =
         list.asReversed().sortedByDescending { it.rank }
 
+    /** Ids of the accesses that no longer let through the same people. */
+    fun withOtherPeople(before: List<TemporaryAuthorization>, after: List<TemporaryAuthorization>): Set<String> =
+        after.filter { a -> before.any { it.id == a.id && it.people != a.people } }.map { it.id }.toSet()
+
     /** Case, accents, spacing and invisible marks do not matter when comparing display names. */
     fun normalizeName(name: String?): String {
         if (name.isNullOrBlank()) return ""
