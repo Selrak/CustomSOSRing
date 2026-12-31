@@ -226,7 +226,8 @@ class VipMessageNotificationListener : NotificationListenerService() {
     /** The default SMS app, re-read at most once a minute: it changes only from the system settings. */
     private fun defaultSmsPackage(): String? {
         val now = SystemClock.elapsedRealtime()
-        if (now - defaultSmsCheckedAt > DEFAULT_SMS_CACHE_MS || defaultSmsCheckedAt == 0L) {
+        // No answer is not kept: just after a start or an update, Android may not know yet.
+        if (cachedDefaultSms == null || now - defaultSmsCheckedAt > DEFAULT_SMS_CACHE_MS) {
             cachedDefaultSms = try {
                 Telephony.Sms.getDefaultSmsPackage(this)
             } catch (_: Exception) {

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Emulator only: takes WhatsApp's package name to publish the same notifications and calls. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.whatsapp"
+    android:versionCode="1" android:versionName="fake">
+    <uses-sdk android:minSdkVersion="33" android:targetSdkVersion="34" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
+    <application android:label="Fake WhatsApp" android:icon="@android:drawable/sym_def_app_icon">
+        <receiver android:name=".FakeWhatsApp" android:exported="true" />
+        <service android:name=".FakeCalls" android:exported="true"
+            android:permission="android.permission.BIND_TELECOM_CONNECTION_SERVICE">
+            <intent-filter><action android:name="android.telecom.ConnectionService" /></intent-filter>
+        </service>
+    </application>
+</manifest>

@@ -27,4 +27,5 @@ Dans les messages de l'utilisateur, LP, PD et AT désignent un laisser-passer (a
 - Partir de `development`, une branche et une PR par sujet, toujours vers `Selrak/CustomSOSRing`, jamais vers l'amont.
 - Décisions en fonctions pures (`*Policy`), avec tests unitaires.
 - Vérifier sur le Mac : `sh ./gradlew testFdroidDebugUnitTest assembleCustomDebug`. Ne compiler sur GitHub (branche `build-apk`) que si l'utilisateur travaille depuis son téléphone, sans le Mac.
+- Avant une PR qui touche les appels, les messages ou l'alerte : `python3 -I scripts/device-test/emulator.py` (émulateur à part, rien ne sonne). Mac écran ouvert.
 - Avant un essai qui fait sonner le téléphone, annoncer en gras la ligne, le nombre d'appels et le niveau sonore.
