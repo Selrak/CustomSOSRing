@@ -27,6 +27,12 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 31/12/2026 — Relance de la surveillance après une installation (T40)
+
+| N° | Essai | Résultat | Conclusion |
+|----|-------|----------|------------|
+| T40 | Version d'essai qui ne reçoit pas l'ordre `MY_PACKAGE_REPLACED`, installée deux fois, téléphone déverrouillé | Surveillance relancée 2 fois sur 2 par la reconnexion de l'écoute des notifications, en moins de 0,1 s | Réussi. Pas essayé téléphone verrouillé. Refus d'Android et notification « Surveillance arrêtée » : simulés seulement |
+
 ## 31/12/2026 — Photos WhatsApp absentes, boutons qui se déplacent
 
 - Photos WhatsApp absentes : aucun message WhatsApp reçu depuis l'installation, donc aucune photo à prendre. WhatsApp n'en fournit aucune dans le répertoire du S25. T39 reste à faire.
@@ -34,7 +40,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 ## 31/12/2026 — Installation des photos sur le S25
 
-Surveillance **non relancée** après `adb install -r` : ordre `MY_PACKAGE_REPLACED` marqué `SKIPPED` par Android, dans `dumpsys activity broadcasts history`. Relancée en ouvrant l'application (R30). Vérifier `isForeground=true` après chaque installation.
+Surveillance **non relancée** après `adb install -r` : ordre `MY_PACKAGE_REPLACED` marqué `SKIPPED` par Android, dans `dumpsys activity broadcasts history`. Relancée en ouvrant l'application ; corrigé, voir T40. Vérifier `isForeground=true` après chaque installation.
 
 ## 31/12/2026 — Installation du nouvel accueil sur le S25
 

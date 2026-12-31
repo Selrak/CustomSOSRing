@@ -73,6 +73,7 @@
     <string name="menu_delete">Delete</string>
     <string name="perm_revoked_notif_title">Appels urgents needs attention</string>
     <string name="perm_revoked_notif_text">Permissions revoked: VIP ringing is not working. Open Appels urgents and grant them again.</string>
+    <string name="stopped_notif_text">Monitoring stopped: VIPs no longer ring. Open the app to restart it.</string>
     <string name="home_warn_auto_revoke">Android may pause Appels urgents and remove permissions if unused. Turn off \"Pause app activity if unused\".</string>
     <string name="home_auto_revoke_title">Avoid unused app restrictions</string>
     <string name="home_auto_revoke_steps">Open App info, scroll to \"Unused app settings\", then turn off \"Pause app activity if unused\".\n\nOn Android 11 the option is under Permissions as \"Remove permissions if app isn\'t used\".</string>

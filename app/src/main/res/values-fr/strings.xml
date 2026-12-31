@@ -69,6 +69,7 @@
     <string name="menu_delete">Supprimer</string>
     <string name="perm_revoked_notif_title">Appels urgents a besoin de toi</string>
     <string name="perm_revoked_notif_text">Autorisations retirées : les VIP ne sonnent plus. Ouvre l’application pour les redonner.</string>
+    <string name="stopped_notif_text">Surveillance arrêtée : les VIP ne sonnent plus. Ouvre l’application pour la relancer.</string>
     <string name="home_warn_auto_revoke">Android peut retirer ses autorisations à l’application si tu ne l’ouvres pas.</string>
     <string name="home_auto_revoke_title">Garder les autorisations</string>
     <string name="home_auto_revoke_steps">Ouvre les informations de l’application, puis désactive « Suspendre l’activité de l’application si inutilisée ».\n\nSur Android 11, l’option est dans Autorisations.</string>

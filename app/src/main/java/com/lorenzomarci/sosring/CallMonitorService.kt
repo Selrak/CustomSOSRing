@@ -37,6 +37,7 @@ class CallMonitorService : Service() {
         private const val OVERRIDE_CHANNEL_ID = "sosring_override"
         private const val OVERRIDE_NOTIFICATION_ID = 2
         private const val PERM_WARNING_NOTIFICATION_ID = 5
+        private const val STOPPED_NOTIFICATION_ID = 6
         private const val ACTION_MESSAGE_ALERT = "com.lorenzomarci.sosring.MESSAGE_VIP_ALERT"
         private const val EXTRA_VIP_NUMBER = "vip_number"
         private const val MESSAGE_ALERT_TIMEOUT_MS = 15_000L
@@ -45,8 +46,64 @@ class CallMonitorService : Service() {
         private const val ACTION_TOGGLE_OVERRIDE_SILENCE = "com.lorenzomarci.sosring.TOGGLE_OVERRIDE_SILENCE"
 
         fun start(context: Context) {
-            val intent = Intent(context, CallMonitorService::class.java)
-            context.startForegroundService(intent)
+            launch(context, Intent(context, CallMonitorService::class.java))
+        }
+
+        /** After a restart of the phone or an update: starts the monitoring if it should be running. */
+        fun restore(context: Context, cause: String) {
+            if (!ServiceRestorePolicy.shouldStart(PrefsManager(context).monitoringSetUp, instance != null)) return
+            Log.i(TAG, "Monitoring not running, starting it ($cause)")
+            start(context)
+        }
+
+        /** Android may refuse a start from the background: the user is told, and the app does not crash. */
+        private fun launch(context: Context, intent: Intent) {
+            try {
+                context.startForegroundService(intent)
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "Monitoring start refused: ${e.javaClass.simpleName}")
+                warnStopped(context)
+            }
+        }
+
+        private fun warnStopped(context: Context) {
+            createNotificationChannels(context)
+            val open = PendingIntent.getActivity(context, STOPPED_NOTIFICATION_ID,
+                Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val text = context.getString(R.string.stopped_notif_text)
+            context.getSystemService(NotificationManager::class.java).notify(STOPPED_NOTIFICATION_ID,
+                NotificationCompat.Builder(context, OVERRIDE_CHANNEL_ID)
+                    .setContentTitle(context.getString(R.string.perm_revoked_notif_title))
+                    .setContentText(text)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                    .setSmallIcon(R.drawable.ic_notification_sos)
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setContentIntent(open)
+                    .setOnlyAlertOnce(true)
+                    .build())
+        }
+
+        private fun createNotificationChannels(context: Context) {
+            val manager = context.getSystemService(NotificationManager::class.java)
+            val serviceChannel = NotificationChannel(
+                CHANNEL_ID,
+                context.getString(R.string.notif_service_channel_name),
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = context.getString(R.string.notif_service_channel_desc)
+            }
+
+            val overrideChannel = NotificationChannel(
+                OVERRIDE_CHANNEL_ID,
+                context.getString(R.string.notif_override_channel_name),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = context.getString(R.string.notif_override_channel_desc)
+            }
+
+            manager.createNotificationChannel(serviceChannel)
+            manager.createNotificationChannel(overrideChannel)
         }
 
         fun stop(context: Context) {
@@ -62,7 +119,7 @@ class CallMonitorService : Service() {
                 action = ACTION_MESSAGE_ALERT
                 putExtra(EXTRA_VIP_NUMBER, number)
             }
-            context.startForegroundService(intent)
+            launch(context, intent)
         }
 
         /**
@@ -74,7 +131,7 @@ class CallMonitorService : Service() {
                 it.overrideTemporaryMessageAlert(volumePercent, vibrateOnly)
                 return
             }
-            context.startForegroundService(Intent(context, CallMonitorService::class.java).apply {
+            launch(context, Intent(context, CallMonitorService::class.java).apply {
                 action = ACTION_TEMPORARY_MESSAGE_ALERT
                 putExtra(EXTRA_VOLUME_PERCENT, volumePercent)
                 putExtra(EXTRA_VIBRATE_ONLY, vibrateOnly)
@@ -197,7 +254,8 @@ class CallMonitorService : Service() {
 
         restoreStaleOverrideState()
 
-        createNotificationChannels()
+        createNotificationChannels(this)
+        notificationManager.cancel(STOPPED_NOTIFICATION_ID)
         startForeground(NOTIFICATION_ID, buildPersistentNotification(),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
 
@@ -797,27 +855,6 @@ class CallMonitorService : Service() {
     private enum class OverrideKind {
         CALL,
         MESSAGE
-    }
-
-    private fun createNotificationChannels() {
-        val serviceChannel = NotificationChannel(
-            CHANNEL_ID,
-            getString(R.string.notif_service_channel_name),
-            NotificationManager.IMPORTANCE_LOW
-        ).apply {
-            description = getString(R.string.notif_service_channel_desc)
-        }
-
-        val overrideChannel = NotificationChannel(
-            OVERRIDE_CHANNEL_ID,
-            getString(R.string.notif_override_channel_name),
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = getString(R.string.notif_override_channel_desc)
-        }
-
-        notificationManager.createNotificationChannel(serviceChannel)
-        notificationManager.createNotificationChannel(overrideChannel)
     }
 
     private fun buildPersistentNotification(): Notification {

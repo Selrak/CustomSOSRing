@@ -17,7 +17,7 @@ class BootReceiver : BroadcastReceiver() {
             return
         }
         if (ServiceRestorePolicy.shouldRestore(intent.action)) {
-            if (PrefsManager(context).monitoringSetUp) CallMonitorService.start(context)
+            CallMonitorService.restore(context, intent.action!!.substringAfterLast('.'))
         }
     }
 }

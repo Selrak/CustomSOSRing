@@ -18,6 +18,8 @@ class VipMessageNotificationListener : NotificationListenerService() {
         super.onListenerConnected()
         connected = true
         Log.i(TAG, "Notification listener connected")
+        // Android sometimes drops the "app updated" broadcast (31/12/2026) but reconnects this listener.
+        CallMonitorService.restore(this, "listener connected")
         // The message may have been read (or the phone restarted) while the listener was unbound.
         TemporaryAuthorizationStore(this).pendingEscalation?.let { pending ->
             val keys = runCatching { activeNotifications.map { it.key }.toSet() }.getOrNull() ?: return@let
