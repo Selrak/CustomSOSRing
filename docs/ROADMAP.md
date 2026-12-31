@@ -14,13 +14,8 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste 
 - **R18.4 Heures de nuit reprises d'Android** : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
 - **R18.6 « Tout le monde », appels des autres applications** : les appels WhatsApp et autres ne sont pas gérés et ne se voient que par leur notification. À étudier application par application, en dernier. Groupes : voir R19.
 
-### R25. « Garder en raccourci » un laisser-passer « jusqu'à tel jour » — idée, 31/12/2026
-Aujourd'hui, le raccourci créé dit « Sam vibre jusqu'à dim. 23:00 » et vise le prochain dimanche : absurde pour Selrak. Le convertir en « Sam vibre pendant X jours », X étant calculé de la mise en place du laisser-passer à sa fin prévue. Questions posées à Selrak, avec une proposition :
-- **Heure de fin** : garder celle d'origine. « 3 jours », touché un jeudi, finit dimanche à 23:00.
-- **Fin le jour même** (X = 0) : « jusqu'à 22:00 ».
-- **Nouveau raccourci** : dans le panneau, remplacer « Jusqu'à… » par un nombre de jours et une heure de fin.
-- **Toucher un raccourci déjà en cours** : prolonger de X jours, comme pour les autres durées, au lieu d'un jour.
-- **Raccourcis « jusqu'à tel jour » existants** : convertis en nombre de jours, comptés depuis le jour de la mise à jour.
+### R26. Photo du contact — idée, 31/12/2026
+Si le contact a une photo, dans WhatsApp ou sur sa fiche, la montrer en petit à côté du raccourci, du laisser-passer en cours et de la ligne VIP. **Tester l'encombrement visuel** avant de garder. À préciser : la photo de la fiche est lisible, celle de WhatsApp peut-être seulement dans ses notifications ; que montrer quand il y a plusieurs personnes ; et dans le widget ?
 
 ### R24. Notifications des laisser-passer actifs — idée, 31/12/2026
 - **Notification générale** persistante : « Des laisser-passer sont actifs ». La toucher ouvre l'application.

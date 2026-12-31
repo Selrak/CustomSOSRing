@@ -275,13 +275,29 @@ class TemporaryAccessRulesTest {
         assertEquals(150 * min, later.last().endMillis)
     }
 
-    @Test fun untilSundayAlwaysAimsAtTheNextSunday() {
-        val s = shortcut("s", vibrate, ShortcutEnd.OnDay(DayOfWeek.SUNDAY, TemporaryAccessRules.DEFAULT_END_MINUTE, true))
-        val a = TemporaryAccessRules.tap(emptyList(), s, at(31, 18), "1", NightHours.DEFAULT, paris).single()
-        assertEquals(at(34, 23), a.endMillis)
-        assertTrue(a.untilDay && a.exceptNight)
-        assertEquals("Sunday 23:30 aims at the following one", at(41, 23),
-            TemporaryAccessRules.tap(emptyList(), s, at(34, 23, 30), "2", NightHours.DEFAULT, paris).single().endMillis)
+    @Test fun aShortcutOfDaysKeepsItsClockTime() {
+        val s = shortcut("s", vibrate, ShortcutEnd.Days(3, TemporaryAccessRules.DEFAULT_END_MINUTE, true))
+        val first = TemporaryAccessRules.tap(emptyList(), s, at(31, 18), "1", NightHours.DEFAULT, paris)
+        assertEquals(at(34, 23), first.single().endMillis)
+        assertTrue(first.single().untilDay && first.single().exceptNight)
+        assertEquals("extended by as many days", at(37, 23),
+            TemporaryAccessRules.tap(first, s, at(32, 9), "2", NightHours.DEFAULT, paris).single().endMillis)
+    }
+
+    @Test fun aSameDayShortcutAimsAtTheNextSuchTime() {
+        val s = shortcut("s", vibrate, ShortcutEnd.Days(0, 22 * 60, false))
+        fun end(now: Long) = TemporaryAccessRules.tap(emptyList(), s, now, "1", NightHours.DEFAULT, paris)
+        assertEquals(at(31, 22), end(at(31, 18)).single().endMillis)
+        assertEquals(at(32, 22), end(at(31, 22, 30)).single().endMillis)
+        assertEquals("extended by one day", at(32, 22),
+            TemporaryAccessRules.tap(end(at(31, 18)), s, at(31, 19), "2", NightHours.DEFAULT, paris).single().endMillis)
+    }
+
+    @Test fun aWeekdayShortcutBecomesDays() {
+        val json = """[{"id":"s","people":[],"everyone":true,"apps":[],"message":"VIBRATE_ONLY","calls":"VIBRATE_ONLY","day":7,"at":1380,"exceptNight":true}]"""
+        val end = TemporaryAuthorizationCodec.decodeShortcuts(json, at(31, 18), paris).single().end as ShortcutEnd.Days
+        assertEquals(at(34, 23), TemporaryAccessRules.inDays(end.days, end.minuteOfDay, at(31, 18), paris))
+        assertTrue(end.exceptNight)
     }
 
     @Test fun aShortcutEditedWhileRunningForgetsItsFormerPeople() {
@@ -300,7 +316,7 @@ class TemporaryAccessRulesTest {
         val list = listOf(a, everyone("all", vibrate, 0, null))
         assertEquals(list, TemporaryAuthorizationCodec.decode(TemporaryAuthorizationCodec.encode(list)))
         val shortcuts = listOf(shortcut("1", sound, ShortcutEnd.After(60)), shortcut("2", vibrate, ShortcutEnd.Never), shortcut("4", vibrate, ShortcutEnd.Tonight),
-            shortcut("3", vibrate, ShortcutEnd.OnDay(DayOfWeek.SUNDAY, 1380, true)).copy(escalation = EscalationSettings(30, 5, AfterMaximum.STOP)))
+            shortcut("3", vibrate, ShortcutEnd.Days(3, 1380, true)).copy(escalation = EscalationSettings(30, 5, AfterMaximum.STOP)))
         assertEquals(shortcuts, TemporaryAuthorizationCodec.decodeShortcuts(TemporaryAuthorizationCodec.encodeShortcuts(shortcuts)))
     }
 

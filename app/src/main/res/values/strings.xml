@@ -213,4 +213,11 @@
     <string name="night_hint">For accesses “until tonight” and “except at night”.</string>
     <string name="night_from">From %1$s</string>
     <string name="night_to">to %1$s</string>
+    <string name="days_end_at">%1$s, ends %2$s</string>
+    <string name="same_day">Same day</string>
+    <string name="several_days">Several days</string>
+    <plurals name="days">
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
+    </plurals>
 </resources>

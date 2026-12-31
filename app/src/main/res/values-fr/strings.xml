@@ -208,4 +208,12 @@
         <item quantity="many">%1$d alertes jusqu’à 100 %%</item>
         <item quantity="other">%1$d alertes jusqu’à 100 %%</item>
     </plurals>
+    <string name="days_end_at">%1$s, fin %2$s</string>
+    <string name="same_day">Le jour même</string>
+    <string name="several_days">Plusieurs jours</string>
+    <plurals name="days">
+        <item quantity="one">%1$d jour</item>
+        <item quantity="many">%1$d jours</item>
+        <item quantity="other">%1$d jours</item>
+    </plurals>
 </resources>

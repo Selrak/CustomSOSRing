@@ -8,6 +8,7 @@ import android.os.Looper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.NumberPicker
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -92,7 +93,7 @@ class AccessFragment : Fragment() {
 
     private fun initialDraft(now: Long): AccessDraft? {
         val id = editedId
-        if (id != null) return if (isShortcut) store.shortcuts().firstOrNull { it.id == id }?.let { AccessForm.draftOf(it, now) }
+        if (id != null) return if (isShortcut) store.shortcuts().firstOrNull { it.id == id }?.let { AccessForm.draftOf(it) }
             else access?.let { AccessForm.draftOf(it, now) }
         val name = requireArguments().getString(ARG_NAME).orEmpty()
         val number = requireArguments().getString(ARG_NUMBER).orEmpty()
@@ -129,19 +130,28 @@ class AccessFragment : Fragment() {
         }
         accessNever.setOnClickListener { draft = draft.copy(end = DraftEnd.Never) }
         accessTonight.setOnClickListener { draft = draft.copy(end = DraftEnd.Tonight) }
+        if (isShortcut) accessUntil.setText(R.string.several_days)
         accessUntil.setOnClickListener {
+            if (isShortcut) {
+                if (days() == null) draft = draft.copy(end = DraftEnd.Days(2, TemporaryAccessRules.DEFAULT_END_MINUTE, true)) else render()
+                return@setOnClickListener chooseDays()
+            }
             if (until() == null) draft = draft.copy(end = DraftEnd.Until(
                 TemporaryAccessRules.nextOccurrence(DayOfWeek.SUNDAY, TemporaryAccessRules.DEFAULT_END_MINUTE, System.currentTimeMillis()), true))
             else render()
             chooseDay()
         }
-        accessUntilDay.setOnClickListener { chooseDay() }
+        accessUntilDay.setOnClickListener { if (isShortcut) chooseDays() else chooseDay() }
         accessUntilHour.setOnClickListener {
+            days()?.let { d -> return@setOnClickListener pickTime(d.minuteOfDay) { draft = draft.copy(end = d.copy(minuteOfDay = it)) } }
             val u = until() ?: return@setOnClickListener
             val at = Instant.ofEpochMilli(u.endMillis).atZone(ZoneId.systemDefault())
             pickTime(at.hour * 60 + at.minute) { draft = draft.copy(end = u.copy(endMillis = at.toLocalDate().atMinute(it))) }
         }
-        accessExceptNight.setOnClickListener { until()?.let { draft = draft.copy(end = it.copy(exceptNight = accessExceptNight.isChecked)) } }
+        accessExceptNight.setOnClickListener {
+            days()?.let { draft = draft.copy(end = it.copy(exceptNight = accessExceptNight.isChecked)) }
+            until()?.let { draft = draft.copy(end = it.copy(exceptNight = accessExceptNight.isChecked)) }
+        }
         accessVibrates.setOnClickListener { draft = draft.copy(rings = false) }
         accessRings.setOnClickListener { draft = draft.copy(rings = true) }
         accessMore.setOnClickListener { model.more = !model.more; render() }
@@ -178,6 +188,23 @@ class AccessFragment : Fragment() {
         else -> null
     }
 
+    /** The number of days of a shortcut, which has no date. */
+    private fun days(): DraftEnd.Days? = draft.end as? DraftEnd.Days
+
+    private fun chooseDays() {
+        val d = days() ?: return
+        val picker = NumberPicker(requireContext()).apply {
+            minValue = 0
+            maxValue = maxOf(MAX_DAYS, d.days)
+            displayedValues = Array(maxValue + 1) { AccessLabels.days(requireContext(), it) }
+            wrapSelectorWheel = false
+            value = d.days
+        }
+        MaterialAlertDialogBuilder(requireContext()).setView(picker)
+            .setPositiveButton(android.R.string.ok) { _, _ -> draft = draft.copy(end = d.copy(days = picker.value)) }
+            .setNegativeButton(R.string.btn_cancel, null).show()
+    }
+
     private fun chooseDay() {
         val u = until() ?: return
         val at = Instant.ofEpochMilli(u.endMillis).atZone(ZoneId.systemDefault())
@@ -211,7 +238,7 @@ class AccessFragment : Fragment() {
         val u = until()
         val chip = when (val e = draft.end) {
             is DraftEnd.After -> when (e.minutes) { 30 -> b.accessM30; 60 -> b.accessH1; 120 -> b.accessH2; 240 -> b.accessH4; else -> null }
-            is DraftEnd.Until -> b.accessUntil
+            is DraftEnd.Until, is DraftEnd.Days -> b.accessUntil
             DraftEnd.Tonight -> b.accessTonight
             DraftEnd.Never -> b.accessNever
             null -> when {
@@ -222,7 +249,13 @@ class AccessFragment : Fragment() {
             }
         }
         if (chip == null) b.accessDuration.clearCheck() else b.accessDuration.check(chip.id)
-        b.accessUntilBox.isVisible = u != null
+        val d = days()
+        b.accessUntilBox.isVisible = u != null || d != null
+        d?.let {
+            b.accessUntilDay.text = AccessLabels.days(requireContext(), it.days)
+            b.accessUntilHour.text = AccessLabels.clock(requireContext(), it.minuteOfDay)
+            b.accessExceptNight.isChecked = it.exceptNight
+        }
         u?.let {
             val at = Instant.ofEpochMilli(it.endMillis).atZone(ZoneId.systemDefault())
             b.accessUntilDay.text = AccessLabels.day(requireContext(), it.endMillis)
@@ -230,7 +263,7 @@ class AccessFragment : Fragment() {
             b.accessExceptNight.isChecked = it.exceptNight
         }
         val tonight = built.untilNight
-        b.accessEnd.isVisible = u == null && built.endMillis != null && (!isShortcut || tonight || chip == null)
+        b.accessEnd.isVisible = u == null && d == null && built.endMillis != null && (!isShortcut || tonight || chip == null)
         b.accessEnd.text = if (isShortcut && !tonight) (draft.end as? DraftEnd.After)?.let { AccessLabels.duration(requireContext(), it.minutes) }
             else AccessLabels.until(requireContext(), built.endMillis, now)
         b.accessAlert.check(if (draft.rings) b.accessRings.id else b.accessVibrates.id)
@@ -323,7 +356,7 @@ class AccessFragment : Fragment() {
         val all = store.shortcuts()
         val old = all.firstOrNull { it.id == editedId }
         val apps = if (draft.messages && !old?.apps.isNullOrEmpty()) old!!.apps else built.apps
-        val shortcut = AccessForm.shortcutFrom(built.copy(apps = apps), old?.id ?: UUID.randomUUID().toString())
+        val shortcut = AccessForm.shortcut(draft, built.copy(apps = apps), old?.id ?: UUID.randomUUID().toString())
         store.saveShortcuts(if (old == null) all + shortcut else all.map { if (it.id == old.id) shortcut else it })
         if (old == null && model.tick) {
             store.save(TemporaryAccessRules.tap(store.all(), shortcut, now, UUID.randomUUID().toString(), store.nightHours))
@@ -353,6 +386,7 @@ class AccessFragment : Fragment() {
         private const val ARG_SHORTCUT = "shortcut"
         private const val ARG_ID = "id"
         private const val ARG_NAME = "name"
+        private const val MAX_DAYS = 60
         private const val ARG_NUMBER = "number"
 
         fun forAccess(id: String? = null) = with(false, id)

@@ -114,8 +114,9 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 ### 3.7 Raccourcis
 
 - Une seule liste, commune à l'accueil et au **widget** de l'écran d'accueil d'Android.
-- **Une touche** démarre l'accès. S'il est déjà en cours, il est prolongé de la même durée (d'un jour pour un « jusqu'à… ») ; dans les deux cas il passe n° 1. Un « jusqu'à ce soir » ou un « sans fin » en cours passe n° 1 sans changer de fin.
-- « Jusqu'à dimanche » vise toujours le prochain dimanche.
+- **Une touche** démarre l'accès. S'il est déjà en cours, il est prolongé de la même durée (au moins un jour quand elle est en jours) ; dans les deux cas il passe n° 1. Un « jusqu'à ce soir » ou un « sans fin » en cours passe n° 1 sans changer de fin.
+- Un raccourci n'a **pas de date, seulement une durée**. « Garder en raccourci » transforme un « jusqu'à tel jour » en nombre de jours, comptés du début de l'accès à sa fin prévue, avec la même heure de fin : du jeudi au dimanche 23:00, « 3 jours, fin 23:00 ». Fin le jour même : « jusqu'à 22:00 ».
+- Dans le panneau d'un raccourci, « Plusieurs jours » remplace donc « Jusqu'à… » : un nombre de jours, 2 proposés, et une heure de fin.
 - « Ajouter » sous « Raccourcis » crée sans activer, sauf si « Activer aussi maintenant » est coché. Appui long : modifier ou supprimer. Modifier ou supprimer un raccourci ne touche pas l'accès qu'il a lancé.
 - Widget : autant de raccourcis que sa hauteur le permet, sur deux colonnes, avec la fin de ceux qui sont en cours. Il indique la pause. Toucher le fond ouvre l'application.
 

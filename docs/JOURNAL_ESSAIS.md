@@ -19,6 +19,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T34 | Accueil et panneau sur le S25 : autorisations, choix d'un contact, calendrier, raccourci, « Annuler », accès fini | Dessinés sur le Mac seulement |
 | T35 | Widget : pose, touche, agrandissement, fin d'un accès, pause | Jamais posé sur un vrai écran d'accueil |
 | T36 | En pause : appel VIP (alerte attendue), puis appel d'un contact en accès temporaire (silence attendu) | Nouvelle règle de la pause |
+| T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le modifier | Raccourcis en nombre de jours : tests unitaires et dessin sur le Mac seulement |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.

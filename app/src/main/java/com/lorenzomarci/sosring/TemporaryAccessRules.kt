@@ -3,6 +3,7 @@ package com.lorenzomarci.sosring
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /** Night hours, in minutes of the day. Same start and end: no night. */
 data class NightHours(val startMinute: Int, val endMinute: Int) {
@@ -28,8 +29,8 @@ sealed interface ShortcutEnd {
     object Never : ShortcutEnd
     /** When the night starts. */
     object Tonight : ShortcutEnd
-    /** Always the next such day: the shortcut stays usable every week. */
-    data class OnDay(val day: DayOfWeek, val minuteOfDay: Int, val exceptNight: Boolean) : ShortcutEnd
+    /** That many days later, at that time; 0: the next time the clock shows it. */
+    data class Days(val days: Int, val minuteOfDay: Int, val exceptNight: Boolean) : ShortcutEnd
 }
 
 /** A permanent one-tap access: what it lets through, for whom and for how long. */
@@ -88,6 +89,16 @@ object TemporaryAccessRules {
             .first { it > now }
     }
 
+    fun daysBetween(from: Long, to: Long, zone: ZoneId = ZoneId.systemDefault()): Int = ChronoUnit.DAYS.between(
+        Instant.ofEpochMilli(from).atZone(zone).toLocalDate(), Instant.ofEpochMilli(to).atZone(zone).toLocalDate()).toInt()
+
+    /** [days] days after [now], at [minuteOfDay]; with 0 day, the next time that is still to come. */
+    fun inDays(days: Int, minuteOfDay: Int, now: Long, zone: ZoneId = ZoneId.systemDefault()): Long {
+        val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        fun on(plus: Int) = today.plusDays(plus.toLong()).atTime(minuteOfDay / 60, minuteOfDay % 60).atZone(zone).toInstant().toEpochMilli()
+        return on(days).takeIf { it > now } ?: on(1)
+    }
+
     /** When the night next starts. */
     fun tonight(now: Long, night: NightHours, zone: ZoneId = ZoneId.systemDefault()): Long =
         Instant.ofEpochMilli(now).atZone(zone).toLocalDate().let { today ->
@@ -111,7 +122,7 @@ object TemporaryAccessRules {
 
     /**
      * One tap on a shortcut. Its access takes the first place with the shortcut's settings; if it is
-     * already running it is extended (by the same duration, or one day; not
+     * already running it is extended by the same duration (at least one day for days; not
      * an "until tonight", which already has its end), otherwise it starts now.
      */
     fun tap(
@@ -123,12 +134,12 @@ object TemporaryAccessRules {
         val end = shortcut.end
         val endMillis = if (running != null) when (end) {
             is ShortcutEnd.After -> extend(running, AccessExtension.Minutes(end.minutes), now, zone).endMillis
-            is ShortcutEnd.OnDay -> extend(running, AccessExtension.Days(1), now, zone).endMillis
+            is ShortcutEnd.Days -> extend(running, AccessExtension.Days(end.days.coerceAtLeast(1)), now, zone).endMillis
             ShortcutEnd.Tonight -> running.endMillis
             ShortcutEnd.Never -> null
         } else when (end) {
             is ShortcutEnd.After -> now + end.minutes * 60_000L
-            is ShortcutEnd.OnDay -> nextOccurrence(end.day, end.minuteOfDay, now, zone)
+            is ShortcutEnd.Days -> inDays(end.days, end.minuteOfDay, now, zone)
             ShortcutEnd.Tonight -> tonight(now, night, zone)
             ShortcutEnd.Never -> null
         }
@@ -143,8 +154,8 @@ object TemporaryAccessRules {
             callMode = shortcut.callMode,
             escalation = shortcut.escalation,
             activatedMillis = now,
-            untilDay = end is ShortcutEnd.OnDay,
-            exceptNight = end is ShortcutEnd.OnDay && end.exceptNight,
+            untilDay = end is ShortcutEnd.Days,
+            exceptNight = end is ShortcutEnd.Days && end.exceptNight,
             untilNight = end == ShortcutEnd.Tonight && running?.untilNight != false,
             shortcutId = shortcut.id
         )

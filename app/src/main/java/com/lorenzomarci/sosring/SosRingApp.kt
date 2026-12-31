@@ -28,5 +28,6 @@ class SosRingApp : Application() {
         PrefsManager(this).initCallRamp(BuildConfig.CALL_RAMP_DEFAULT)
         ThemeManager.applyNightMode(PrefsManager(this).themeMode)
         PrefsManager(this).eraseRemovedFeatures()
+        TemporaryAuthorizationStore(this).convertWeekdayShortcuts()
     }
 }
