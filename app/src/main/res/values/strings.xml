@@ -64,7 +64,7 @@
     <!-- Privacy -->
     <string name="privacy_title">Privacy &amp; licenses</string>
     <string name="privacy_data_title">Data handling</string>
-    <string name="privacy_data_body">Calls, contacts and notifications are read on the phone only, to recognise who may get through. The text of messages is never stored; conversations are remembered by an anonymous fingerprint.\n\nThe app has no Internet access: nothing leaves the phone. No analytics, no tracking, no ads.</string>
+    <string name="privacy_data_body">Calls, contacts and notifications are read on the phone only, to recognise who may get through. The text of messages is never stored; conversations are remembered by an anonymous fingerprint. The WhatsApp photo of the people you added is kept if their contact card has none.\n\nThe app has no Internet access: nothing leaves the phone. No analytics, no tracking, no ads.</string>
     <string name="privacy_license_title">License</string>
     <string name="privacy_license_body">Free software, GPL-3.0-or-later, based on SOS Ring by Lorenzo Marci.\n\nSource code: github.com/Selrak/CustomSOSRing\nSOS Ring: github.com/JackRushante/SOSRing</string>
     <string name="privacy_contact_title">Contact</string>

@@ -16,6 +16,7 @@ import android.provider.Settings
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Space
 import android.widget.TextView
@@ -23,6 +24,7 @@ import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.content.ContextCompat
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import com.google.android.material.button.MaterialButton
@@ -86,6 +88,8 @@ class HomeFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         startMonitoring()
+        ContactPhotos.forgetOthers(requireContext())
+        loadPhotos(again = true)
         clock.post(tick)
     }
 
@@ -104,9 +108,26 @@ class HomeFragment : Fragment() {
 
     // --- display
 
+    private var photosRead = 0
+
+    private fun loadPhotos(again: Boolean) = ContactPhotos.load(requireContext(), ContactPhotos.people(requireContext()), again) {
+        photosRead++
+        refresh()
+    }
+
+    private fun disc(people: List<AccessPerson>, everyone: Boolean) = PhotoDisc.draw(requireContext(), everyone,
+        people.map { ContactPhotos.cached(it) }, resources.getDimensionPixelSize(R.dimen.photo_disc))
+
+    /** In a list, the names stay aligned: without a photo the place stays empty, unless nobody has one. */
+    private fun align(views: List<ImageView>) {
+        val any = views.any { it.drawable != null }
+        views.forEach { it.visibility = if (!any) View.GONE else if (it.drawable == null) View.INVISIBLE else View.VISIBLE }
+    }
+
     /** Redraws only when something changed, so that a finger on the screen is not disturbed. */
     private fun refresh() {
         if (_binding == null) return
+        loadPhotos(again = false)
         val now = System.currentTimeMillis()
         val stored = store.all()
         val accesses = TemporaryAccessRules.prune(stored, now).also { if (it != stored) store.save(it) }
@@ -115,7 +136,7 @@ class HomeFragment : Fragment() {
         val vips = prefs.getContacts()
         val notices = notices()
         val status = status(now)
-        val state = listOf(notices.map { it.text }, status, lines, shortcuts, vips, vipsOpen, prefs.callAlertMode, prefs.repeatCallWindowMinutes)
+        val state = listOf(notices.map { it.text }, status, lines, shortcuts, vips, vipsOpen, photosRead, prefs.callAlertMode, prefs.repeatCallWindowMinutes)
         if (state == shown) return
         shown = state
 
@@ -142,6 +163,7 @@ class HomeFragment : Fragment() {
             }
             binding.homeAccesses.addView(view)
         }
+        align(binding.homeAccesses.children.mapNotNull { it.findViewById<ImageView>(R.id.rowPhoto) }.toList())
         showVips(vips)
     }
 
@@ -170,6 +192,7 @@ class HomeFragment : Fragment() {
             pair.forEach { s ->
                 val running = accesses.firstOrNull { it.shortcutId == s.id && TemporaryAuthorizationPolicy.isActive(it, now) }
                 ItemShortcutBinding.inflate(layoutInflater, line, true).apply {
+                    disc(s.people, s.everyone).let { shortcutPhoto.setImageBitmap(it); shortcutPhoto.isVisible = it != null }
                     shortcutTitle.text = AccessLabels.names(requireContext(), s.people, s.everyone)
                     shortcutDetail.text = running?.let { AccessLabels.running(requireContext(), it, now) }
                         ?: AccessLabels.shortcut(requireContext(), s)
@@ -197,6 +220,8 @@ class HomeFragment : Fragment() {
         return ItemHomeRowBinding.inflate(layoutInflater, binding.homeAccesses, false).apply {
             rowNumber.isVisible = numbered
             rowNumber.text = line.number?.toString().orEmpty()
+            disc(a.people, a.everyone)?.let(rowPhoto::setImageBitmap)
+            if (!current) rowPhoto.alpha = 0.5f
             rowTitle.text = AccessLabels.names(requireContext(), a.people, a.everyone)
             rowDetail.text = AccessLabels.access(requireContext(), line, now)
             if (!current) {
@@ -302,12 +327,14 @@ class HomeFragment : Fragment() {
                 rowNumber.isVisible = false
                 rowExtend.isVisible = false
                 rowStop.isVisible = false
+                disc(listOf(ContactPhotos.of(vip)), false)?.let(rowPhoto::setImageBitmap)
                 rowTitle.text = vip.name
                 val mode = vip.callAlertMode.takeUnless { it == CallAlertMode.INHERIT } ?: prefs.callAlertMode
                 rowDetail.text = vip.number + " · " + getString(if (mode == CallAlertMode.SECOND) R.string.vip_second_call else R.string.vip_first_call)
                 root.setOnClickListener { vipMenu(it, vip) }
             }
         }
+        align(binding.homeVips.children.mapNotNull { it.findViewById<ImageView>(R.id.rowPhoto) }.toList())
         MaterialButton(requireContext(), null, androidx.appcompat.R.attr.borderlessButtonStyle).apply {
             setText(R.string.btn_add)
             setIconResource(R.drawable.ic_plus)

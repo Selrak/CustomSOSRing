@@ -14,9 +14,6 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste 
 - **R18.4 Heures de nuit reprises d'Android** : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
 - **R18.6 « Tout le monde », appels des autres applications** : les appels WhatsApp et autres ne sont pas gérés et ne se voient que par leur notification. À étudier application par application, en dernier. Groupes : voir R19.
 
-### R26. Photo du contact — idée, 31/12/2026
-Si le contact a une photo, dans WhatsApp ou sur sa fiche, la montrer en petit à côté du raccourci, du laisser-passer en cours et de la ligne VIP. **Tester l'encombrement visuel** avant de garder. À préciser : la photo de la fiche est lisible, celle de WhatsApp peut-être seulement dans ses notifications ; que montrer quand il y a plusieurs personnes ; et dans le widget ?
-
 ### R24. Notifications des laisser-passer actifs — idée, 31/12/2026
 - **Notification générale** persistante : « Des laisser-passer sont actifs ». La toucher ouvre l'application.
 - **Notifications individuelles**, en option dans les préférences : une par laisser-passer actif. La toucher ouvre l'application et fait clignoter le laisser-passer concerné.
@@ -98,6 +95,9 @@ Après la V1. Juger l'urgence d'un message d'un contact autorisé. En complémen
 
 ### R17. Tests automatiques d'interface — constat, 20/12/2026
 Aucun test ne couvre les écrans. À faire une fois la refonte stabilisée ; Robolectric les dessine sur le Mac en 10 à 20 s (voir T34).
+
+### R29. Photo du contact dans le widget — constat, 31/12/2026
+Les photos sont dans l'application seulement. Les tuiles du widget sont étroites : à essayer si le besoin se confirme.
 
 ### R22. Partage de position — idée, 31/12/2026
 Priorité très basse. Voir où se trouve un proche, comme dans SOS Ring. Retiré de l'application à la demande de Selrak ; le code reste dans l'historique git, avant la PR qui l'enlève.

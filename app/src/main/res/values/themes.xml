@@ -162,5 +162,12 @@
         <item name="android:accessibilityHeading" tools:targetApi="28">true</item>
         <item name="android:textColor">@color/ink_secondary</item>
         <item name="android:textSize">14sp</item>
+        <item name="android:paddingBottom">6dp</item>
+    </style>
+
+    <!-- 36 dp and 8 dp between the rows: the usual 48 dp per chip wastes the height of the panel. -->
+    <style name="PanelChip" parent="Widget.Material3.Chip.Filter">
+        <item name="chipMinHeight">36dp</item>
+        <item name="ensureMinTouchTargetSize">false</item>
     </style>
 </resources>

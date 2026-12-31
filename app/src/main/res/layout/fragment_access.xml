@@ -17,7 +17,8 @@
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/accessPeople"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
+            android:layout_height="wrap_content"
+            app:chipSpacingVertical="8dp" />
 
         <TextView
             style="@style/PanelSection"
@@ -27,61 +28,62 @@
             android:id="@+id/accessDuration"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            app:chipSpacingVertical="8dp"
             app:selectionRequired="true"
             app:singleSelection="true">
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/accessM30"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/PanelChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/minutes_30" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/accessH1"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/PanelChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/hours_1" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/accessH2"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/PanelChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/hours_2" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/accessH4"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/PanelChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/hours_4" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/accessTonight"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/PanelChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/until_tonight" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/accessUntil"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/PanelChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/until_choose" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/accessWeekday"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/PanelChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/until_next" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/accessNever"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/PanelChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/no_end" />
@@ -134,19 +136,20 @@
             android:id="@+id/accessAlert"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            app:chipSpacingVertical="8dp"
             app:selectionRequired="true"
             app:singleSelection="true">
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/accessVibrates"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/PanelChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/alert_vibrates" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/accessRings"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/PanelChip"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/alert_rings" />

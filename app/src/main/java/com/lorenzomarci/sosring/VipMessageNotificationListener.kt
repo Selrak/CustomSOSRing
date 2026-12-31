@@ -131,6 +131,13 @@ class VipMessageNotificationListener : NotificationListenerService() {
             Log.i(TAG, "SMS candidate phone numbers=${smsNumbers.size}")
         }
 
+        if (app == MessageApp.WHATSAPP) {
+            val last = bundles.lastOrNull()
+            @Suppress("DEPRECATION")
+            val person = last?.getParcelable<android.app.Person>("sender_person")
+            ContactPhotos.keepFromWhatsApp(this, notification, person, MessageSender.name(last?.getCharSequence("sender"), person?.name,
+                notification.extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE), notification.extras.getCharSequence(Notification.EXTRA_TITLE)))
+        }
         handleTemporaryAuthorization(sbn, notification, bundles, app, smsNumbers, conversationHash, eventFingerprint, latestMessageTime, contacts)
 
         val pending = store.pending
