@@ -38,7 +38,7 @@ Si le téléphone est déjà audible, l'application n'ajoute pas de son. C'est v
 Les groupes sont ignorés aujourd'hui. « Tout le monde » pourrait légitimement les inclure. Mis de côté par Selrak ; à décider : inclus ou non dans « Tout le monde », et accès pour un groupe précis.
 
 ### R4. Modifier un accès existant — idée
-Changer durée, messages, appels ou relance sans révoquer puis recréer. À traiter avec R18.
+Changer durée, messages, appels ou relance sans révoquer puis recréer. À traiter avec R1.
 
 ### R5. Revue des écrans — idée, 20/12/2026
 - Traduction française, avec la règle de concision.
