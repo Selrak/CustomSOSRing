@@ -20,9 +20,8 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T35 | Widget : pose, touche, agrandissement, fin d'un accès, pause | Jamais posé sur un vrai écran d'accueil |
 | T36 | En pause : appel VIP (alerte attendue), puis appel d'un contact en accès temporaire (silence attendu) | Nouvelle règle de la pause |
 | T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
-| T39 | Photos : fiche contact, puis message WhatsApp d'une personne ajoutée dont la fiche n'a pas de photo ; `adb logcat` : « WhatsApp notification photo » | On ne sait pas encore si les notifications de WhatsApp portent la photo |
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
-| T42 | Suite : WhatsApp du bac à sable Twilio sous un laisser-passer, puis arrêté ; SMS d'un vrai numéro de mobile | WhatsApp demande le compte français dans l'application ; Twilio remplace son numéro par un numéro court en France |
+| T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
 | T44 | Appel WhatsApp reçu, passé par un proche ou par le compte FR ouvert sur un ordinateur vers le compte DE : contenu et durée de vie de la notification | Préalable à R37 de la [roadmap](ROADMAP.md) |
 | T43 | Message Telegram d'une personne en laisser-passer | Telegram jamais essayé ; Twilio ne le propose pas |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
@@ -31,9 +30,9 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
-## 31/12/2026 — Appel et SMS par Twilio sur le nouveau moteur (T42, première partie)
+## 31/12/2026 — Appel, SMS et WhatsApp par Twilio sur le nouveau moteur (T42)
 
-Ligne FR, téléphone en silencieux et verrouillé. État restauré à chaque fois.
+Ligne FR, téléphone en silencieux ; verrouillé, sauf pour WhatsApp. État restauré à chaque fois.
 
 | Essai | Résultat |
 |---|---|
@@ -42,8 +41,11 @@ Ligne FR, téléphone en silencieux et verrouillé. État restauré à chaque fo
 | SMS, laisser-passer « vibre ou sonne » | Son à 40 %, puis volume et silencieux rétablis |
 | SMS, laisser-passer arrêté | Silence |
 | SMS d'un expéditeur sans laisser-passer | Silence |
-| WhatsApp | Pas fait : le compte actif dans WhatsApp n'était pas celui relié au bac à sable |
+| WhatsApp, laisser-passer « vibre ou sonne » | Son à 40 %, puis volume et silencieux rétablis |
+| WhatsApp, laisser-passer arrêté | Silence |
+| WhatsApp, laisser-passer à un autre nom que celui affiché | Silence, voir R40 de la [roadmap](ROADMAP.md) |
 
+- **Photos (T39)** : la notification WhatsApp porte bien la photo de l'expéditeur, l'application la trouve. Reste à la voir sur l'accueil pour un vrai proche.
 - **SMS reconnu par le nom affiché** : en France, Twilio remplace son numéro par un numéro court à 5 chiffres. La reconnaissance par un numéro de mobile reste à essayer.
 - **Un SMS compté deux fois** : voir R38 de la [roadmap](ROADMAP.md).
 - Un compte d'essai Twilio n'envoie que des textes prédéfinis (`Body=sms_internal_alerts`, etc.), sinon erreur 572006.

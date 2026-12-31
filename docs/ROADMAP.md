@@ -45,6 +45,9 @@ Si deux laisser-passer finis se ressemblent, le nouveau remplace l'ancien : mêm
 ### R23. La montée progressive ne monte presque pas sur le S25 — constat, 31/12/2026
 Au 2ᵉ appel de T2, réglée de 10 à 80 %, elle a commencé à un gain de 0,97, donc presque au niveau final. Un VIP sonne fort tout de suite, ce qui n'est pas gênant, mais le réglage ne tient pas sa promesse. Cause probable, à vérifier : les niveaux en décibels que le téléphone Samsung donne pour le volume d'alarme. À traiter avec R2.
 
+### R40. Personne non reconnue dans WhatsApp si son nom diffère — constat, 31/12/2026
+Un laisser-passer créé avec un autre nom que celui de la fiche contact (par exemple le nom raccourci d'un VIP) ne laisse pas passer ses messages WhatsApp, sans que rien ne le signale (T42). Proposition : quand le numéro est connu, accepter aussi le nom que le répertoire donne à ce numéro. Utile aussi pour R37.
+
 ### R38. Un SMS compté deux fois — constat, 31/12/2026
 Pour un seul SMS, Google Messages publie la notification puis la met à jour avec un message de plus au compteur, et l'application y voit deux nouveaux messages (T42). Un seul son, mais peut-être deux vibrations, et une relance qui repart. Cause probable : l'empreinte d'un message contient le nombre de messages affichés. Proposition : ne garder que la conversation et l'heure du dernier message.
 
