@@ -9,11 +9,11 @@ import kotlin.math.pow
 class CallVolumeRampPolicyTest {
     private val linearDb = { index: Int -> -3f * (16 - index) }
 
-    @Test fun defaultsAreTenToEighty() {
+    @Test fun defaultsRiseToTheMaximum() {
         val ramp = CallVolumeRampPolicy.normalize(
             CallVolumeRampPolicy.DEFAULT_START_PERCENT, CallVolumeRampPolicy.DEFAULT_END_PERCENT
         )
-        assertEquals(CallVolumeRamp(10, 80), ramp)
+        assertEquals(CallVolumeRamp(10, 100), ramp)
     }
 
     @Test fun normalizeClampsToRange() {
@@ -78,6 +78,16 @@ class CallVolumeRampPolicyTest {
         assertEquals(fallback.toList(), CallVolumeRampPolicy.dbTable(16) { index -> if (index == 8) -90f else -2f * (16 - index) }.toList())
         assertEquals(0f, fallback[16], 0f)
         for (i in 2..16) assertTrue(fallback[i] > fallback[i - 1])
+    }
+
+    /** Read on the S25 on 31/12/2026, alarm stream, speaker. */
+    @Test fun amplitudesOfTheS25AreConverted() {
+        val s25 = listOf(0.00355f, 0.00668f, 0.01122f, 0.01995f, 0.03548f, 0.05623f, 0.07079f, 0.08913f,
+            0.1122f, 0.14125f, 0.17783f, 0.25119f, 0.35481f, 0.56234f, 1f)
+        val curve = CallVolumeRampPolicy.curve(10, maxIndex = 15, endIndex = 15) { s25[it - 1] }
+        assertEquals(0.0049f, curve.gainAt(0), 0.0005f)
+        assertEquals(0.094f, curve.gainAt(5_000), 0.005f)
+        assertEquals(1f, curve.gainAt(CallVolumeRampPolicy.DURATION_MS), 0f)
     }
 
     @Test fun validMeasurementsAreUsed() {

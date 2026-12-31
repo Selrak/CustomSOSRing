@@ -129,12 +129,13 @@ class CallMonitorService : Service() {
          * [volumePercent] with a short vibration, or the vibration alone. Never the emergency maximum.
          * Returns what was played, or what was asked if the monitoring first has to start.
          */
-        fun playTemporaryMessageAlert(context: Context, volumePercent: Int, alert: TemporaryMessageAlert): AlertOutcome {
-            instance?.let { return it.overrideTemporaryMessageAlert(volumePercent, alert) }
+        fun playTemporaryMessageAlert(context: Context, volumePercent: Int, alert: TemporaryMessageAlert, reminder: Boolean = false): AlertOutcome {
+            instance?.let { return it.overrideTemporaryMessageAlert(volumePercent, alert, reminder) }
             launch(context, Intent(context, CallMonitorService::class.java).apply {
                 action = ACTION_TEMPORARY_MESSAGE_ALERT
                 putExtra(EXTRA_VOLUME_PERCENT, volumePercent)
                 putExtra(EXTRA_ALERT, alert.name)
+                putExtra(EXTRA_REMINDER, reminder)
             })
             return AlertOutcome(alert.rings, alert.vibrates)
         }
@@ -144,6 +145,7 @@ class CallMonitorService : Service() {
         private const val ACTION_TEMPORARY_MESSAGE_ALERT = "fr.selrak.appelsurgents.TEMPORARY_MESSAGE_ALERT"
         private const val EXTRA_VOLUME_PERCENT = "volume_percent"
         private const val EXTRA_ALERT = "alert"
+        private const val EXTRA_REMINDER = "reminder"
 
         private var instance: CallMonitorService? = null
         fun getInstance(): CallMonitorService? = instance
@@ -457,7 +459,8 @@ class CallMonitorService : Service() {
             ACTION_TOGGLE_OVERRIDE_SILENCE -> toggleOverrideSilence()
             ACTION_TEMPORARY_MESSAGE_ALERT -> overrideTemporaryMessageAlert(
                 intent.getIntExtra(EXTRA_VOLUME_PERCENT, EscalationPlan.FIRST_VOLUME_PERCENT),
-                TemporaryMessageAlert.parse(intent.getStringExtra(EXTRA_ALERT))
+                TemporaryMessageAlert.parse(intent.getStringExtra(EXTRA_ALERT)),
+                intent.getBooleanExtra(EXTRA_REMINDER, false)
             )
         }
         return START_STICKY
@@ -605,12 +608,12 @@ class CallMonitorService : Service() {
         stopVibrationOnly()
     }
 
-    private fun overrideTemporaryMessageAlert(volumePercent: Int, alert: TemporaryMessageAlert): AlertOutcome {
+    private fun overrideTemporaryMessageAlert(volumePercent: Int, alert: TemporaryMessageAlert, reminder: Boolean): AlertOutcome {
         if (repeatCalls.busy || !isCallStateIdle()) return AlertOutcome(why = EventReason.IN_CALL)
         if (!PausePolicy.allowsAlert(fromVip = false, paused = prefs.isPaused)) return AlertOutcome(why = EventReason.PAUSED)
         if (alert.vibrates) vibrateBriefly()
         if (!alert.rings) return AlertOutcome(vibrated = alert.vibrates)
-        beginAudioOverride("", OverrideKind.MESSAGE, volumePercent.coerceIn(5, 100), fromVip = false)
+        beginAudioOverride("", OverrideKind.MESSAGE, volumePercent.coerceIn(5, 100), fromVip = false, reminder = reminder)
             ?.let { return AlertOutcome(vibrated = alert.vibrates, why = it) }
         val candidates = listOfNotNull(
             RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)?.let { it to "default notification" },
@@ -669,12 +672,13 @@ class CallMonitorService : Service() {
 
     /** Null once ready to play, else why not. */
     @Suppress("DEPRECATION")
-    private fun beginAudioOverride(number: String, kind: OverrideKind, volumePercent: Int, fromVip: Boolean = true): EventReason? {
+    private fun beginAudioOverride(number: String, kind: OverrideKind, volumePercent: Int, fromVip: Boolean = true, reminder: Boolean = false): EventReason? {
         if (isOverriding) return EventReason.ALREADY_ALERTING
         if (!AudioOverridePolicy.shouldOverride(
                 audioManager.ringerMode,
                 audioManager.getStreamVolume(AudioManager.STREAM_RING),
-                notificationManager.currentInterruptionFilter
+                notificationManager.currentInterruptionFilter,
+                reminder
             )) {
             Log.i(TAG, "System already audible; ${kind.name.lowercase()} override skipped.")
             return EventReason.PHONE_AUDIBLE

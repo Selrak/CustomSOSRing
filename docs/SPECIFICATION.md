@@ -39,7 +39,7 @@ Deux mécanismes distincts :
 ### 2.2 L'alerte
 
 - **Son** : sonnerie propre au contact, sinon sonnerie du téléphone (ou son de notification, au choix), jouée comme une alarme. Volume réglable de 25 à 100 %.
-- **Montée progressive** (active à l'installation) : de 10 à 80 % en 10 s, bornes réglables. Quand elle est active, elle remplace le volume ci-dessus.
+- **Montée progressive** (active à l'installation) : de 10 à 100 % en 10 s, bornes réglables. Quand elle est active, elle remplace le volume ci-dessus.
 - **Doublement du volume** à chaque appel suivant (option, désactivée par défaut, volume de base inférieur à 50 %).
 - **Vibration** : amplitude maximale, en boucle, dès le début.
 - **Couper / Reprendre** depuis la notification ou avec les touches de volume.
@@ -116,6 +116,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 ### 3.6 Relance jusqu'à lecture
 
 - Première alerte à 40 %, puis de plus en plus fort jusqu'à 100 %, à la fréquence choisie.
+- Les relances sonnent même si le téléphone n'est pas en silencieux. Seul le premier message, que la messagerie fait déjà sonner, n'est pas doublé.
 - À 100 % : continuer ou s'arrêter. Par défaut, continuer si le contact est aussi VIP, s'arrêter sinon.
 - S'arrête quand le message est lu, quand l'accès finit ou est arrêté. Balayer la notification compte comme une lecture si le texte était visible.
 - Une seule relance à la fois : un nouveau message autorisé avec relance remplace la précédente.

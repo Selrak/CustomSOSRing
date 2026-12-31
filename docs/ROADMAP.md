@@ -28,12 +28,6 @@ Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas ri
 - Proposition : 1, 2 ou 3 appels, pas plus ; avertissement au choix de 3 ; les deux modes actuels et leurs tests inchangés ; essais réels T2 et T6 refaits, puis les mêmes à 3 appels, avant toute fusion.
 - À préciser : réglage général, VIP par VIP, ou les deux ; à faire avant ou après R37, qui touche au même compteur.
 
-### R2. Un VIP n'alerte pas au maximum — constat, 31/12/2026
-La décision du 18/12 dit : un VIP déclenche toujours le maximum. Or la montée progressive héritée de SOS Ring est active à l'installation et plafonne à **80 %**, en partant de 10 %. C'est le cas sur le S25. À décider : la désactiver par défaut, ou la faire monter à 100 %.
-
-### R3. La relance ne sonne pas si le téléphone n'est pas en silencieux — constat, 31/12/2026
-Si le téléphone est déjà audible, l'application n'ajoute pas de son. C'est voulu pour le message lui-même, que WhatsApp fait déjà sonner, mais pas pour les relances suivantes : elles vibrent sans son. Trouvé en lisant le code, à confirmer sur le téléphone.
-
 ### R33. Retoucher un raccourci arrête son laisser-passer — idée, 31/12/2026
 Toucher un raccourci lance le laisser-passer, le retoucher l'arrête. Aujourd'hui, le retoucher **prolonge** : la nouvelle règle remplacerait celle-ci. À préciser : vaut-elle aussi pour le widget ; la prolongation reste-t-elle possible depuis le raccourci (appui long), ou seulement depuis « En cours » et la notification ?
 
@@ -47,9 +41,6 @@ Les scénarios courants sont automatisés ([architecture](ARCHITECTURE.md), « E
 
 ### R44. Animer le bouton « ⋯ » de la notification — idée, 31/12/2026
 L'ouverture et la fermeture sont un peu sèches. À l'ouverture, les boutons semblent se déployer depuis les trois points, vers la gauche, en s'étirant. À la fermeture, ils s'écrasent et se fondent dans les trois points. S'inspirer d'une animation standard d'Android. À vérifier d'abord : ce qu'Android permet d'animer dans une notification, où l'application ne dessine pas elle-même.
-
-### R23. La montée progressive ne monte presque pas sur le S25 — constat, 31/12/2026
-Au 2ᵉ appel de T2, réglée de 10 à 80 %, elle a commencé à un gain de 0,97, donc presque au niveau final. Un VIP sonne fort tout de suite, ce qui n'est pas gênant, mais le réglage ne tient pas sa promesse. Cause probable, à vérifier : les niveaux en décibels que le téléphone Samsung donne pour le volume d'alarme. À traiter avec R2.
 
 ### R40. Personne non reconnue dans WhatsApp si son nom diffère — constat, 31/12/2026
 Un laisser-passer créé avec un autre nom que celui de la fiche contact (par exemple le nom raccourci d'un VIP) ne laisse pas passer ses messages WhatsApp, sans que rien ne le signale (T42). Proposition : quand le numéro est connu, accepter aussi le nom que le répertoire donne à ce numéro. C'est déjà le cas pour les appels WhatsApp. Même défaut pour une personne absente du répertoire : WhatsApp affiche son numéro, que l'application ne compare pas encore pour les messages.
