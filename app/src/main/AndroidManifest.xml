@@ -120,6 +120,10 @@
         </receiver>
 
         <receiver
+            android:name=".MonitoringNotificationReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".TemporaryEscalationReceiver"
             android:exported="false" />
 

@@ -188,6 +188,7 @@ class PrefsManager(context: Context) {
         set(value) {
             prefs.edit().putLong(KEY_MUTE_UNTIL, value).apply()
             ShortcutWidget.refresh(appContext)
+            CallMonitorService.getInstance()?.refreshNotification()
         }
 
     val isPaused: Boolean get() = PausePolicy.isPaused(pauseUntil, System.currentTimeMillis())

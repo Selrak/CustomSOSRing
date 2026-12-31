@@ -31,8 +31,20 @@
     <string name="contact_number_option">%1$s — %2$s</string>
     <string name="contact_numbers_none_selected">Choisis au moins un numéro.</string>
     <string name="contact_numbers_already_added">Ces numéros sont déjà dans les VIP.</string>
-    <string name="notif_service_title">Appels urgents actif</string>
-    <string name="notif_service_text">%1$d VIP surveillés</string>
+    <plurals name="notif_vips">
+        <item quantity="one">%d VIP</item>
+        <item quantity="other">%d VIP</item>
+    </plurals>
+    <plurals name="notif_accesses">
+        <item quantity="one">%d laisser-passer</item>
+        <item quantity="other">%d laisser-passer</item>
+    </plurals>
+    <plurals name="notif_others">
+        <item quantity="one">et %d autre</item>
+        <item quantity="other">et %d autres</item>
+    </plurals>
+    <string name="notif_accesses_paused">laisser-passer en pause</string>
+    <string name="notif_accesses_paused_until">laisser-passer en pause jusqu’à %1$s</string>
     <string name="notif_override_title">Sonnerie forcée</string>
     <string name="notif_override_text">Appel autorisé : le téléphone sonne</string>
     <string name="notif_override_silenced">Appel autorisé : son coupé</string>

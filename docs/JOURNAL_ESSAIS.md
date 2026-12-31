@@ -21,6 +21,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T36 | En pause : appel VIP (alerte attendue), puis appel d'un contact en accès temporaire (silence attendu) | Nouvelle règle de la pause |
 | T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
 | T39 | Photos : fiche contact, puis message WhatsApp d'une personne ajoutée dont la fiche n'a pas de photo ; `adb logcat` : « WhatsApp notification photo » | On ne sait pas encore si les notifications de WhatsApp portent la photo |
+| T41 | Notification permanente sur le S25 : la déplier, « +30 min », « Arrêter », toucher un nom ; la balayer, attendre 5 min ; écran verrouillé, thème sombre | Dessinée sur le Mac ; sur le S25, seulement vu qu'elle est affichée |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.

@@ -36,6 +36,7 @@ class TemporaryAuthorizationStore(context: Context) {
         }
         prefs.edit().putString(KEY_LIST, TemporaryAuthorizationCodec.encode(list)).apply()
         ShortcutWidget.refresh(appContext)
+        CallMonitorService.getInstance()?.refreshNotification()
     }
 
     fun upsert(a: TemporaryAuthorization) = save(all().filterNot { it.id == a.id } + a)

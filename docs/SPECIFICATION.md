@@ -129,6 +129,14 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 - « Ajouter » sous « Raccourcis » crée sans activer, sauf si « Activer aussi maintenant » est coché. Appui long : modifier ou supprimer. Modifier ou supprimer un raccourci ne touche pas l'accès qu'il a lancé.
 - Widget : autant de raccourcis que sa hauteur le permet, sur deux colonnes, avec la fin de ceux qui sont en cours. Il indique la pause. Toucher le fond ouvre l'application.
 
+### 3.9 Notification permanente
+
+- **Une seule notification**, sans son : « 3 VIP · 2 laisser-passer » (laisser-passer : accès temporaire en cours). Pendant une pause : « 3 VIP · laisser-passer en pause jusqu'à 15:00 ». La toucher ouvre l'application.
+- **Dépliée**, elle liste les accès en cours dans l'ordre de l'accueil, avec « +30 min » (ou « +1 jour ») et « Arrêter ». Toucher un nom ouvre l'accueil et fait clignoter l'accès. Pas de liste pendant une pause.
+- Quatre lignes au plus ; au-delà, trois puis « et 2 autres ». Moins de lignes avec un grand texte.
+- **Balayée**, elle revient au bout de 5 minutes s'il y a un accès en cours, et tout de suite si un accès démarre. Avec des VIP seulement, elle reste absente jusqu'au prochain accès ou redémarrage de la surveillance. La surveillance continue dans tous les cas.
+- Si le téléphone masque le contenu sur l'écran verrouillé, seuls les nombres sont visibles, pas les noms.
+
 ## 4. Pause et nuit
 
 ### 4.1 Pause

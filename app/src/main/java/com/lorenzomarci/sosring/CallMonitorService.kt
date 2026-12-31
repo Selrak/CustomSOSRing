@@ -256,7 +256,7 @@ class CallMonitorService : Service() {
 
         createNotificationChannels(this)
         notificationManager.cancel(STOPPED_NOTIFICATION_ID)
-        startForeground(NOTIFICATION_ID, buildPersistentNotification(),
+        startForeground(NOTIFICATION_ID, MonitoringNotification.build(this, CHANNEL_ID),
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
 
         val filter = IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED)
@@ -269,6 +269,8 @@ class CallMonitorService : Service() {
             Log.i(TAG, "Call went idle before receiver registration; restoring audio.")
             restoreAudio()
         }
+
+        refreshNotification()   // plans the next change
 
         Log.i(TAG, "Service started. Monitoring ${prefs.getVipNumbers().size} VIP numbers.")
     }
@@ -857,30 +859,29 @@ class CallMonitorService : Service() {
         MESSAGE
     }
 
-    private fun buildPersistentNotification(): Notification {
-        val openIntent = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java),
-            PendingIntent.FLAG_IMMUTABLE
-        )
+    private var swiped: SwipedNotice? = null
 
-        val count = prefs.getContacts().size
-        return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle(getString(R.string.notif_service_title))
-            .setContentText(getString(R.string.notif_service_text, count))
-            .setSmallIcon(R.drawable.ic_notification_sos)
-            .setContentIntent(openIntent)
-            .setOngoing(true)
-            .build()
-    }
-
+    /** Called at each change of the VIPs, the accesses or the pause, and when one of them starts or ends. */
     fun refreshNotification() {
         if (!::notificationManager.isInitialized) return
+        val now = System.currentTimeMillis()
+        val accesses = TemporaryAuthorizationStore(this).all()
+        val running = MonitoringNoticePolicy.running(accesses, now).map { it.id }.toSet()
+        swiped = MonitoringNoticePolicy.stillSwiped(swiped, running, now)
+        MonitoringNotification.scheduleRefresh(this, MonitoringNoticePolicy.nextChange(accesses, prefs.pauseUntil, swiped, now))
+        if (swiped != null) return
         try {
-            notificationManager.notify(NOTIFICATION_ID, buildPersistentNotification())
+            notificationManager.notify(NOTIFICATION_ID, MonitoringNotification.build(this, CHANNEL_ID))
         } catch (e: SecurityException) {
             Log.e(TAG, "Cannot refresh notification: ${e.message}")
         }
+    }
+
+    /** Android lets the user swipe a permanent notification away; the monitoring goes on. */
+    fun onNotificationSwiped() {
+        val now = System.currentTimeMillis()
+        swiped = SwipedNotice(now, MonitoringNoticePolicy.running(TemporaryAuthorizationStore(this).all(), now).map { it.id }.toSet())
+        refreshNotification()
     }
 
     private fun buildOverrideNotification(): Notification {
