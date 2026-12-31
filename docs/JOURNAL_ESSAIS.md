@@ -34,6 +34,25 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 31/12/2026 — Scénarios automatisés sur l'émulateur (T52)
+
+`python3 -I scripts/device-test/emulator.py`. Relevé dans Android (son, vibration, volume d'alarme), pas dans les traces de l'application.
+
+| Groupe | Résultat |
+|---|---|
+| VIP : 8 contrôles | OK |
+| Laisser-passer et pause : 13 | OK |
+| SMS et relances : 10 | OK |
+| WhatsApp imité, compte actif et inactif : 14 | OK |
+| Horloge changée, application tuée : 3 | OK |
+| Redémarrage, avant déverrouillage : 6 | OK, mais le Mac a dormi pendant l’essai |
+
+- **Défaut trouvé et corrigé** : un appelant WhatsApp connu qui raccroche environ 2 s après le début pouvait passer pour « sans appelant connu », avec avertissement et alerte du secours. WhatsApp retire sa notification juste avant le signal d'Android.
+- Un appel qui commence pendant la seconde où l'application redémarre après avoir été tuée n'est pas vu. Très rare, laissé tel quel.
+- Un appel d'application ne change pas l'état de la ligne téléphonique (`mCallState` reste à 0), seulement celui de `dumpsys telecom`.
+- L'application Messages de l'image d'Android est trop ancienne : Android jette ses notifications. D'où la petite application SMS d'essai.
+- **Mac écran rabattu** : il s'endort et fausse les essais. L'outil le signale ; refaire écran ouvert.
+
 ## 31/12/2026 — Premier essai sur un émulateur (T51)
 
 Émulateur Android 17 à part, sans fenêtre ni son, 2 Go de mémoire ; numéros fictifs, appels simulés par `adb emu gsm`. Démarrage en 8 s environ, quatre scénarios en 72 s.

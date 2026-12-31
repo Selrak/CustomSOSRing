@@ -375,7 +375,8 @@ class CallMonitorService : Service() {
                     numberlessRing = number.isNullOrBlank()
                     alertFor(number, appCaller.takeIf { numberlessRing })
                     callerWait.removeCallbacksAndMessages(null)
-                    if (numberlessRing) callerWait.postDelayed(::onCallerUnknown, AppCallPolicy.WAIT_FOR_CALLER_MS)
+                    // Not once the caller is known: the notification can go just before Android's own signal.
+                    if (numberlessRing && appCaller == null) callerWait.postDelayed(::onCallerUnknown, AppCallPolicy.WAIT_FOR_CALLER_MS)
                 }
                 TelephonyManager.EXTRA_STATE_IDLE -> {
                     logCallEnding(CallEnding.UNANSWERED)
