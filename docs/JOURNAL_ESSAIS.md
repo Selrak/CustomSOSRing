@@ -22,6 +22,8 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
 | T39 | Photos : fiche contact, puis message WhatsApp d'une personne ajoutée dont la fiche n'a pas de photo ; `adb logcat` : « WhatsApp notification photo » | On ne sait pas encore si les notifications de WhatsApp portent la photo |
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
+| T42 | Avec Twilio, sur le moteur actuel : WhatsApp, SMS et appel d'une personne en laisser-passer, puis les mêmes une fois arrêté | WhatsApp essayé le 20/12 seulement, avant le nouveau moteur ; SMS sous un laisser-passer jamais essayé |
+| T43 | Message Telegram d'une personne en laisser-passer | Telegram jamais essayé ; Twilio ne le propose pas |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.

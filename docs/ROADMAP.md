@@ -20,6 +20,12 @@ La décision du 18/12 dit : un VIP déclenche toujours le maximum. Or la montée
 ### R3. La relance ne sonne pas si le téléphone n'est pas en silencieux — constat, 31/12/2026
 Si le téléphone est déjà audible, l'application n'ajoute pas de son. C'est voulu pour le message lui-même, que WhatsApp fait déjà sonner, mais pas pour les relances suivantes : elles vibrent sans son. Trouvé en lisant le code, à confirmer sur le téléphone.
 
+### R33. Retoucher un raccourci arrête son laisser-passer — idée, 31/12/2026
+Toucher un raccourci lance le laisser-passer, le retoucher l'arrête. Aujourd'hui, le retoucher **prolonge** : la nouvelle règle remplacerait celle-ci. À préciser : vaut-elle aussi pour le widget ; la prolongation reste-t-elle possible depuis le raccourci (appui long), ou seulement depuis « En cours » et la notification ?
+
+### R34. Pas d'accumulation dans « Arrêtés ou expirés » — idée, 31/12/2026
+Si deux laisser-passer finis se ressemblent, le nouveau remplace l'ancien : mêmes personnes, strictement même durée, départs séparés de quelques minutes au plus. But : supporter les touches répétées sur un raccourci (lancer, arrêter, lancer…), donc à faire avec R33. Déjà en place : relancer un raccourci efface le laisser-passer fini du même raccourci. À préciser : l'écart exact entre les départs (proposition : 5 min) ; faut-il aussi les mêmes réglages (vibre ou sonne, relance) ?
+
 ## Priorité moyenne
 
 ### R23. La montée progressive ne monte presque pas sur le S25 — constat, 31/12/2026
@@ -33,6 +39,15 @@ Un jour, peut-être, si notre spécification s'éloigne trop de la sienne. La ra
 
 ### R19. Groupes WhatsApp — idée, 31/12/2026
 Les groupes sont ignorés aujourd'hui. « Tout le monde » pourrait légitimement les inclure. Mis de côté par Selrak ; à décider : inclus ou non dans « Tout le monde », et accès pour un groupe précis.
+
+### R35. Groupe Telegram accepté comme un contact — idée, 31/12/2026
+Pouvoir choisir un groupe Telegram dans un laisser-passer ou un raccourci ; Selrak en a un en tête. Aujourd'hui, tous les groupes sont ignorés et Telegram n'a jamais été essayé sur le téléphone. À vérifier d'abord : ce que contient la notification d'un groupe (nom, identifiant stable, auteur). À préciser : comment choisir le groupe, qui n'est pas dans le répertoire (proposition : parmi les groupes dont une notification est arrivée) ; tout message du groupe, ou seulement une mention ? À étudier avec R19.
+
+### R32. Nommer un groupe de personnes — idée, 31/12/2026
+Un nom donné à un ensemble de personnes, montré partout à la place de leurs noms : raccourcis, laisser-passer en cours et finis, notification, widget. Le renommer change l'affichage partout, y compris pour ce qui est déjà lancé ou arrêté. À préciser : le nom suit-il les mêmes personnes partout où elles sont réunies, ou seulement un raccourci et ce qu'il a lancé ? Ajouter une personne au groupe modifie-t-il les laisser-passer en cours ?
+
+### R36. Boutons de la notification cachés jusqu'au toucher — idée, 31/12/2026
+Demandé : tirer une ligne vers la droite pour révéler « +30 min » et « Arrêter ». Android ne transmet pas ce geste à l'application : il balaye toute la notification. Variante possible : un petit bouton « ⋯ » par ligne, qui montre ces boutons. La place gagnée irait aux noms et à un texte plus grand, au prix d'un toucher de plus.
 
 ### R5. Revue des écrans — idée, 20/12/2026
 L'accueil et le panneau sont refaits. Reste :
