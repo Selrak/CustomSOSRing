@@ -38,6 +38,8 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 ## 3. Choix, un par un
 
 ### Alerter
+- **Montée progressive : deux réponses acceptées pour le niveau de chaque cran**, décibels (documentation d'Android) ou amplitude de 0 à 1 (S25 sous Android 17). Sans quoi la montée part presque au maximum.
+- **Ne rien ajouter quand le téléphone sonne déjà, sauf pour une relance** : à la première alerte, le système ou la messagerie sonne en même temps ; à la relance, plus rien ne sonne.
 - **Son sur le flux d'alarme** : seul flux qui traverse silencieux et Ne pas déranger sur tous les appareils. On ne touche ni au mode de sonnerie ni au volume de sonnerie : il n'y a que deux réglages à remettre, volume d'alarme et filtre Ne pas déranger.
 - **Rien si le téléphone est déjà audible** (`AudioOverridePolicy`) : évite deux sonneries superposées.
 - **État sauvegardé avant l'alerte** : si Android tue l'application en pleine alerte, le service remet tout en place à son retour.

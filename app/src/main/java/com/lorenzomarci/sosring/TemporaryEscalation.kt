@@ -70,7 +70,8 @@ object TemporaryEscalation {
             Log.i(TAG, "Escalating reminder: minute $elapsed at $volume%")
             // The reminder always sounds; without vibration only if the access is set so.
             val outcome = CallMonitorService.playTemporaryMessageAlert(context, volume,
-                if (auth.messageAlert.vibrates) TemporaryMessageAlert.SOUND_AND_VIBRATE else TemporaryMessageAlert.SOUND_ONLY)
+                if (auth.messageAlert.vibrates) TemporaryMessageAlert.SOUND_AND_VIBRATE else TemporaryMessageAlert.SOUND_ONLY,
+                reminder = true)
             EventLog.add(context, event(pending, EventKind.REMINDER).with(outcome.copy(access = auth)).copy(volume = volume))
         }
         scheduleNext(context, pending, settings, elapsed)

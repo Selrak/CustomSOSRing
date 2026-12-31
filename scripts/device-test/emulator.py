@@ -233,18 +233,18 @@ def call_state():
     return max((int(s) for s in re.findall(r"mCallState=(\d)", adb("exec-out", "dumpsys telephony.registry"))), default=-1)
 
 
-def settle():
+def settle(read=None):
     """The alert has had time to start: 0.3 s after ringing, a margin for the emulator."""
     time.sleep(1.2)
-    return alert()
+    return (read or alert)()
 
 
-def call(who, answer=False):
+def call(who, answer=False, read=None):
     who = who if isinstance(who, str) else number(who)
     adb("emu", "gsm", "call", who)
     if not until(lambda: call_state() == 1, 8):
         return "pas de sonnerie"
-    seen = settle()
+    seen = settle(read)
     if answer:
         adb("emu", "gsm", "accept", who)
         until(lambda: call_state() == 2, 5)
@@ -325,6 +325,7 @@ def group_vip():
     check("06…, puis +33…", [call("0600000002"), call(2)], [SILENT, URGENT])
     check("1er appel décroché : on repart de zéro", [call(3, answer=True), call(3)], [SILENT, SILENT])
     check("VIP réglé dès le 1er appel", call(4), URGENT)
+    check("VIP : volume d'alarme au maximum", call(4, read=alarm_volume), 7)
     check("un VIP, puis un autre", [call(5), call(6)], [SILENT, SILENT])
     check("inconnu, deux appels", [call(50), call(50)], [SILENT, SILENT])
     check("journal : 2e appel d'un VIP", [(e.get("count"), e.get("rings", False)) for e in log() if e.get("who") == "Vip1"], [(1, False), (2, True)])
@@ -368,6 +369,15 @@ def group_sms():
     check("relance au maximum après 2 min", message_alert(lambda: forward(1), rings=True), URGENT)
     check("puis plus rien", message_alert(lambda: forward(1)), SILENT)
     check("journal : volumes des relances", [e.get("volume") for e in log("REMINDER")], [70, 100])
+    app([], [access(24, escalation={"duration": 2, "frequency": 1, "after": "STOP"})])
+    shell("cmd audio set-ringer-mode NORMAL")
+    try:
+        check("téléphone non silencieux : le premier message ne sonne pas en plus", message_alert(sms(24)), VIBRATES)
+        first = message_alert(lambda: forward(1), rings=True)
+        check("téléphone non silencieux : la relance sonne", first in (RINGS, URGENT), True)
+        check("tout est remis", restored(), True)
+    finally:
+        shell("cmd audio set-ringer-mode SILENT")
 
 
 def group_whatsapp():

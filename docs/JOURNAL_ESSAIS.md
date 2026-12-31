@@ -10,7 +10,8 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 |----|-------|----------|
 | T19 | Repos réel d'une nuit : `night-call --at 04:00`, puis `attempts` et `idle-proof --at 04:00` le matin | Deux tentatives sans appel, voir les 21 et 22/12. Mac **sur secteur, capot ouvert**, téléphone débranché |
 | T9b, T9c, T28 | À refaire avec les correctifs de relecture | Vérifiés par les tests unitaires seulement ; l'APK du S25 date d'avant (20/12, 17:56) |
-| T30 | Relance, téléphone en sonnerie normale | Confirmer le défaut R3 de la [roadmap](ROADMAP.md) |
+| T30 | Relance, téléphone en sonnerie normale | Elle sonne, à un niveau croissant (corrigé, vu sur l'émulateur seulement : T53) |
+| T53 | VIP au 2ᵉ appel, sonnerie laissée 10 s au moins | Montée réelle de 10 à 100 % : le début est-il assez fort ? |
 | T20 | Deux accès au même nom, une réponse WhatsApp | Campagne finale. Attendu : le dernier activé s'applique |
 | T11b | A puis B sur la même ligne | Campagne finale. Demande un 2ᵉ téléphone |
 | T31 | Changer la sonnerie, redémarrer, appel VIP avant déverrouillage (ancienne sonnerie) ; déverrouiller, redémarrer, rappeler (nouvelle) | Campagne finale, une seule fois |
@@ -33,6 +34,17 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 31/12/2026 — Volume des VIP et relances, sur l'émulateur (T53)
+
+| Contrôle | Avant | Après |
+|---|---|---|
+| VIP, volume d'alarme demandé | 5 sur 7 | 7 sur 7 |
+| Relance, téléphone non silencieux | vibre sans sonner | sonne |
+| Premier message, téléphone non silencieux | non doublé | non doublé |
+
+- **Pourquoi la montée ne montait pas sur le S25** : pour chaque cran du volume d'alarme, il donne une amplitude (de 0,0035 à 1) là où Android documente des décibels. Lu sans rien faire sonner. Le calcul redonne le gain de départ de 0,97 mesuré à T2. L'application reconnaît maintenant les deux réponses.
+- **À vérifier sur le S25** : la montée part désormais vraiment de très bas (gain d'environ 0,005 au début, 0,09 après 5 s). Juger à l'oreille si le début est assez fort, vibration comprise.
 
 ## 31/12/2026 — Scénarios automatisés sur l'émulateur (T52)
 

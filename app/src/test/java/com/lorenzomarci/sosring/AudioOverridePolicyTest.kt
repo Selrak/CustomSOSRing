@@ -62,6 +62,18 @@ class AudioOverridePolicyTest {
     }
 
     @Test
+    fun aReminderPlaysEvenWhenThePhoneIsAudible() {
+        assertTrue(
+            AudioOverridePolicy.shouldOverride(
+                ringerMode = AudioManager.RINGER_MODE_NORMAL,
+                ringStreamVolume = DEFAULT_VOLUME,
+                interruptionFilter = NotificationManager.INTERRUPTION_FILTER_ALL,
+                reminder = true
+            )
+        )
+    }
+
+    @Test
     fun shouldOverrideWhenDndFilterUnknown() {
         assertTrue(
             AudioOverridePolicy.shouldOverride(

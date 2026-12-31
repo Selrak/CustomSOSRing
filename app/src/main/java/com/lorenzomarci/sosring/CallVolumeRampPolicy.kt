@@ -1,6 +1,7 @@
 package com.lorenzomarci.sosring
 
 import kotlin.math.floor
+import kotlin.math.log10
 import kotlin.math.pow
 
 data class CallVolumeRamp(val startPercent: Int, val endPercent: Int)
@@ -29,7 +30,7 @@ object CallVolumeRampPolicy {
     const val MAX_PERCENT = 100
     const val STEP_PERCENT = 5
     const val DEFAULT_START_PERCENT = 10
-    const val DEFAULT_END_PERCENT = 80
+    const val DEFAULT_END_PERCENT = 100
 
     private val fallbackCurve = listOf(0f to -58f, 20f to -40f, 60f to -17f, 100f to 0f)
 
@@ -45,7 +46,10 @@ object CallVolumeRampPolicy {
         else CallRampSetup(enabled = defaultEnabled, prompt = false)
 
     fun dbTable(maxIndex: Int, measureDb: (Int) -> Float?): FloatArray {
-        val measured = (1..maxIndex).map(measureDb)
+        val raw = (1..maxIndex).map(measureDb)
+        // The S25 (Android 17) answers an amplitude, 0 to 1, instead of decibels, which are never above 0.
+        val amplitudes = raw.all { it != null && it > 0f && it <= 1f }
+        val measured = if (amplitudes) raw.map { 20f * log10(it!!) } else raw
         val valid = measured.all { it != null && it.isFinite() } &&
             measured.zipWithNext().all { (a, b) -> b!! >= a!! }
         val values = if (valid) measured.map { it!! } else (1..maxIndex).map { fallbackDb(it * 100f / maxIndex) }
