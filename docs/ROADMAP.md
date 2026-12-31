@@ -7,13 +7,20 @@ Chaque entrée dit d'où elle vient : **idée** (demande de Selrak) ou **constat
 ## Priorité élevée
 
 ### R1. Refonte de l'interface — idée, 31/12/2026
-Phase en cours. L'interface actuelle demande trop d'étapes. Trois demandes :
+Phase en cours, au stade des maquettes. L'interface actuelle demande trop d'étapes.
 
-- **R1.1 Créer un accès plus vite.** Aujourd'hui, « Sam vibre pendant 1 h » demande au moins 9 touches : ouvrir l'application, menu, Temporary access, Add, Pick from contacts, contact, 1 h, Vibration only, Save.
+Décidé par Selrak le 31/12/2026 :
+- **On s'écarte des écrans de SOS Ring.**
+- **Un seul écran d'accueil**, sans navigation complexe : raccourcis en haut, accès en cours avec temps restant, prolongation et arrêt, VIP plus bas.
+- **Une seule liste de raccourcis**, affichée à la fois sur l'écran des accès temporaires et dans le widget.
+
+À réaliser :
+- **R1.1 Créer un accès plus vite.** Aujourd'hui, « Sam vibre pendant 1 h » demande au moins 9 touches : ouvrir l'application, menu, Temporary access, Add, Pick from contacts, contact, 1 h, Vibration only, Save. Piste en maquette : un seul panneau, réglages rares repliés, case « Garder en raccourci ».
 - **R1.2 Prolonger à volonté** un accès en cours, par exemple +30 min.
 - **R1.3 Raccourcis permanents en un clic.** « Sam vibre pendant la prochaine heure » est un bouton toujours disponible : une touche, l'accès est en place.
+- **R1.4 Widget** d'écran d'accueil Android, avec les mêmes raccourcis. Idée retenue par Selrak.
 
-À décider : où vivent les raccourcis (haut de l'application, widget, appui long sur l'icône, réglages rapides) ; ce que fait une 2ᵉ touche sur un raccourci déjà actif (prolonger ou arrêter) ; quelle confirmation donner.
+À décider sur maquette : ce que fait une touche sur un raccourci déjà actif (proposé : prolonger de la même durée, avec « Annuler »), le contenu du panneau de création, les réglages par défaut pour les appels.
 
 ### R2. Un VIP n'alerte pas au maximum — constat, 31/12/2026
 La décision du 18/12 dit : un VIP déclenche toujours le maximum. Or la montée progressive héritée de SOS Ring est active à l'installation et plafonne à **80 %**, en partant de 10 %. C'est le cas sur le S25. À décider : la désactiver par défaut, ou la faire monter à 100 %.

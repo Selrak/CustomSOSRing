@@ -118,7 +118,6 @@ S'applique aux VIP comme aux accès temporaires.
 ## 7. Règles d'interface
 
 - **Concision** : avant chaque libellé, vérifier si le contexte immédiat le dit déjà, et ne pas le répéter. Sous « Until 17:54 », écrire « Calls : … », pas « Calls during this time : … ». Un libellé long n'a sa place que pour expliquer un réglage.
-- **Reprendre les parcours de SOS Ring** plutôt qu'en inventer, sauf décision contraire.
 
 ## 8. Téléphone de référence
 
