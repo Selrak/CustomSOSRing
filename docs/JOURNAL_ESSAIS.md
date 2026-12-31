@@ -19,16 +19,23 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T34 | Accueil et panneau sur le S25 : autorisations, choix d'un contact, calendrier, raccourci, « Annuler », accès fini | Dessinés sur le Mac seulement |
 | T35 | Widget : pose, touche, agrandissement, fin d'un accès, pause | Jamais posé sur un vrai écran d'accueil |
 | T36 | En pause : appel VIP (alerte attendue), puis appel d'un contact en accès temporaire (silence attendu) | Nouvelle règle de la pause |
-| T37 | Mise à jour par-dessus l'APK du 20/12 | VIP et réglages gardés, surveillance relancée |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 31/12/2026 — Installation du nouvel accueil sur le S25
+
+| N° | Essai | Résultat | Conclusion |
+|----|-------|----------|------------|
+| T37 | `adb install -r` par-dessus l'APK du 20/12 | VIP, réglages, autorisations et accès aux notifications gardés ; surveillance relancée seule ; l'accueil s'ouvre sans erreur | OK. Appel VIP après installation : pas encore fait |
+
+L'avis « Android peut retirer ses autorisations… » s'affiche bien à tort sur le S25 (R6 de la [roadmap](ROADMAP.md)).
+
 ## 31/12/2026 — Nouvel accueil, panneau et widget, sans téléphone
 
-221 tests unitaires réussis, `assembleCustomDebug` compile. Écrans dessinés sur le Mac avec Robolectric 4.14.1 (test jetable, non gardé), en français, clair et sombre. Trouvé et corrigé ainsi : dernier raccourci invisible quand leur nombre est impair, « Annuler » absent après un arrêt puis encore affiché sur l'écran suivant, fin coupée sur le widget. **Rien n'est encore essayé sur le téléphone** : T34 à T37.
+221 tests unitaires réussis, `assembleCustomDebug` compile. Écrans dessinés sur le Mac avec Robolectric 4.14.1 (test jetable, non gardé), en français, clair et sombre. Trouvé et corrigé ainsi : dernier raccourci invisible quand leur nombre est impair, « Annuler » absent après un arrêt puis encore affiché sur l'écran suivant, fin coupée sur le widget. Restent à essayer sur le téléphone : T34 à T36.
 
 ## 31/12/2026 — Moteur des accès, sans téléphone
 
