@@ -35,6 +35,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
+        if (isIncomingAppCall(sbn)) CallMonitorService.getInstance()?.onAppCallStoppedRinging()
         // Opening the conversation stops the escalating reminder; a swipe only if the text was visible.
         // Only the notification carrying the reminder matters (not WhatsApp's group summary, etc.).
         if (TemporaryAuthorizationStore(this).pendingEscalation?.notificationKey != sbn.key) return
@@ -67,8 +68,19 @@ class VipMessageNotificationListener : NotificationListenerService() {
     @Suppress("DEPRECATION")
     private fun handleNotification(sbn: StatusBarNotification, callback: String) {
         if (sbn.packageName == packageName) return
+        // The phone app shows its calls too, but those are told apart by Android itself.
+        if (sbn.notification?.category == Notification.CATEGORY_CALL && !isIncomingAppCall(sbn)) CallMonitorService.getInstance()?.onOtherAppCall()
         val app = VipMessageNotificationPolicy.appForPackage(sbn.packageName, defaultSmsPackage()) ?: return
         val notification = sbn.notification ?: return
+        if (isIncomingAppCall(sbn)) {
+            AppCallPolicy.caller(notification.extras.getCharSequence(Notification.EXTRA_TITLE)) {
+                SmsVipResolver.numbersForContactName(this, it)
+            }?.let { caller ->
+                CallMonitorService.getInstance()?.onAppCallRinging(caller)
+                ContactPhotos.keepFromWhatsApp(this, notification, null, caller.name, caller.numbers)
+            }
+            return
+        }
         val rawMessages = notification.extras
             .getParcelableArray(Notification.EXTRA_MESSAGES)
             .orEmpty()
@@ -137,8 +149,9 @@ class VipMessageNotificationListener : NotificationListenerService() {
             val last = bundles.lastOrNull()
             @Suppress("DEPRECATION")
             val person = last?.getParcelable<android.app.Person>("sender_person")
-            ContactPhotos.keepFromWhatsApp(this, notification, person, MessageSender.name(last?.getCharSequence("sender"), person?.name,
-                notification.extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE), notification.extras.getCharSequence(Notification.EXTRA_TITLE)))
+            val name = MessageSender.name(last?.getCharSequence("sender"), person?.name,
+                notification.extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE), notification.extras.getCharSequence(Notification.EXTRA_TITLE))
+            ContactPhotos.keepFromWhatsApp(this, notification, person, name, setOfNotNull(VipMessageNotificationPolicy.phoneNumberIn(name)))
         }
         handleTemporaryAuthorization(sbn, notification, bundles, app, smsNumbers, conversationHash, eventFingerprint, latestMessageTime, contacts)
 
@@ -186,6 +199,12 @@ class VipMessageNotificationListener : NotificationListenerService() {
             Log.i(TAG, "SMS conversation auto-paired with VIP")
             playAlertIfAllowed(prefs, autoMatched, app)
         }
+    }
+
+    private fun isIncomingAppCall(sbn: StatusBarNotification): Boolean {
+        val n = sbn.notification ?: return false
+        return AppCallPolicy.isIncomingCall(sbn.packageName, n.category,
+            n.extras.getInt(EXTRA_CALL_TYPE, 0), n.extras.getBoolean(EXTRA_WHATSAPP_GROUP_CALL))
     }
 
     /** The default SMS app, re-read at most once a minute: it changes only from the system settings. */
@@ -239,7 +258,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
             else name.isNotEmpty() && contacts.any { TemporaryAuthorizationPolicy.normalizeName(it.name) == name }
         Log.i(TAG, "Message under a temporary authorization; app=${app.storageId}")
         CallMonitorService.playTemporaryMessageAlert(
-            this, EscalationPlan.FIRST_VOLUME_PERCENT, auth.messageAlert == TemporaryMessageAlert.VIBRATE_ONLY
+            this, EscalationPlan.FIRST_VOLUME_PERCENT, auth.messageAlert
         )
         auth.escalation?.let { settings ->
             TemporaryEscalation.start(this, PendingEscalation(sbn.key, auth.id, now, contactIsVip, app, senderName, senderNumber), settings)
@@ -271,6 +290,9 @@ class VipMessageNotificationListener : NotificationListenerService() {
     companion object {
         private const val TAG = "SOSRingMessages"
         private const val MESSAGE_TIME_KEY = "time"
+        /** Notification.EXTRA_CALL_TYPE, public since Android 12 only. */
+        private const val EXTRA_CALL_TYPE = "android.callType"
+        private const val EXTRA_WHATSAPP_GROUP_CALL = "isGroupCall"
         private const val DEFAULT_SMS_CACHE_MS = 60_000L
 
         @Volatile

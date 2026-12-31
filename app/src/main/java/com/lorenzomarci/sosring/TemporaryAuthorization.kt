@@ -7,12 +7,14 @@ import java.time.DayOfWeek
 import java.time.ZoneId
 
 /** How a contact's calls are treated during its window (lot 4). */
-enum class TemporaryCallMode { NONE, RING_AND_VIBRATE, VIBRATE_ONLY;
+enum class TemporaryCallMode(val rings: Boolean, val vibrates: Boolean) {
+    NONE(false, false), RING_AND_VIBRATE(true, true), VIBRATE_ONLY(false, true), RING_ONLY(true, false);
     companion object { fun parse(v: String?) = entries.firstOrNull { it.name == v } ?: NONE }
 }
 
 /** How a contact's messages alert during its window: moderate, never the emergency maximum. */
-enum class TemporaryMessageAlert { VIBRATE_ONLY, SOUND_AND_VIBRATE;
+enum class TemporaryMessageAlert(val rings: Boolean, val vibrates: Boolean) {
+    VIBRATE_ONLY(false, true), SOUND_AND_VIBRATE(true, true), SOUND_ONLY(true, false);
     companion object { fun parse(v: String?) = entries.firstOrNull { it.name == v } ?: SOUND_AND_VIBRATE }
 }
 
@@ -153,8 +155,13 @@ object TemporaryAuthorizationPolicy {
     fun callMode(
         authorizations: List<TemporaryAuthorization>, now: Long, incoming: String?,
         night: NightHours = NightHours.DEFAULT, zone: ZoneId = ZoneId.systemDefault()
+    ): TemporaryCallMode = callMode(authorizations, now, night, zone) { it.covers(incoming) }
+
+    fun callMode(
+        authorizations: List<TemporaryAuthorization>, now: Long, night: NightHours,
+        zone: ZoneId = ZoneId.systemDefault(), covers: (TemporaryAuthorization) -> Boolean
     ): TemporaryCallMode = byPriority(authorizations).firstOrNull {
-        it.callMode != TemporaryCallMode.NONE && isAvailable(it, now, night, zone) && (it.everyone || it.covers(incoming))
+        it.callMode != TemporaryCallMode.NONE && isAvailable(it, now, night, zone) && (it.everyone || covers(it))
     }?.callMode ?: TemporaryCallMode.NONE
 
     fun afterMaximum(settings: EscalationSettings, contactIsVip: Boolean): AfterMaximum =

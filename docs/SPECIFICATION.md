@@ -29,7 +29,8 @@ Deux mécanismes distincts :
 - Seuls comptent les appels du même numéro : A puis B ne déclenche rien. Un double appel pendant une communication ne compte pas en plus.
 - Un appel que le réseau renvoie dans les 2 s suivant la fin du précédent est le même appel, pas un 2ᵉ.
 - Changer un réglage d'appel ou la liste des VIP remet les compteurs à zéro. Un redémarrage aussi. La pause, non.
-- Les appels WhatsApp ou Telegram ne comptent pas.
+- **Un appel WhatsApp, vocal ou vidéo, compte comme un appel ordinaire** : un appel WhatsApp puis un appel ordinaire de la même personne font deux appels. De même pour les accès temporaires (§ 3.3). Exceptions : les appels de groupe et ceux d'un compte WhatsApp qui n'est pas le compte actif du téléphone.
+- Les appels Telegram ne comptent pas.
 
 ### 2.2 L'alerte
 
@@ -61,7 +62,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 |---|---|
 | Qui | Une ou plusieurs personnes, ou **tout le monde** seul |
 | Durée | 30 min, **1 h**, 2 h, 4 h, jusqu'à ce soir, jusqu'à…, sans fin |
-| Alerte | **Vibre** ou Sonne, un seul choix pour appels et messages |
+| Alerte | **Vibre**, Sonne, ou les deux ; le même choix pour appels et messages |
 | Appels, Messages | **Autorisés** ; chacun peut être coupé. « Messages » réunit WhatsApp, SMS/RCS et Telegram |
 | Relance jusqu'à lecture | **Désactivée**, ou durée jusqu'à 100 % + fréquence ; le nombre d'alertes s'affiche |
 | Début | **Maintenant**, ou date et heure |
@@ -87,7 +88,11 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 - **SMS et appels** : par le numéro, quel que soit son format (`06…`, `+33 6…`, `0033…`, `+33 (0)6…`).
 - **WhatsApp** : par le nom affiché, sans tenir compte des accents ni de la casse, dès le premier message.
 - Une personne non autorisée qui porte exactement le même nom affiché alerte aussi. À l'inverse, un nom différent de celui de WhatsApp n'alerte pas.
+- **Appels WhatsApp** : par le numéro si WhatsApp l'affiche ou si le nom affiché est dans le répertoire ; sinon par le nom affiché.
 - Les groupes sont ignorés.
+- **Appel WhatsApp sans appelant connu**, quand les notifications de WhatsApp sont bloquées ou l'accès aux notifications retiré. Après 2 s d'attente :
+  - il alerte comme le dernier laisser-passer activé, d'une durée d'un jour au plus, qui autorise les appels, quelle que soit la personne. Sans un tel laisser-passer, rien ;
+  - il ne compte pas pour les VIP et ne les fait pas sonner. S'il existe un VIP, une notification et l'accueil avertissent que ses appels WhatsApp ne seront pas reconnus ; « Corriger » ouvre les réglages de notification de WhatsApp. L'avertissement disparaît au premier appel WhatsApp reconnu.
 
 ### 3.4 Plusieurs accès pour la même personne
 
@@ -99,8 +104,8 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 
 ### 3.5 Les alertes
 
-- **Message** : son de notification une fois, à 40 % du volume d'alarme, et vibration brève. Une fois par nouveau message.
-- **Appel** : sonnerie à 50 % et vibration normale, ou vibration seule. N'avance jamais le compteur des VIP.
+- **Message** : son de notification une fois, à 40 % du volume d'alarme, vibration brève, ou les deux. Une fois par nouveau message.
+- **Appel** : sonnerie à 50 %, vibration normale, ou les deux. N'avance jamais le compteur des VIP.
 - Un VIP garde son alerte d'urgence, que l'accès temporaire ne peut ni affaiblir ni remplacer.
 - Aucune alerte de message pendant un appel.
 
@@ -113,7 +118,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 
 ### 3.7 Photos
 
-- Une petite photo ronde précède le nom sur les raccourcis, les accès « En cours » et les VIP. Celle de la **fiche contact** d'abord ; à défaut, celle de **WhatsApp**, prise dans une notification reçue de cette personne : elle n'apparaît donc qu'après son prochain message.
+- Une petite photo ronde précède le nom sur les raccourcis, les accès « En cours » et les VIP. Celle de la **fiche contact** d'abord ; à défaut, celle de **WhatsApp**, prise dans la notification d'un de ses messages ou de ses appels : elle n'apparaît donc qu'après son prochain message ou appel WhatsApp. La silhouette que WhatsApp montre quand la photo n'est pas visible est ignorée.
 - **Deux à quatre personnes** partagent le rond : moitiés, tiers ou quarts. La part de qui n'a pas de photo reste vide.
 - **Plus de quatre**, ou plusieurs sans aucune photo : une icône de groupe. **Tout le monde** : une petite terre.
 - **Une personne sans photo** : rien. Dans une liste, sa place reste vide pour que les noms soient alignés ; si personne n'a de photo, la place disparaît.

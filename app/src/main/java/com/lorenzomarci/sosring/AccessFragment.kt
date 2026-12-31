@@ -166,8 +166,10 @@ class AccessFragment : Fragment() {
             days()?.let { draft = draft.copy(end = it.copy(exceptNight = accessExceptNight.isChecked)) }
             until()?.let { draft = draft.copy(end = it.copy(exceptNight = accessExceptNight.isChecked)) }
         }
-        accessVibrates.setOnClickListener { draft = draft.copy(rings = false) }
-        accessRings.setOnClickListener { draft = draft.copy(rings = true) }
+        // The group keeps at least one of the two checked.
+        listOf(accessVibrates, accessRings).forEach { chip ->
+            chip.setOnClickListener { draft = draft.copy(vibrates = accessVibrates.isChecked, rings = accessRings.isChecked) }
+        }
         accessMore.setOnClickListener { model.more = !model.more; render() }
         accessCalls.setOnClickListener { draft = draft.copy(calls = accessCalls.isChecked) }
         accessMessages.setOnClickListener { draft = draft.copy(messages = accessMessages.isChecked) }
@@ -298,7 +300,11 @@ class AccessFragment : Fragment() {
         b.accessEnd.isVisible = u == null && d == null && w == null && built.endMillis != null && (!isShortcut || tonight || chip == null)
         b.accessEnd.text = if (isShortcut && !tonight) (draft.end as? DraftEnd.After)?.let { AccessLabels.duration(requireContext(), it.minutes) }
             else AccessLabels.until(requireContext(), built.endMillis, now)
-        b.accessAlert.check(if (draft.rings) b.accessRings.id else b.accessVibrates.id)
+        // Checked before unchecked: the group refuses to be left empty.
+        if (draft.vibrates) b.accessVibrates.isChecked = true
+        if (draft.rings) b.accessRings.isChecked = true
+        b.accessVibrates.isChecked = draft.vibrates
+        b.accessRings.isChecked = draft.rings
 
         b.accessMore.setIconResource(if (model.more) R.drawable.ic_chevron_up else R.drawable.ic_chevron_down)
         b.accessMoreBox.isVisible = model.more

@@ -138,7 +138,7 @@
             android:layout_height="wrap_content"
             app:chipSpacingVertical="8dp"
             app:selectionRequired="true"
-            app:singleSelection="true">
+            app:singleSelection="false">
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/accessVibrates"

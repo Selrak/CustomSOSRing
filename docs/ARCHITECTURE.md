@@ -51,6 +51,10 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 
 ### Reconnaître un contact
 - **WhatsApp par le nom** : la notification ne donne qu'un identifiant anonyme (`…@lid`), pas de numéro. Après la première reconnaissance, on mémorise le lien entre l'empreinte de la conversation et l'accès. Ce lien ne sert qu'à reconnaître un contact dont le nom affiché change : il ne passe jamais devant un accès plus récent, et il est oublié quand l'accès est modifié.
+- **Appels WhatsApp : l'état du téléphone, complété par la notification** (`AppCallPolicy`). Android signale ces appels comme un appel masqué ; la notification de WhatsApp donne l'appelant environ 0,3 s après. On transmet cet appelant au compteur existant pour la même sonnerie, sans second mécanisme : les règles des VIP sont inchangées. Une alerte « Tout le monde » déjà lancée est arrêtée, puis décidée de nouveau.
+- **Appelant inconnu : `isInManagedCall`** distingue un appel d'application d'un appel ordinaire masqué, que ce secours ne doit pas toucher. Une notification d'appel d'une autre application (Telegram…) l'annule aussi. Autres voies écartées : le [filtrage d'appels](https://developer.android.com/reference/android/telecom/CallScreeningService) ne mentionne pas les appels d'applications ; le [service d'appel](https://developer.android.com/reference/android/telecom/InCallService) demande de remplacer l'application Téléphone ou une montre associée.
+- **Silhouette de WhatsApp reconnue à ses aplats** : trois couleurs couvrent au moins 90 % de l'image. Un logo très simple peut être pris pour elle ; on ne perd qu'une image.
+- **Compte WhatsApp inactif : non géré**. Android ne signale alors aucun appel, et le titre de la notification est le compte appelé, pas l'appelant.
 - **Pas d'appairage** pour les accès temporaires : il consommerait le premier message, souvent le seul.
 - **Une seule règle de priorité, le dernier activé** : pour une même personne, pour « Tout le monde » et pour les homonymes. Pas de question à l'utilisateur, pas d'exception à retenir. « Le plus insistant gagne » est abandonné : il aurait fait sonner Sam en pleine réunion malgré un « Sam vibre 30 min » tout récent.
 - **Priorité portée par une heure d'activation**, distincte du début et de l'ordre de la liste : un raccourci touché de nouveau repasse premier sans recréer l'accès.
@@ -76,6 +80,7 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - **Retour après un balayage** : Android ne permet plus de notification impossible à balayer. Une seule alarme exacte, qui ne réveille pas le téléphone, sert au retour et à chaque début ou fin d'accès.
 - **Widget** : redessiné à chaque écriture des accès, des raccourcis ou de la pause, et à la prochaine échéance par une alarme qui ne réveille pas le téléphone. Tuiles ajoutées une à une plutôt qu'une liste défilante, qui demanderait un service de plus.
 - **Suggestions** lues dans le répertoire et le journal d'appels à l'ouverture du panneau, jamais enregistrées.
+- **« Vibre » et « Sonne » cochés à part** : l'ancien « Sonne » faisait déjà les deux. Les valeurs enregistrées n'ont pas changé de sens, une troisième s'ajoute pour le son seul ; les anciens réglages s'affichent donc « Vibre » + « Sonne ».
 
 ### Relancer
 - **Alarmes exactes** (`USE_EXACT_ALARM`) : seul moyen de tenir une fréquence en minutes quand le téléphone est en veille. Repli sur des alarmes approximatives si refusé.

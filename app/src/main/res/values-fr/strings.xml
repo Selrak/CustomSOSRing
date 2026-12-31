@@ -88,6 +88,7 @@
     <string name="home_auto_revoke_open">Ouvrir</string>
     <string name="home_auto_revoke_dismiss">Ne plus afficher</string>
     <string name="home_warn_battery_unrestricted">L’économie de batterie peut arrêter la surveillance.</string>
+    <string name="notice_unknown_call">Un appel WhatsApp est arrivé sans nom. Active les notifications de WhatsApp, sinon ses appels VIP ne seront pas reconnus.</string>
     <string name="home_warn_action_fix">Corriger</string>
     <string name="notif_service_channel_name">Surveillance des appels</string>
     <string name="notif_service_channel_desc">Notification permanente de l’application</string>
@@ -153,8 +154,9 @@
     <string name="widget_empty">Ajoute des raccourcis dans l’application</string>
     <string name="everyone">Tout le monde</string>
     <string name="other_contact">Autre contact…</string>
-    <string name="vibrates_or_rings_vibrates">vibre</string>
-    <string name="vibrates_or_rings_rings">sonne</string>
+    <string name="alert_vibrates_lower">vibre</string>
+    <string name="alert_rings_lower">sonne</string>
+    <string name="alert_both_lower">vibre et sonne</string>
     <string name="until_moment">jusqu’à %1$s</string>
     <string name="from_moment">à partir de %1$s</string>
     <string name="from_to">de %1$s à %2$s</string>

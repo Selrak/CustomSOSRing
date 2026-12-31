@@ -112,7 +112,7 @@ object SmsVipResolver {
     }
 
     /** Numbers of the address-book contacts whose display name is exactly the notification title. */
-    private fun numbersForContactName(context: Context, name: String): Set<String> {
+    fun numbersForContactName(context: Context, name: String): Set<String> {
         if (!hasContactsPermission(context) || name.length > MAX_NAME_LENGTH) return emptySet()
         return try {
             phoneNumbers(context, "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} = ?", arrayOf(name))

@@ -105,4 +105,20 @@ class AccessFormTest {
         assertTrue(ContactSuggestions.rank(emptyList(), emptyList(), calls).isEmpty())
         assertEquals(2, ContactSuggestions.rank(listOf(sam), book, calls, 2).size)
     }
+
+    @Test fun vibratesRingsOrBoth() {
+        fun check(vibrates: Boolean, rings: Boolean, calls: TemporaryCallMode, messages: TemporaryMessageAlert) {
+            val a = build(draft.copy(vibrates = vibrates, rings = rings))
+            assertEquals(calls, a.callMode)
+            assertEquals(messages, a.messageAlert)
+            val again = TemporaryAuthorizationCodec.decode(TemporaryAuthorizationCodec.encode(listOf(a))).single()
+            val back = AccessForm.draftOf(again, now, paris)
+            assertEquals(vibrates to rings, back.vibrates to back.rings)
+        }
+        check(true, false, TemporaryCallMode.VIBRATE_ONLY, TemporaryMessageAlert.VIBRATE_ONLY)
+        check(false, true, TemporaryCallMode.RING_ONLY, TemporaryMessageAlert.SOUND_ONLY)
+        check(true, true, TemporaryCallMode.RING_AND_VIBRATE, TemporaryMessageAlert.SOUND_AND_VIBRATE)
+        val messagesOnly = build(draft.copy(vibrates = false, rings = true, calls = false))
+        assertEquals("calls turned off do not count", false to true, AccessForm.draftOf(messagesOnly, now, paris).let { it.vibrates to it.rings })
+    }
 }

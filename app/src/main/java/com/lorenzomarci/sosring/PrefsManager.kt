@@ -247,6 +247,11 @@ class PrefsManager(context: Context) {
         get() = prefs.getBoolean(KEY_AUTO_REVOKE_WARNING_DISMISSED, false)
         set(value) = prefs.edit().putBoolean(KEY_AUTO_REVOKE_WARNING_DISMISSED, value).apply()
 
+    /** A WhatsApp call rang and nothing said who was calling: shown on the home screen. */
+    var unknownAppCall: Boolean
+        get() = prefs.getBoolean("unknown_app_call", false)
+        set(value) = prefs.edit().putBoolean("unknown_app_call", value).apply()
+
     var overrideActive: Boolean
         get() = prefs.getBoolean(KEY_OVERRIDE_ACTIVE, false)
         set(value) = prefs.edit().putBoolean(KEY_OVERRIDE_ACTIVE, value).apply()

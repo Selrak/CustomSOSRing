@@ -20,10 +20,11 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T35 | Widget : pose, touche, agrandissement, fin d'un accès, pause | Jamais posé sur un vrai écran d'accueil |
 | T36 | En pause : appel VIP (alerte attendue), puis appel d'un contact en accès temporaire (silence attendu) | Nouvelle règle de la pause |
 | T38 | Garder un « jusqu'à dimanche » en raccourci, le toucher, le toucher encore, le passer en « Plusieurs jours » ; deux accès en conflit et un sans conflit dans la liste | Raccourcis en jours et numéros des conflits : tests unitaires et dessin sur le Mac seulement |
-| T39 | Photos : fiche contact, puis message WhatsApp d'une personne ajoutée dont la fiche n'a pas de photo ; `adb logcat` : « WhatsApp notification photo » | On ne sait pas encore si les notifications de WhatsApp portent la photo |
 | T41 | Notification permanente, suite : largeur des noms courts, retour 5 min après un balayage, écran verrouillé, thème sombre ; question avant d'abandonner des modifications | Voir l'essai du 31/12 |
-| T42 | Suite : WhatsApp du bac à sable Twilio sous un laisser-passer, puis arrêté ; SMS d'un vrai numéro de mobile | WhatsApp demande le compte français dans l'application ; Twilio remplace son numéro par un numéro court en France |
-| T44 | Appel WhatsApp reçu, passé par un proche : contenu et durée de vie de la notification | Préalable à R37 de la [roadmap](ROADMAP.md) |
+| T42b | SMS d'un vrai numéro de mobile, sous un laisser-passer | Twilio remplace son numéro par un numéro court en France |
+| T44b | Appel WhatsApp : laisser-passer « sonne » ; un appel WhatsApp puis un appel ordinaire d'un VIP ; un vrai proche avec photo visible | Seul « vibre » est essayé. Refaire aussi T2 : le code des appels a changé |
+| T46 | Laisser-passer « Sonne » seul (aucune vibration), puis « Vibre » + « Sonne » : un appel et un message chacun | Tests unitaires seulement |
+| T45b | Appel ordinaire masqué, puis appel Telegram : le secours des appels WhatsApp non identifiés ne doit pas se déclencher | Tests unitaires seulement |
 | T43 | Message Telegram d'une personne en laisser-passer | Telegram jamais essayé ; Twilio ne le propose pas |
 | — | RCS ; WhatsApp d'un vrai proche ; ligne DE en Allemagne | Non couvert par Twilio |
 
@@ -31,19 +32,58 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
-## 31/12/2026 — Appel et SMS par Twilio sur le nouveau moteur (T42, première partie)
+## 31/12/2026 — Appel WhatsApp sans appelant connu (T45)
 
-Ligne FR, téléphone en silencieux et verrouillé. État restauré à chaque fois.
+Accès aux notifications retiré à l'application par ADB, remis aussitôt après. Laisser-passer « vibre » court actif, téléphone en silencieux.
+
+- Premier essai nul : l'APK n'avait pas été installé. Depuis, comparer l'empreinte du fichier installé avec celle du Mac.
+- Second essai : vibration 2,3 s après le début de la sonnerie, arrêt à la fin de l'appel, avertissement affiché, état inchangé. Confirmé par Selrak.
+
+## 31/12/2026 — Alerte sur un appel WhatsApp (T44)
+
+Compte actif, téléphone en silencieux, laisser-passer « vibre », appelant absent du répertoire.
+
+| Essai | Résultat |
+|---|---|
+| Deux appels, avant la création du laisser-passer | Reconnus, aucune alerte |
+| Appel manqué | Vibre 0,3 s après le début de la sonnerie, s'arrête à la fin |
+| Appel décroché | Vibre, s'arrête au décroché ; Android signale bien le décroché |
+
+Photo prise dans un appel suivant : c'était la silhouette par défaut de WhatsApp, pas une photo ; elle est ignorée depuis.
+
+État final inchangé, confirmé aussi par Selrak. Reste : un laisser-passer « sonne », un VIP, un vrai proche.
+
+## 31/12/2026 — Notification d'un appel WhatsApp (T44, première partie)
+
+Deux appels du compte FR (ordinateur) vers le compte DE du S25, alors **inactif** dans WhatsApp. Aucun décroché. L'application observait sans alerter.
+
+- **Début et fin visibles** : notification de catégorie « appel » dès la sonnerie, retirée par WhatsApp à la fin (après 10 s et 29 s).
+- Android ne signale pas l'appel : l'état téléphonique reste « au repos ».
+- **L'écran ne s'allume pas** : pour un compte inactif, WhatsApp ne demande pas l'affichage plein écran.
+- Le titre est le numéro du compte appelé, pas l'appelant. Après un appel manqué, une notification « Appels manqués » donne le nom de l'appelant dans son texte.
+
+Puis un appel vers le même compte, devenu **actif** :
+
+- Android signale l'appel, **sans numéro**, puis sa fin. La notification arrive 0,3 s après avec l'appelant dans le titre (ici son numéro, absent du répertoire).
+- L'écran s'allume, par l'affichage plein écran de WhatsApp.
+- Pas encore vu : un appel décroché, et le texte pendant la sonnerie pour un compte inactif.
+
+## 31/12/2026 — Appel, SMS et WhatsApp par Twilio sur le nouveau moteur (T42)
+
+Ligne FR, téléphone en silencieux ; verrouillé, sauf pour WhatsApp. État restauré à chaque fois.
 
 | Essai | Résultat |
 |---|---|
 | Appel, laisser-passer « vibre » | Vibration seule |
 | Appel, laisser-passer arrêté (plus de 5 min après le précédent) | Silence |
-| SMS, laisser-passer « vibre ou sonne » | Son à 40 %, puis volume et silencieux rétablis |
+| SMS, laisser-passer « sonne » | Son à 40 %, puis volume et silencieux rétablis |
 | SMS, laisser-passer arrêté | Silence |
 | SMS d'un expéditeur sans laisser-passer | Silence |
-| WhatsApp | Pas fait : le compte actif dans WhatsApp n'était pas celui relié au bac à sable |
+| WhatsApp, laisser-passer « sonne » | Son à 40 %, puis volume et silencieux rétablis |
+| WhatsApp, laisser-passer arrêté | Silence |
+| WhatsApp, laisser-passer à un autre nom que celui affiché | Silence, voir R40 de la [roadmap](ROADMAP.md) |
 
+- **Photos (T39)** : la notification WhatsApp porte bien la photo de l'expéditeur, l'application la trouve. Reste à la voir sur l'accueil pour un vrai proche.
 - **SMS reconnu par le nom affiché** : en France, Twilio remplace son numéro par un numéro court à 5 chiffres. La reconnaissance par un numéro de mobile reste à essayer.
 - **Un SMS compté deux fois** : voir R38 de la [roadmap](ROADMAP.md).
 - Un compte d'essai Twilio n'envoie que des textes prédéfinis (`Body=sms_internal_alerts`, etc.), sinon erreur 572006.

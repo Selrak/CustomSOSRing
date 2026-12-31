@@ -92,24 +92,41 @@ object ContactPhotos {
     }
 
     private fun fromWhatsApp(context: Context, p: AccessPerson): Bitmap? =
-        file(context, p.name)?.takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) }
+        file(context, p.name)?.takeIf { it.isFile }?.let { f ->
+            BitmapFactory.decodeFile(f.path)?.let { photo -> if (isPlaceholder(photo)) null.also { f.delete() } else photo }
+        }
+
+    private fun isPlaceholder(photo: Bitmap): Boolean {
+        val pixels = IntArray(photo.width * photo.height)
+        photo.getPixels(pixels, 0, photo.width, 0, 0, photo.width, photo.height)
+        return PhotoDiscPolicy.isPlaceholder(pixels)
+    }
 
     /** Keeps the photo of a WhatsApp notification, if its sender is one of [people]. */
-    fun keepFromWhatsApp(context: Context, notification: Notification, sender: android.app.Person?, name: String?) {
+    fun keepFromWhatsApp(context: Context, notification: Notification, sender: android.app.Person?, name: String?, numbers: Set<String> = emptySet()) {
         val icon = notification.getLargeIcon() ?: sender?.icon
         Log.i(TAG, "WhatsApp notification photo: large=${notification.getLargeIcon() != null} sender=${sender?.icon != null}")
         val wanted = TemporaryAuthorizationPolicy.normalizeName(name)
-        if (icon == null || wanted.isEmpty()) return
+        if (icon == null || (wanted.isEmpty() && numbers.isEmpty())) return
         val app = context.applicationContext
         worker.execute {
             try {
-                val person = people(app).firstOrNull { TemporaryAuthorizationPolicy.normalizeName(it.name) == wanted } ?: return@execute
+                val people = people(app)
+                // Someone who is not in the contacts is shown by number.
+                val person = people.firstOrNull { p -> numbers.any(p::covers) }
+                    ?: people.firstOrNull { wanted.isNotEmpty() && TemporaryAuthorizationPolicy.normalizeName(it.name) == wanted } ?: return@execute
                 val target = file(app, person.name) ?: return@execute
                 if (System.currentTimeMillis() - target.lastModified() < KEEP_MS || fromCard(app, person) != null) return@execute
                 val photo = icon.loadDrawable(app)?.toBitmap(SIZE, SIZE) ?: return@execute
+                if (isPlaceholder(photo)) {
+                    Log.i(TAG, "WhatsApp photo is the default silhouette: not kept")
+                    return@execute
+                }
                 target.parentFile?.mkdirs()
                 target.outputStream().use { photo.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                cache.keys.filter { TemporaryAuthorizationPolicy.normalizeName(it.name) == wanted }.forEach { cache.remove(it) }
+                val name = TemporaryAuthorizationPolicy.normalizeName(person.name)
+                cache.keys.filter { TemporaryAuthorizationPolicy.normalizeName(it.name) == name }.forEach { cache.remove(it) }
+                Log.i(TAG, "WhatsApp photo kept")
             } catch (e: Exception) {
                 Log.w(TAG, "WhatsApp photo not kept: ${e.javaClass.simpleName}")
             }
