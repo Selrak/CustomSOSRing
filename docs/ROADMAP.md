@@ -19,9 +19,6 @@ Un appel WhatsApp compte comme un appel standard ([spécification](SPECIFICATION
 - **Une option dans « Plus de réglages » pour les distinguer** : à préciser, par exemple les ignorer dans un laisser-passer donné.
 - **Compte WhatsApp inactif** du téléphone : la notification de l'appel ne montre pas l'appelant dans son titre ; son texte pendant la sonnerie reste à voir.
 
-### R36. Boutons de la notification cachés jusqu'au toucher — idée, 31/12/2026
-Demandé : tirer une ligne vers la droite pour révéler « +30 min » et « Arrêter ». Android ne transmet pas ce geste à l'application : il balaye toute la notification. Variante possible : un petit bouton « ⋯ » par ligne, qui montre ces boutons. La place gagnée irait aux noms et à un texte plus grand, au prix d'un toucher de plus.
-
 ### R39. Choisir le nombre d'appels qui fait sonner un VIP — idée, 31/12/2026
 Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas risquer de casser l'alerte des VIP**, dont le mode « au 2ᵉ appel » est éprouvé. Premier examen du code, sans rien changer :
 - **Risque de code limité** : le seuil se décide en un seul endroit et le compteur va déjà jusqu'à 4. Une valeur illisible retombe sur « dès le 1ᵉʳ appel », donc du côté sûr. Mais plusieurs écrans supposent qu'il n'existe que deux choix, et l'alerte avant déverrouillage, qui utilise le même compteur, ne le garde qu'en mémoire.

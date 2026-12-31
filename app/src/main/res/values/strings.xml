@@ -309,4 +309,5 @@
     <string name="log_why_read">read or dismissed</string>
     <string name="log_why_access_over">access over</string>
     <string name="log_why_max">100% reached</string>
+    <string name="notif_actions">Actions</string>
 </resources>

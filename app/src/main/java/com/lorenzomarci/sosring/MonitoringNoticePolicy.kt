@@ -6,9 +6,21 @@ import java.time.ZoneId
 /** The monitoring notification was swiped away at [atMillis], while [accessIds] were running. */
 data class SwipedNotice(val atMillis: Long, val accessIds: Set<String>)
 
+/** The buttons of one line, shown at [atMillis] by touching its "⋯". */
+data class ShownActions(val accessId: String, val atMillis: Long)
+
 /** What the single permanent notification shows, and when it comes back after a swipe. */
 object MonitoringNoticePolicy {
     const val RETURN_MS = 5 * 60_000L
+    const val ACTIONS_MS = 10_000L
+    private const val DOUBLE_TOUCH_MS = 600L
+
+    /** The access whose buttons are shown. */
+    fun actionsFor(shown: ShownActions?, now: Long): String? = shown?.takeIf { now - it.atMillis in 0 until ACTIONS_MS }?.accessId
+
+    /** "Stop" appears under the finger that touched "⋯": a double touch must not stop the access. */
+    fun isDoubleTouch(shown: ShownActions?, accessId: String?, now: Long): Boolean =
+        shown != null && shown.accessId == accessId && now - shown.atMillis in 0 until DOUBLE_TOUCH_MS
 
     /** Those of the home screen, in the same order. */
     fun running(list: List<TemporaryAuthorization>, now: Long): List<TemporaryAuthorization> =

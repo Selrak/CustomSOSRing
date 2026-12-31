@@ -422,6 +422,7 @@ class CallMonitorService : Service() {
         contentResolver.unregisterContentObserver(ringtoneObserver)
         overrideHandler.removeCallbacksAndMessages(null)
         callerWait.removeCallbacksAndMessages(null)
+        actionsTimer.removeCallbacksAndMessages(null)
         stopRingtoneAndVibration()
         if (isOverriding) restoreAudio()
         unregisterReceiver(phoneReceiver)
@@ -1014,6 +1015,29 @@ class CallMonitorService : Service() {
     }
 
     private var swiped: SwipedNotice? = null
+    private var shownActions: ShownActions? = null
+    private val actionsTimer = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** "⋯" was touched on a line of the notification: its buttons, for a while, instead of those of another line. */
+    fun showActions(accessId: String) {
+        shownActions = ShownActions(accessId, System.currentTimeMillis())
+        actionsTimer.removeCallbacksAndMessages(null)
+        actionsTimer.postDelayed(::hideActions, MonitoringNoticePolicy.ACTIONS_MS)
+        refreshNotification()
+    }
+
+    private fun hideActions() {
+        shownActions = null
+        refreshNotification()
+    }
+
+    /** One of the buttons was touched: they hide again. False if the touch has to be ignored. */
+    fun takeActions(accessId: String?): Boolean {
+        if (MonitoringNoticePolicy.isDoubleTouch(shownActions, accessId, System.currentTimeMillis())) return false
+        actionsTimer.removeCallbacksAndMessages(null)
+        shownActions = null // The change that follows redraws the notification.
+        return true
+    }
 
     /** Called at each change of the VIPs, the accesses or the pause, and when one of them starts or ends. */
     fun refreshNotification() {
@@ -1026,7 +1050,8 @@ class CallMonitorService : Service() {
         MonitoringNotification.scheduleRefresh(this, MonitoringNoticePolicy.nextChange(accesses, prefs.pauseUntil, swiped, now))
         if (swiped != null) return
         try {
-            notificationManager.notify(NOTIFICATION_ID, MonitoringNotification.build(this, CHANNEL_ID))
+            notificationManager.notify(NOTIFICATION_ID, MonitoringNotification.build(this, CHANNEL_ID,
+                MonitoringNoticePolicy.actionsFor(shownActions, now)))
         } catch (e: SecurityException) {
             Log.e(TAG, "Cannot refresh notification: ${e.message}")
         }
