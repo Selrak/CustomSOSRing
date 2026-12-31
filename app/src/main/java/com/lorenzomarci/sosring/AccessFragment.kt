@@ -178,6 +178,8 @@ class AccessFragment : Fragment() {
         accessReminderFrequency.setText(draft.reminderFrequency?.toString())
         accessReminderDuration.doAfterTextChanged { model.draft = draft.copy(reminderDuration = it.toString().toIntOrNull()); renderReminder() }
         accessReminderFrequency.doAfterTextChanged { model.draft = draft.copy(reminderFrequency = it.toString().toIntOrNull()); renderReminder() }
+        // The text put there by the display is not something typed.
+        accessGroupName.doAfterTextChanged { if (it.toString() != groupName()) draft = draft.copy(groupName = it.toString()) }
         accessAfter.setOnClickListener {
             val values = listOf(null, AfterMaximum.CONTINUE, AfterMaximum.STOP)
             choose(values.map { getString(afterLabel(it)) }, values.indexOf(draft.afterMaximum)) { draft = draft.copy(afterMaximum = values[it]) }
@@ -262,6 +264,8 @@ class AccessFragment : Fragment() {
         val a = access
         val built = build(now)
         renderPeople()
+        b.accessGroupBox.isVisible = canBeNamed()
+        if (b.accessGroupName.text.toString() != groupName()) b.accessGroupName.setText(groupName())
         val u = until()
         val chip = when (val e = draft.end) {
             is DraftEnd.After -> when (e.minutes) { 30 -> b.accessM30; 60 -> b.accessH1; 120 -> b.accessH2; 240 -> b.accessH4; else -> null }
@@ -326,6 +330,23 @@ class AccessFragment : Fragment() {
         b.accessExtendBox.isVisible = a != null && !(TemporaryAccessRules.isCurrent(a, now) && a.endMillis == null)
     }
 
+    private fun canBeNamed() = !draft.everyone && draft.people.size >= PeopleGroups.MIN_PEOPLE
+
+    private val formerPeople: List<AccessPerson> get() = if (editedId == null) emptyList() else model.initial?.people.orEmpty()
+
+    /** What was typed, else the name of these people; someone added to a group being edited leaves it its name. */
+    private fun groupName(): String = draft.groupName
+        ?: PeopleGroups.nameOf(store.groups, draft.people) ?: PeopleGroups.nameOf(store.groups, formerPeople) ?: ""
+
+    /** Before the access itself, so that the log already has the name. */
+    private fun saveGroupName() {
+        if (!canBeNamed()) return
+        val groups = store.groups
+        val used = store.all().map { it.people } + store.shortcuts().map { it.people }
+        val named = PeopleGroups.named(groups, draft.people, formerPeople, groupName(), used)
+        if (named != groups) store.groups = named
+    }
+
     private fun renderReminder() = with(binding) {
         accessReminderBox.isVisible = draft.reminder && draft.messages
         accessReminderCount.text = AccessForm.alertCount(draft.reminderDuration, draft.reminderFrequency)
@@ -378,6 +399,7 @@ class AccessFragment : Fragment() {
         val now = System.currentTimeMillis()
         val built = build(now)
         AccessForm.validate(draft, built, now)?.let { return showError(it) }
+        saveGroupName()
         if (isShortcut) saveShortcut(built, now) else {
             if (model.tick && !hasShortcut()) {
                 val shortcut = AccessForm.shortcutFrom(built, UUID.randomUUID().toString())
@@ -406,6 +428,7 @@ class AccessFragment : Fragment() {
         val kept = draft.copy(end = null, startMillis = extended.startMillis.takeIf { it > now })
         val built = AccessForm.build(kept, now, store.nightHours, extended.id, extended)
         AccessForm.validate(kept, built, now)?.let { return showError(it) }
+        saveGroupName()
         store.upsert(built)
         parentFragmentManager.popBackStack()
     }

@@ -20,6 +20,23 @@
             android:layout_height="wrap_content"
             app:chipSpacingVertical="8dp" />
 
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/accessGroupBox"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="@string/group_name">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/accessGroupName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:imeOptions="actionDone"
+                android:inputType="textCapSentences"
+                android:maxLength="40" />
+        </com.google.android.material.textfield.TextInputLayout>
+
         <TextView
             style="@style/PanelSection"
             android:text="@string/access_for" />

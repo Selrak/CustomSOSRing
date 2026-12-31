@@ -28,6 +28,9 @@ Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas ri
 - Proposition : 1, 2 ou 3 appels, pas plus ; avertissement au choix de 3 ; les deux modes actuels et leurs tests inchangés ; essais réels T2 et T6 refaits, puis les mêmes à 3 appels, avant toute fusion.
 - À préciser : réglage général, VIP par VIP, ou les deux ; à faire avant ou après R37, qui touche au même compteur.
 
+### R48. Raccourci « jusqu'à ce soir » : le libellé change au clic — constat de Selrak, 01/01/2027
+Au clic d'activation, « jusqu'à ce soir » devient « jusqu'à 23:00 », puis revient à « jusqu'à ce soir » au clic de désactivation. Moche visuellement, à corriger d'une façon ou d'une autre.
+
 ## Priorité moyenne
 
 ### R46. Essais sur l'émulateur, suite — idée, 31/12/2026
@@ -47,9 +50,6 @@ Les groupes sont ignorés aujourd'hui. « Tout le monde » pourrait légitimemen
 
 ### R35. Groupe Telegram accepté comme un contact — idée, 31/12/2026
 Pouvoir choisir un groupe Telegram dans un laisser-passer ou un raccourci ; Selrak en a un en tête. Aujourd'hui, tous les groupes sont ignorés et Telegram n'a jamais été essayé sur le téléphone. À vérifier d'abord : ce que contient la notification d'un groupe (nom, identifiant stable, auteur). À préciser : comment choisir le groupe, qui n'est pas dans le répertoire (proposition : parmi les groupes dont une notification est arrivée) ; tout message du groupe, ou seulement une mention ? À étudier avec R19.
-
-### R32. Nommer un groupe de personnes — idée, 31/12/2026
-Un nom donné à un ensemble de personnes, montré partout à la place de leurs noms : raccourcis, laisser-passer en cours et finis, notification, widget. Le renommer change l'affichage partout, y compris pour ce qui est déjà lancé ou arrêté. À préciser : le nom suit-il les mêmes personnes partout où elles sont réunies, ou seulement un raccourci et ce qu'il a lancé ? Ajouter une personne au groupe modifie-t-il les laisser-passer en cours ?
 
 ### R5. Revue des écrans — idée, 20/12/2026
 L'accueil et le panneau sont refaits. Reste :
@@ -115,7 +115,7 @@ Les photos sont dans l'application seulement. Les tuiles du widget sont étroite
 Priorité très basse. Voir où se trouve un proche, comme dans SOS Ring. Retiré de l'application à la demande de Selrak ; le code reste dans l'historique git, avant la PR qui l'enlève.
 
 ### R47. Nom du groupe pour un appel de groupe WhatsApp — idée, 01/01/2027
-Priorité très basse, cas rare. Un appel de groupe WhatsApp réunissant exactement les personnes d'un groupe nommé (R32) porterait le nom du groupe dans le journal, au lieu du nom d'une personne. Les appels de groupe sont ignorés aujourd'hui.
+Priorité très basse, cas rare. Un appel de groupe WhatsApp réunissant exactement les personnes d'un groupe nommé ([spécification](SPECIFICATION.md), § 3.10) porterait le nom du groupe dans le journal, au lieu du nom d'une personne. Les appels de groupe sont ignorés aujourd'hui.
 
 ## V1.0
 

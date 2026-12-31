@@ -14,9 +14,12 @@ import java.util.Date
 
 /** The words of the home screen, the panel and the widget. */
 object AccessLabels {
-    fun names(context: Context, people: List<AccessPerson>, everyone: Boolean): String =
+    fun names(context: Context, a: TemporaryAuthorization): String = names(context, a.people, a.everyone, a.groupName)
+    fun names(context: Context, s: AccessShortcut): String = names(context, s.people, s.everyone, s.groupName)
+
+    fun names(context: Context, people: List<AccessPerson>, everyone: Boolean, groupName: String? = null): String =
         if (everyone) context.getString(R.string.everyone)
-        else each(people).joinToString(", ")
+        else groupName ?: each(people).joinToString(", ")
 
     fun each(people: List<AccessPerson>): List<String> =
         people.map { it.name.ifBlank { it.numbers.firstOrNull().orEmpty() } }.filter { it.isNotBlank() }

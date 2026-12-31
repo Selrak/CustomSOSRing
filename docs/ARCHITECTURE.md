@@ -88,6 +88,7 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - **Noms raccourcis d'après une largeur estimée** : une notification ne peut pas mesurer sa propre place. En cas d'erreur, le système coupe la fin du nom.
 - **Retour après un balayage** : Android ne permet plus de notification impossible à balayer. Une seule alarme exacte, qui ne réveille pas le téléphone, sert au retour et à chaque début ou fin d'accès.
 - **Widget** : redessiné à chaque écriture des accès, des raccourcis ou de la pause, et à la prochaine échéance par une alarme qui ne réveille pas le téléphone. Tuiles ajoutées une à une plutôt qu'une liste défilante, qui demanderait un service de plus.
+- **Nom d'un groupe rattaché aux personnes, pas à l'accès** (`PeopleGroups`) : enregistré à part, avec un ou plusieurs ensembles de personnes, et retrouvé à chaque lecture. Renommer change donc tout d'un coup, sans réécrire les accès. Plusieurs ensembles : après un ajout, l'accès déjà lancé et le raccourci modifié gardent le même nom. Les ensembles qui ne servent plus sont oubliés à l'enregistrement suivant.
 - **Suggestions** lues dans le répertoire et le journal d'appels à l'ouverture du panneau, jamais enregistrées.
 - **« Vibre » et « Sonne » cochés à part** : l'ancien « Sonne » faisait déjà les deux. Les valeurs enregistrées n'ont pas changé de sens, une troisième s'ajoute pour le son seul ; les anciens réglages s'affichent donc « Vibre » + « Sonne ».
 

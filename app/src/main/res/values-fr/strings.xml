@@ -207,6 +207,7 @@
     <string name="access_activate">Activer</string>
     <string name="access_stop">Arrêter</string>
     <string name="access_ended">expiré</string>
+    <string name="group_name">Nom du groupe (facultatif)</string>
     <string name="access_stopped">arrêté</string>
     <string name="error_nobody">Choisis au moins une personne.</string>
     <string name="error_nothing_allowed">Autorise les appels ou les messages.</string>

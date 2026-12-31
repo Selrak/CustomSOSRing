@@ -24,7 +24,19 @@ class TemporaryAuthorizationStore(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun all(): List<TemporaryAuthorization> = TemporaryAuthorizationCodec.decode(prefs.getString(KEY_LIST, "[]"))
+    fun all(): List<TemporaryAuthorization> = named(TemporaryAuthorizationCodec.decode(prefs.getString(KEY_LIST, "[]")))
+
+    private fun named(list: List<TemporaryAuthorization>): List<TemporaryAuthorization> =
+        groups.let { g -> list.map { it.copy(groupName = PeopleGroups.nameOf(g, it.people)) } }
+
+    /** The names given to people who are together, shown in their place everywhere. */
+    var groups: List<PeopleGroup>
+        get() = PeopleGroups.decode(prefs.getString(KEY_GROUPS, null))
+        set(value) {
+            prefs.edit().putString(KEY_GROUPS, PeopleGroups.encode(value)).apply()
+            ShortcutWidget.refresh(appContext)
+            CallMonitorService.getInstance()?.refreshNotification()
+        }
 
     /** An access whose people changed must recognise its conversations again. */
     fun save(list: List<TemporaryAuthorization>) {
@@ -36,7 +48,7 @@ class TemporaryAuthorizationStore(context: Context) {
             put(KEY_BINDINGS, bindings)
         }
         prefs.edit().putString(KEY_LIST, TemporaryAuthorizationCodec.encode(list)).apply()
-        EventLog.add(appContext, EventLogPolicy.accessChanges(before, list, System.currentTimeMillis()))
+        EventLog.add(appContext, EventLogPolicy.accessChanges(before, named(list), System.currentTimeMillis()))
         ShortcutWidget.refresh(appContext)
         CallMonitorService.getInstance()?.refreshNotification()
     }
@@ -44,7 +56,9 @@ class TemporaryAuthorizationStore(context: Context) {
     fun upsert(a: TemporaryAuthorization) = save(all().filterNot { it.id == a.id } + a)
 
     /** One list, shared by the app and the home screen widget. */
-    fun shortcuts(): List<AccessShortcut> = TemporaryAuthorizationCodec.decodeShortcuts(prefs.getString(KEY_SHORTCUTS, "[]"))
+    fun shortcuts(): List<AccessShortcut> = groups.let { g ->
+        TemporaryAuthorizationCodec.decodeShortcuts(prefs.getString(KEY_SHORTCUTS, "[]")).map { it.copy(groupName = PeopleGroups.nameOf(g, it.people)) }
+    }
 
     fun saveShortcuts(list: List<AccessShortcut>) {
         prefs.edit().putString(KEY_SHORTCUTS, TemporaryAuthorizationCodec.encodeShortcuts(list)).apply()
@@ -111,6 +125,7 @@ class TemporaryAuthorizationStore(context: Context) {
         private const val PREFS = "temporary_authorizations"
         const val KEY_LIST = "list"
         private const val KEY_SHORTCUTS = "shortcuts"
+        private const val KEY_GROUPS = "groups"
         private const val KEY_NIGHT_START = "night_start"
         private const val KEY_NIGHT_END = "night_end"
         private const val KEY_BINDINGS = "bindings"

@@ -5,7 +5,7 @@
     python3 -I scripts/device-test/emulator.py vip access         some groups only
     python3 -I scripts/device-test/emulator.py --keep vip         leave the emulator running afterwards
 
-Groups: vip, access, sms, whatsapp, senders, shortcuts, clock, boot. Exits non-zero when a check fails.
+Groups: vip, access, sms, whatsapp, senders, shortcuts, names, clock, boot. Exits non-zero when a check fails.
 
 Needs the "custom" debug build (sh ./gradlew assembleCustomDebug) and an Android 17 system image. The
 emulator is created on the first run. Only that emulator is ever touched: every command names it, and
@@ -442,14 +442,17 @@ def widget_tap(shortcut, times=1):
     time.sleep(1.2)  # Sooner, the next tap would count as a double one.
 
 
-def home_tap(text):
-    """Touches a text of the app's home screen."""
-    shell(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+def screen():
+    shell("uiautomator dump /data/local/tmp/ui.xml")
+    return html.unescape(shell("cat /data/local/tmp/ui.xml"))
+
+
+def touch(attribute):
+    """Touches the first element of the screen with that attribute, once it is there."""
     spot = None
     def seen():
         nonlocal spot
-        shell("uiautomator dump /data/local/tmp/ui.xml")
-        spot = re.search(rf'text="{text}"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', shell("cat /data/local/tmp/ui.xml"))
+        spot = re.search(rf'{attribute}[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen())
         return spot
     if not until(seen, 15):
         return False
@@ -457,6 +460,38 @@ def home_tap(text):
     shell(f"input tap {(x1 + x2) // 2} {(y1 + y2) // 2}")
     time.sleep(1.2)
     return True
+
+
+def open_app():
+    shell(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1")
+
+
+def home_tap(text):
+    """Touches a text of the app's home screen."""
+    open_app()
+    return touch(f'text="{text}"')
+
+
+def group_names():
+    """Names two people together in the panel, as a user does."""
+    duo = access(80)["people"] + access(81)["people"]
+    shortcut = {"id": "s80", "people": duo, "apps": ["whatsapp"], "message": "VIBRATE_ONLY", "calls": "VIBRATE_ONLY", "minutes": 60}
+    app([], [{**access(80), "people": duo}], shortcuts=[shortcut, {**shortcut, "id": "s82", "people": access(82)["people"]}])
+    open_app()
+    check("sans nom : les deux personnes, deux fois", until(lambda: screen().count('text="Ami80, Ami81"') == 2, 10), True)
+    check("ouvrir le laisser-passer", touch('text="vibrates until'), True)
+    check("toucher le nom du groupe", touch('resource-id="[^"]*accessGroupName"'), True)
+    shell("input text Foot"); shell("input keyevent KEYCODE_BACK")
+    check("enregistrer", touch('text="Save"'), True)
+    check("le nom partout sur l'accueil", until(lambda: screen().count('text="Foot"') == 2, 10), True)
+    check("ajouter une personne au laisser-passer", touch('text="vibrates until') and touch('text="Ami82"') and touch('text="Save"'), True)
+    check("les deux gardent le nom", until(lambda: screen().count('text="Foot"') == 2, 10), True)
+    check("la personne ajoutée passe", call(82), VIBRATES)
+    check("les autres aussi", call(81), VIBRATES)
+    time.sleep(1)
+    widget_tap("s80")
+    check("journal : le groupe pour un laisser-passer", [e.get("access") for e in log("ACCESS_ADDED")][-1:], [["Foot"]])
+    check("journal : la personne pour un appel", [(e.get("access"), e.get("who")) for e in log("CALL")][-1:], [(["Foot"], "Ami81")])
 
 
 def group_shortcuts():
