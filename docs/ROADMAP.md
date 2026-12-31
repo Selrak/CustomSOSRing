@@ -36,12 +36,6 @@ Les scénarios courants sont automatisés ([architecture](ARCHITECTURE.md), « E
 ### R44. Animer le bouton « ⋯ » de la notification — idée, 31/12/2026
 L'ouverture et la fermeture sont un peu sèches. À l'ouverture, les boutons semblent se déployer depuis les trois points, vers la gauche, en s'étirant. À la fermeture, ils s'écrasent et se fondent dans les trois points. S'inspirer d'une animation standard d'Android. À vérifier d'abord : ce qu'Android permet d'animer dans une notification, où l'application ne dessine pas elle-même.
 
-### R40. Personne non reconnue dans WhatsApp si son nom diffère — constat, 31/12/2026
-Un laisser-passer créé avec un autre nom que celui de la fiche contact (par exemple le nom raccourci d'un VIP) ne laisse pas passer ses messages WhatsApp, sans que rien ne le signale (T42). Proposition : quand le numéro est connu, accepter aussi le nom que le répertoire donne à ce numéro. C'est déjà le cas pour les appels WhatsApp. Même défaut pour une personne absente du répertoire : WhatsApp affiche son numéro, que l'application ne compare pas encore pour les messages.
-
-### R38. Un SMS compté deux fois — constat, 31/12/2026
-Pour un seul SMS, Google Messages publie la notification puis la met à jour avec un message de plus au compteur, et l'application y voit deux nouveaux messages (T42). Un seul son, mais peut-être deux vibrations, et une relance qui repart. Cause probable : l'empreinte d'un message contient le nombre de messages affichés. Proposition : ne garder que la conversation et l'heure du dernier message.
-
 ### R20. Un ancien message peut alerter — constat, 31/12/2026
 Si une messagerie republie la notification d'un message arrivé **avant** l'activation d'un accès, il peut alerter comme un nouveau. Gênant surtout avec « Tout le monde ». Trouvé en lisant le code, à confirmer sur le téléphone.
 
@@ -119,6 +113,9 @@ Les photos sont dans l'application seulement. Les tuiles du widget sont étroite
 
 ### R22. Partage de position — idée, 31/12/2026
 Priorité très basse. Voir où se trouve un proche, comme dans SOS Ring. Retiré de l'application à la demande de Selrak ; le code reste dans l'historique git, avant la PR qui l'enlève.
+
+### R47. Nom du groupe pour un appel de groupe WhatsApp — idée, 01/01/2027
+Priorité très basse, cas rare. Un appel de groupe WhatsApp réunissant exactement les personnes d'un groupe nommé (R32) porterait le nom du groupe dans le journal, au lieu du nom d'une personne. Les appels de groupe sont ignorés aujourd'hui.
 
 ## V1.0
 

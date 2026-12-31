@@ -31,9 +31,13 @@ public class FakeWhatsApp extends BroadcastReceiver {
         switch (String.valueOf(i.getAction())) {
             case "message": {
                 Person sender = new Person.Builder().setName(who).setKey(id + "@lid").build();
+                // "at": when the message was sent; "count": how many the notification shows, that one last.
+                long at = i.hasExtra("at") ? Long.parseLong(i.getStringExtra("at")) : System.currentTimeMillis();
+                int count = i.hasExtra("count") ? Integer.parseInt(i.getStringExtra("count")) : 1;
+                Notification.MessagingStyle style = new Notification.MessagingStyle(new Person.Builder().setName("Moi").build());
+                for (int n = count - 1; n >= 0; n--) style.addMessage("Bonjour", at - n, sender);
                 nm.notify(id + "@lid", 1, builder(c).setCategory(Notification.CATEGORY_MESSAGE).setShortcutId(id + "@lid")
-                    .setStyle(new Notification.MessagingStyle(new Person.Builder().setName("Moi").build())
-                        .addMessage("Bonjour", System.currentTimeMillis(), sender)).build());
+                    .setStyle(style).build());
                 break;
             }
             case "inactive":

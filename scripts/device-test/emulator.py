@@ -5,7 +5,7 @@
     python3 -I scripts/device-test/emulator.py vip access         some groups only
     python3 -I scripts/device-test/emulator.py --keep vip         leave the emulator running afterwards
 
-Groups: vip, access, sms, whatsapp, shortcuts, clock, boot. Exits non-zero when a check fails.
+Groups: vip, access, sms, whatsapp, senders, shortcuts, clock, boot. Exits non-zero when a check fails.
 
 Needs the "custom" debug build (sh ./gradlew assembleCustomDebug) and an Android 17 system image. The
 emulator is created on the first run. Only that emulator is ever touched: every command names it, and
@@ -409,6 +409,30 @@ def group_whatsapp():
     until(lambda: not app_call(), 5)
     time.sleep(2.2)
     check("appelant inconnu : comme le dernier laisser-passer, après 2 s", whatsapp_call(wait=2), VIBRATES)
+
+
+def contact(name, n):
+    """Adds someone to the emulator's phone book."""
+    uri = "content://com.android.contacts"
+    shell(f"content insert --uri {uri}/raw_contacts --bind account_type:n: --bind account_name:n:")
+    raw = max(int(i) for i in re.findall(r"_id=(\d+)", shell(f"content query --uri {uri}/raw_contacts --projection _id")))
+    for kind, value in (("name", name), ("phone_v2", number(n))):
+        shell(f"content insert --uri {uri}/data --bind raw_contact_id:i:{raw} --bind mimetype:s:vnd.android.cursor.item/{kind} --bind data1:s:{shlex.quote(value)}")
+
+
+def group_senders():
+    shell("content delete --uri content://com.android.contacts/raw_contacts")
+    contact("Camille Longnom", 70)
+    now = clock()
+    app([], [access(70), access(71), access(72, escalation={"duration": 2, "frequency": 1, "after": "STOP"})])
+    message = lambda **k: message_alert(lambda: fake("message", **k))
+    check("WhatsApp affiche le nom du répertoire, pas celui du laisser-passer", message(id="m70", who="Camille Longnom"), VIBRATES)
+    check("WhatsApp affiche un numéro", message(id="m71", who="+33\u00a06 00 00 00 71"), VIBRATES)
+    check("autre numéro", message(id="m73", who="+33\u00a06 00 00 00 73"), SILENT)
+    check("un message", message(id="m72", who="Ami72", at=str(now)), VIBRATES)
+    check("le même, republié avec un de plus au compteur", message(id="m72", who="Ami72", at=str(now), count="2"), SILENT)
+    check("un nouveau message", message(id="m72", who="Ami72", at=str(now + 1000), count="3"), VIBRATES)
+    check("journal : deux messages", sum(e.get("who") == "Ami72" for e in log("MESSAGE")), 2)
 
 
 def widget_tap(shortcut, times=1):
