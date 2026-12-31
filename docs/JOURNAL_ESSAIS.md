@@ -40,7 +40,7 @@ VIP absent du répertoire, 16 s entre les deux appels, téléphone en silencieux
 
 - 1ᵉʳ appel : vibration du laisser-passer. 2ᵉ appel : alerte d'urgence. Appelant reconnu les deux fois, confirmé par Selrak. État remis.
 - **Trop long** : l'alerte a continué après le raccroché, 29 s en tout, puis s'est arrêtée seule. Selrak a cru qu'elle ne s'arrêtait pas.
-- La notification dure **environ 29 s à chaque appel** (cinq mesures), quel que soit le raccroché. L'« appel manqué » n'arrive qu'à ce moment-là : rien ne signale la fin réelle de l'appel.
+- La notification dure **environ 29 s à chaque appel** (quatre mesures), quel que soit le raccroché. L'« appel manqué » n'arrive qu'à ce moment-là : rien ne signale la fin réelle de l'appel.
 
 ## 31/12/2026 — Appel vers le compte WhatsApp inactif : l'appelant est dans le texte (T49)
 
