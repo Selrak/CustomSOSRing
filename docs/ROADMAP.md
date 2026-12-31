@@ -9,22 +9,29 @@ Chaque entrée dit d'où elle vient : **idée** (demande de Selrak) ou **constat
 ## Priorité élevée
 
 ### R18. Moteur des accès temporaires — idée, 31/12/2026
-Les règles nécessaires à la refonte, **à traiter avant R1 et séparément** : questions, spec, code et tests unitaires, sans toucher aux écrans.
+Les règles nécessaires à la refonte, **à traiter avant R1 et séparément** : questions, spec, code et tests unitaires, sans toucher aux écrans. Décidé par Selrak, sauf ce qui est marqué « proposé ».
 
-- **R18.1 Plusieurs accès pour la même personne.** « Sam vibre jusqu'à dimanche » et « Sam sonne pendant 30 min » coexistent, visibles côte à côte. Aujourd'hui, si la conversation WhatsApp est déjà associée au premier, le second est ignoré. Règle de priorité à décider.
-- **R18.2 Plusieurs personnes** dans un même accès.
-- **R18.3 Prolonger** : +30 min, ou +1 jour pour un accès « jusqu'à tel jour ».
-- **R18.4 Fin un jour donné**, 23 h par défaut, et **« Sauf la nuit »**, active par défaut dans ce cas. Heures de nuit dans les préférences générales, reprises d'Android si possible : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
+- **R18.1 Plusieurs accès pour la même personne.** « Sam vibre jusqu'à dimanche » et « Sam sonne pendant 30 min » coexistent. **Le dernier activé s'applique**, puis l'autre reprend. Aujourd'hui, si la conversation WhatsApp est déjà associée au premier, le second est ignoré.
+  - Proposé : la même règle vaut entre Sam et « Tout le monde », sans exception ni question à l'utilisateur.
+  - Proposé : un accès ne compte que pour ce qu'il laisse passer à cet instant. S'il exclut les messages, s'il est dans sa pause de nuit ou s'il n'a pas commencé, le suivant s'applique.
+  - Proposé : « +30 min » ne change pas l'ordre ; toucher un raccourci remet son accès en premier.
+- **R18.2 Plusieurs personnes** dans un même accès. Un accès en cours est modifiable, par exemple pour retirer une personne.
+- **R18.3 Prolonger** : +30 min, ou +1 jour pour un accès « jusqu'à tel jour » ; davantage de choix dans le panneau.
+- **R18.4 Fin un jour donné**, 23 h par défaut, et **« Sauf la nuit »**, active par défaut dans ce cas. Ne concerne que l'accès qui porte l'option. Un message reçu la nuit n'alerte ni sur le moment ni le matin ; une relance en cours s'arrête au début de la nuit. Heures de nuit dans les préférences générales, reprises d'Android si possible : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
 - **R18.5 Raccourcis** : une seule liste enregistrée, commune à l'application et au widget.
-- **R18.6 « Tout le monde »** : tout contact ou numéro, connu ou non ; tout appel, de toutes les applications de communication, fait vibrer ou sonner. Les appels WhatsApp et autres ne sont pas gérés aujourd'hui et ne se voient que par leur notification : à étudier application par application. Le plus gros morceau, proposé en dernier.
+- **R18.6 « Tout le monde »** : tout contact ou numéro, connu ou non, numéros masqués compris ; appels **et messages**, de toutes les applications de communication. Les appels WhatsApp et autres ne sont pas gérés aujourd'hui et ne se voient que par leur notification : à étudier application par application. Le plus gros morceau, proposé en dernier.
+  - Le 1ᵉʳ appel d'un VIP suit « Tout le monde » ; l'appel qui déclenche son alerte d'urgence la déclenche toujours.
+  - Proposé : les groupes restent ignorés, comme aujourd'hui.
+- **R18.7 Vibre ou Sonne** : un seul choix pour les appels et les messages, chacun pouvant être coupé.
+- **R18.8 Supprimer les heures calmes** héritées de SOS Ring, qui coupent aussi les VIP. La pause manuelle reste.
 
 ### R1. Refonte de l'interface — idée, 31/12/2026
 Après R18. Au stade des maquettes ; l'essentiel est validé par Selrak.
 
 - **R1.1 Un seul écran d'accueil**, très compact, sans navigation complexe. On s'écarte des écrans de SOS Ring. De haut en bas : **raccourcis**, accès en cours, VIP repliés sur une ligne ; préférences derrière la roue dentée.
-- **R1.2 Accès en cours** : fin affichée, prolonger, « Arrêter ». Un bouton « Ajouter » crée un accès, indépendamment des raccourcis. Deux accès de la même personne apparaissent côte à côte.
+- **R1.2 Accès en cours** : fin affichée, prolonger, « Arrêter ». Un bouton « Ajouter » crée un accès, indépendamment des raccourcis. Les accès sont **numérotés dans l'ordre de priorité** : le n° 1 est le dernier activé. Toucher un accès ouvre son panneau pour le modifier.
 - **R1.3 Raccourcis** en une touche : « Sam vibre pendant la prochaine heure ». Un bouton « Ajouter » distinct crée un raccourci sans activer l'accès, sauf demande. Appui long : modifier ou supprimer. Toucher un raccourci actif prolonge, avec « Annuler ».
-- **R1.4 Panneau d'un accès**, à la place des 9 touches actuelles pour « Sam vibre pendant 1 h » : contacts fréquents ou probables d'emblée, plusieurs personnes, durées courantes ou « Jusqu'à… » avec calendrier, Vibre ou Sonne, case « Garder en raccourci ». Repliés : appels, messages, relance, début. Appels et messages autorisés par défaut.
+- **R1.4 Panneau d'un accès**, à la place des 9 touches actuelles pour « Sam vibre pendant 1 h » : contacts fréquents ou probables d'emblée, plusieurs personnes, durées courantes ou « Jusqu'à… » avec calendrier, Vibre ou Sonne, case « Garder en raccourci ». Repliés : appels, messages, relance, début. Appels et messages autorisés par défaut. Pour un accès **déjà en place** seulement, tout en bas : « +30 min », « +1 h », « +1 jour »…
 - **R1.5 Widget** d'écran d'accueil Android, avec les mêmes raccourcis.
 
 ### R2. Un VIP n'alerte pas au maximum — constat, 31/12/2026
