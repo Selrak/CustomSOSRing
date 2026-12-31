@@ -3,14 +3,11 @@ package com.lorenzomarci.sosring
 import android.content.Context
 import android.text.format.DateFormat
 import android.text.format.DateUtils
-import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Calendar
 import java.util.Date
-import java.util.Locale
 
 /** The words of the home screen, the panel and the widget. */
 object AccessLabels {
@@ -48,12 +45,16 @@ object AccessLabels {
         else -> context.getString(R.string.duration_hours_minutes, minutes / 60, minutes % 60)
     }
 
-    private fun weekday(day: DayOfWeek) = day.getDisplayName(TextStyle.SHORT, Locale.getDefault())
+    /** "3 days"; 0 is the same day. */
+    fun days(context: Context, days: Int): String =
+        if (days == 0) context.getString(R.string.same_day) else context.resources.getQuantityString(R.plurals.days, days, days)
 
     /** Second line of a shortcut that is not running: "vibrates · 1 h". */
     fun shortcut(context: Context, s: AccessShortcut): String = alert(context, rings(s.messageAlert, s.callMode, s.apps)) + " · " + when (val e = s.end) {
         is ShortcutEnd.After -> duration(context, e.minutes)
-        is ShortcutEnd.OnDay -> context.getString(R.string.until_moment, weekday(e.day) + " " + clock(context, e.minuteOfDay))
+        is ShortcutEnd.Days -> clock(context, e.minuteOfDay).let {
+            if (e.days == 0) context.getString(R.string.until_moment, it) else context.getString(R.string.days_end_at, days(context, e.days), it)
+        }
         ShortcutEnd.Tonight -> context.getString(R.string.until_tonight_lower)
         ShortcutEnd.Never -> context.getString(R.string.no_end_lower)
     }

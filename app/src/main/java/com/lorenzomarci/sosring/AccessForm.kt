@@ -9,6 +9,8 @@ sealed interface DraftEnd {
     object Never : DraftEnd
     object Tonight : DraftEnd
     data class Until(val endMillis: Long, val exceptNight: Boolean) : DraftEnd
+    /** For a shortcut, which has no date. */
+    data class Days(val days: Int, val minuteOfDay: Int, val exceptNight: Boolean) : DraftEnd
 }
 
 /** What the panel holds, for an access or a shortcut. */
@@ -52,6 +54,7 @@ object AccessForm {
             endMillis = when (end) {
                 is DraftEnd.After -> from + end.minutes * 60_000L
                 is DraftEnd.Until -> end.endMillis
+                is DraftEnd.Days -> TemporaryAccessRules.inDays(end.days, end.minuteOfDay, from, zone)
                 DraftEnd.Tonight -> TemporaryAccessRules.tonight(from, night, zone)
                 DraftEnd.Never -> null
                 null -> current?.endMillis
@@ -65,8 +68,8 @@ object AccessForm {
             escalation = if (d.reminder && d.messages)
                 EscalationSettings(d.reminderDuration ?: 0, d.reminderFrequency ?: 0, d.afterMaximum) else null,
             activatedMillis = current?.activatedMillis ?: now,
-            untilDay = if (end == null) current?.untilDay == true else end is DraftEnd.Until,
-            exceptNight = if (end == null) current?.exceptNight == true else end is DraftEnd.Until && end.exceptNight,
+            untilDay = if (end == null) current?.untilDay == true else end is DraftEnd.Until || end is DraftEnd.Days,
+            exceptNight = if (end == null) current?.exceptNight == true else (end is DraftEnd.Until && end.exceptNight) || (end is DraftEnd.Days && end.exceptNight),
             untilNight = if (end == null) current?.untilNight == true else end == DraftEnd.Tonight,
             shortcutId = existing?.shortcutId
         )
@@ -82,14 +85,19 @@ object AccessForm {
         else -> null
     }
 
-    /** The permanent form of an access: same people, same settings, same kind of end. */
+    /** The shortcut being edited. Its days are kept as typed: "until 22:00" stays so, even after 22:00. */
+    fun shortcut(d: AccessDraft, built: TemporaryAuthorization, id: String): AccessShortcut = shortcutFrom(built, id).let { s ->
+        (d.end as? DraftEnd.Days)?.let { s.copy(end = ShortcutEnd.Days(it.days, it.minuteOfDay, it.exceptNight)) } ?: s
+    }
+
+    /** The permanent form of an access: same people, same settings, and a duration instead of a date. */
     fun shortcutFrom(a: TemporaryAuthorization, id: String, zone: ZoneId = ZoneId.systemDefault()): AccessShortcut = AccessShortcut(
         id, a.people, a.everyone, a.apps, a.messageAlert, a.callMode, a.escalation,
         when {
             a.endMillis == null -> ShortcutEnd.Never
             a.untilNight -> ShortcutEnd.Tonight
             a.untilDay -> Instant.ofEpochMilli(a.endMillis).atZone(zone).let {
-                ShortcutEnd.OnDay(it.dayOfWeek, it.hour * 60 + it.minute, a.exceptNight)
+                ShortcutEnd.Days(TemporaryAccessRules.daysBetween(a.startMillis, a.endMillis, zone), it.hour * 60 + it.minute, a.exceptNight)
             }
             else -> ShortcutEnd.After(((a.endMillis - a.startMillis) / 60_000L).toInt().coerceAtLeast(1))
         }
@@ -109,10 +117,10 @@ object AccessForm {
             .copy(startMillis = a.startMillis.takeIf { current && it > now })
     }
 
-    fun draftOf(s: AccessShortcut, now: Long, zone: ZoneId = ZoneId.systemDefault()): AccessDraft =
+    fun draftOf(s: AccessShortcut): AccessDraft =
         draft(s.people, s.everyone, s.apps, s.messageAlert, s.callMode, s.escalation, when (val e = s.end) {
             is ShortcutEnd.After -> DraftEnd.After(e.minutes)
-            is ShortcutEnd.OnDay -> DraftEnd.Until(TemporaryAccessRules.nextOccurrence(e.day, e.minuteOfDay, now, zone), e.exceptNight)
+            is ShortcutEnd.Days -> DraftEnd.Days(e.days, e.minuteOfDay, e.exceptNight)
             ShortcutEnd.Tonight -> DraftEnd.Tonight
             ShortcutEnd.Never -> DraftEnd.Never
         })

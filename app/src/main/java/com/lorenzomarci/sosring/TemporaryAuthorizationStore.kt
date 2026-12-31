@@ -48,6 +48,11 @@ class TemporaryAuthorizationStore(context: Context) {
         ShortcutWidget.refresh(appContext)
     }
 
+    /** Once, at the update: a day of the week becomes a number of days, counted from that day on. */
+    fun convertWeekdayShortcuts() {
+        if (prefs.getString(KEY_SHORTCUTS, null)?.contains("\"day\":") == true) shortcuts().let { if (it.isNotEmpty()) saveShortcuts(it) }
+    }
+
     /** Night hours of every "except at night" access; the "until tonight" ones follow a change. */
     var nightHours: NightHours
         get() = NightHours(prefs.getInt(KEY_NIGHT_START, NightHours.DEFAULT.startMinute),

@@ -63,6 +63,7 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - **Arrêter garde l'heure de l'arrêt**, au lieu d'un simple « révoqué » : elle sert à calculer combien de temps l'accès reste affiché.
 - **« Jusqu'à ce soir » est une heure calculée, plus une marque** (`untilNight`). La marque permet de déplacer la fin quand la nuit change ; prolonger l'enlève.
 - **Un même panneau et un même brouillon** (`AccessDraft`) pour un accès et un raccourci. Une fin non touchée reste vide dans le brouillon : modifier « Vibre » ne relance pas la durée.
+- **Raccourci en jours et non en date** : un jour de la semaine figé n'a pas de sens pour une règle réutilisable. Les raccourcis enregistrés avec un jour sont convertis une fois, au démarrage qui suit la mise à jour.
 - **Widget** : redessiné à chaque écriture des accès, des raccourcis ou de la pause, et à la prochaine échéance par une alarme qui ne réveille pas le téléphone. Tuiles ajoutées une à une plutôt qu'une liste défilante, qui demanderait un service de plus.
 - **Suggestions** lues dans le répertoire et le journal d'appels à l'ouverture du panneau, jamais enregistrées.
 
