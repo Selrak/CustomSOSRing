@@ -45,9 +45,10 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | SMS et relances : 10 | OK |
 | WhatsApp imité, compte actif et inactif : 14 | OK |
 | Horloge changée, application tuée : 3 | OK |
-| Redémarrage, avant déverrouillage : 6 | OK, mais le Mac a dormi pendant l’essai |
+| Redémarrage, avant déverrouillage : 6 | OK |
 
 - **Défaut trouvé et corrigé** : un appelant WhatsApp connu qui raccroche environ 2 s après le début pouvait passer pour « sans appelant connu », avec avertissement et alerte du secours. WhatsApp retire sa notification juste avant le signal d'Android.
+- **Défaut trouvé et corrigé** : l'application SMS par défaut, illisible juste après un démarrage, restait notée « inconnue » pendant 1 min ; les SMS des laisser-passer étaient ignorés pendant ce temps. Ne concerne que les applications SMS absentes de la liste connue de l'application. Vu seulement sur un émulateur démarré à neuf : ne pas conclure d'un passage avec `--keep`.
 - Un appel qui commence pendant la seconde où l'application redémarre après avoir été tuée n'est pas vu. Très rare, laissé tel quel.
 - Un appel d'application ne change pas l'état de la ligne téléphonique (`mCallState` reste à 0), seulement celui de `dumpsys telecom`.
 - L'application Messages de l'image d'Android est trop ancienne : Android jette ses notifications. D'où la petite application SMS d'essai.

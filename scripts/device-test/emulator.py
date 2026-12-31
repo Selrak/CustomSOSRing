@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Replays the call and message scenarios on an emulator of its own. No phone, no Twilio, no sound.
 
-    python3 -I scripts/device-test/emulator.py                    everything, about 3 minutes
+    python3 -I scripts/device-test/emulator.py                    everything, about 4 minutes
     python3 -I scripts/device-test/emulator.py vip access         some groups only
     python3 -I scripts/device-test/emulator.py --keep vip         leave the emulator running afterwards
 
