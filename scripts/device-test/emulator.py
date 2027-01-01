@@ -516,6 +516,12 @@ def screen():
     return html.unescape(shell("cat /data/local/tmp/ui.xml"))
 
 
+def banner():
+    """A notification banner, even leaving, takes the touches meant for the app."""
+    windows = shell("dumpsys input").split("Windows:", 1)[-1].split("RecentQueue", 1)[0]
+    return any("NotificationShade" in l and "NOT_VISIBLE" not in l and "NOT_TOUCHABLE" not in l for l in windows.splitlines() if "name=" in l)
+
+
 def touch(attribute):
     """Touches the first element of the screen with that attribute, once it is there."""
     spot = None
@@ -523,6 +529,7 @@ def touch(attribute):
         nonlocal spot
         spot = re.search(rf'{attribute}[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', screen())
         return spot
+    until(lambda: not banner(), 12)
     if not until(seen, 15):
         return False
     x1, y1, x2, y2 = map(int, spot.groups())
