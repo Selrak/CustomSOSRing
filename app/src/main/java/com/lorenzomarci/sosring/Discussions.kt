@@ -119,6 +119,14 @@ object TypedNames {
         return close.filter { it.second == best }.map { it.first }.distinctBy { it.id ?: it.name }.singleOrNull() ?: typed
     }
 
+    /** The seen group that [d] is, if any. */
+    fun seenAs(d: Discussion, seen: List<Discussion>): Discussion? =
+        seen.firstOrNull { it.isSame(d) } ?: resolve(d, seen).takeIf { it.id != null }
+
+    /** The groups used elsewhere, offered in the panel: a name typed by hand only once it was seen in a notification. */
+    fun offered(used: List<Discussion>, seen: List<Discussion>): List<Discussion> =
+        used.mapNotNull { d -> seenAs(d, seen) ?: d.takeIf { it.id != null } }.distinctBy { it.id }
+
     /** For deciding only, never saved: the right group may be seen later, and then wins. */
     fun resolve(list: List<TemporaryAuthorization>, seen: List<Discussion>): List<TemporaryAuthorization> = list.map { a ->
         if (a.discussions.chosen.all { it.id != null }) a

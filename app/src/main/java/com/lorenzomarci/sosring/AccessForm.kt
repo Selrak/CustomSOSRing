@@ -86,7 +86,8 @@ object AccessForm {
                 (end is DraftEnd.Weekday && end.exceptNight),
             untilNight = if (end == null) current?.untilNight == true else end == DraftEnd.Tonight,
             shortcutId = existing?.shortcutId,
-            discussions = d.discussions
+            // Someone's messages in the groups: pointless with all of them, or with nobody.
+            discussions = d.discussions.let { it.copy(people = it.people && !it.all && !d.everyone && d.people.isNotEmpty()) }
         )
     }
 

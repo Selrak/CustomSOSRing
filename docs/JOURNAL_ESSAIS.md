@@ -40,6 +40,12 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 01/01/2027 — Groupes de discussion dans le panneau (T64)
+
+Sur l'émulateur, à l'écran, 17 contrôles sur 17 : groupe choisi dans la liste, autre groupe saisi avec une faute, rappel sur la sourdine, rythme, enregistrement, puis alertes pour ces deux groupes et pas pour un troisième. Le vrai nom remplace ensuite le nom saisi. Corrigé au passage : les deux noms côte à côte, l'icône de groupe absente.
+
+Dans la suite complète, 10 échecs sur 123 : le panneau ne s'ouvrait pas. Cause hors de l'application : pendant qu'un bandeau de notification se retire, Android garde les touchers pour lui. L'outil d'essai attend désormais sa disparition.
+
 ## 01/01/2027 — Moteur des groupes de discussion (T59)
 
 Sur l'émulateur, 13 contrôles sur 13 : groupe choisi ou non, rythme (messages puis minutes), personne autorisée dans les groupes, appel de groupe, « Tout le monde » avec et sans les groupes, journal. Messages WhatsApp imités d'après ceux du S25 ; l'appel de groupe l'est d'après une supposition. Telegram non essayé.

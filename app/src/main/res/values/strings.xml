@@ -218,8 +218,22 @@
     <string name="access_stop">Stop</string>
     <string name="access_ended">ended</string>
     <string name="group_name">Group name (optional)</string>
+    <string name="choose_group">Group…</string>
+    <string name="group_type">Type the name</string>
+    <string name="group_type_title">WhatsApp or Telegram group</string>
+    <string name="all_discussions_switch">All group conversations</string>
+    <string name="access_in_groups">In groups too</string>
+    <string name="group_pace">Groups: at most one alert every…</string>
+    <string name="group_pace_minutes">Minutes</string>
+    <string name="group_pace_messages">Or messages</string>
+    <string name="whatsapp_or_telegram">WhatsApp or Telegram</string>
+    <string name="group_not_seen">“%1$s”: not seen in a notification yet</string>
+    <plurals name="group_not_muted">
+        <item quantity="one">Must not be muted in %1$s</item>
+        <item quantity="other">Must not be muted in %1$s</item>
+    </plurals>
     <string name="access_stopped">stopped</string>
-    <string name="error_nobody">Choose at least one person.</string>
+    <string name="error_nobody">Choose at least one person or a group.</string>
     <string name="error_nothing_allowed">Allow calls or messages.</string>
     <string name="error_number_for_calls">Calls need a phone number.</string>
     <string name="error_name_or_number">Enter a name or a valid number.</string>

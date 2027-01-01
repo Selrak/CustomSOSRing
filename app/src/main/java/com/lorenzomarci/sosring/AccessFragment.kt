@@ -32,6 +32,7 @@ class AccessPanelModel : ViewModel() {
     var draft: AccessDraft? = null
     var initial: AccessDraft? = null
     var offered: List<AccessPerson> = emptyList()
+    var offeredGroups: List<Discussion> = emptyList()
     var suggestionsLoaded = false
     var tick = false
     var more = false
@@ -79,7 +80,9 @@ class AccessFragment : Fragment() {
         val now = System.currentTimeMillis()
         access = if (isShortcut) null else store.all().firstOrNull { it.id == editedId }
         if (model.draft == null) {
-            val initial = initialDraft(now)
+            // A name typed by hand gives way to the real one, once its group was seen.
+            val initial = initialDraft(now)?.let { d -> seenGroups().let { seen ->
+                d.copy(discussions = d.discussions.copy(chosen = distinctGroups(d.discussions.chosen.map { TypedNames.seenAs(it, seen) ?: it }))) } }
             if (initial == null) {   // deleted meanwhile
                 parentFragmentManager.popBackStack()
                 return
@@ -87,6 +90,9 @@ class AccessFragment : Fragment() {
             model.draft = initial
             model.initial = initial
             model.offered = initial.people
+            model.offeredGroups = (initial.discussions.chosen +
+                TypedNames.offered((store.shortcuts().map { it.discussions } + store.all().map { it.discussions }).flatMap { it.chosen }, seenGroups()))
+                .let(::distinctGroups)
         }
         loadSuggestions()
         setUp()
@@ -131,7 +137,50 @@ class AccessFragment : Fragment() {
         draft = draft.copy(everyone = false, people = draft.people.filterNot { key(it) == key(p) } + p)
     }
 
+    private fun seenGroups(): List<Discussion> = store.seenDiscussions.map { it.discussion }
+
+    private fun distinctGroups(list: List<Discussion>) =
+        list.fold(emptyList<Discussion>()) { kept, d -> if (kept.any { it.isSame(d) }) kept else kept + d }
+
+    private fun changeGroups(change: (DiscussionScope) -> DiscussionScope) { draft = draft.copy(discussions = change(draft.discussions)) }
+
+    private fun addGroup(d: Discussion) {
+        model.offeredGroups = distinctGroups(model.offeredGroups + d)
+        changeGroups { it.copy(all = false, chosen = distinctGroups(it.chosen + d)) }
+    }
+
+    /** The groups seen for a year, the latest first; any other by its name. */
+    private fun chooseGroup() {
+        val seen = seenGroups().filterNot { d -> draft.discussions.chosen.any { it.isSame(d) } }
+        if (seen.isEmpty()) return typeGroup()
+        MaterialAlertDialogBuilder(requireContext())
+            .setItems(seen.map { d -> listOfNotNull(d.name, d.app?.let(::appName)).joinToString(" · ") }.toTypedArray()) { _, i -> addGroup(seen[i]) }
+            .setNeutralButton(R.string.group_type) { _, _ -> typeGroup() }
+            .setNegativeButton(R.string.btn_cancel, null).show()
+    }
+
+    private fun typeGroup() {
+        val box = layoutInflater.inflate(R.layout.dialog_group_name, null)
+        val field = box.findViewById<android.widget.EditText>(R.id.groupNameField)
+        MaterialAlertDialogBuilder(requireContext()).setTitle(R.string.group_type_title).setView(box)
+            .setPositiveButton(R.string.btn_add) { _, _ ->
+                val typed = Discussion(null, field.text.toString().trim())
+                if (typed.name.isNotEmpty()) addGroup(TypedNames.seenAs(typed, seenGroups()) ?: typed)
+            }
+            .setNegativeButton(R.string.btn_cancel, null).show()
+    }
+
+    private fun appName(app: MessageApp) = getString(if (app == MessageApp.TELEGRAM) R.string.message_app_telegram else R.string.message_app_whatsapp)
+
     private fun setUp() = with(binding) {
+        accessAllGroups.setOnClickListener { changeGroups { it.copy(all = accessAllGroups.isChecked, chosen = emptyList()) } }
+        accessInGroups.setOnClickListener { changeGroups { it.copy(people = accessInGroups.isChecked) } }
+        accessPaceMinutes.setText(draft.discussions.everyMinutes?.toString())
+        accessPaceMessages.setText(draft.discussions.everyMessages?.toString())
+        // Empty or zero: no such limit.
+        fun number(text: CharSequence?) = text.toString().toIntOrNull()?.takeIf { it > 0 }
+        accessPaceMinutes.doAfterTextChanged { model.draft = draft.copy(discussions = draft.discussions.copy(everyMinutes = number(it))) }
+        accessPaceMessages.doAfterTextChanged { model.draft = draft.copy(discussions = draft.discussions.copy(everyMessages = number(it))) }
         listOf(accessM30 to 30, accessH1 to 60, accessH2 to 120, accessH4 to 240).forEach { (chip, minutes) ->
             chip.setOnClickListener { draft = draft.copy(end = DraftEnd.After(minutes)) }
         }
@@ -317,6 +366,7 @@ class AccessFragment : Fragment() {
         b.accessReminder.isEnabled = draft.messages
         b.accessReminder.isChecked = draft.reminder && draft.messages
         renderReminder()
+        renderGroups()
         val started = a != null && TemporaryAuthorizationPolicy.isActive(a, now)
         b.accessStart.isVisible = !isShortcut && !started
         b.accessStart.text = getString(R.string.start_value,
@@ -328,6 +378,23 @@ class AccessFragment : Fragment() {
         val changesOnly = isShortcut || (a != null && TemporaryAccessRules.isCurrent(a, now))
         b.accessSave.setText(if (changesOnly) R.string.btn_save else R.string.access_activate)
         b.accessExtendBox.isVisible = a != null && !(TemporaryAccessRules.isCurrent(a, now) && a.endMillis == null)
+    }
+
+    private fun renderGroups() = with(binding) {
+        val scope = draft.discussions
+        accessAllGroups.isChecked = scope.all
+        accessInGroups.isVisible = draft.messages && draft.people.isNotEmpty() && !scope.all
+        accessInGroups.isChecked = scope.people
+        accessPaceBox.isVisible = draft.messages && (scope.hasGroups || (accessInGroups.isVisible && scope.people))
+        // Nothing tells the app that a group is muted: say it each time.
+        accessGroupNote.isVisible = scope.hasGroups
+        if (!scope.hasGroups) return@with
+        val apps = scope.chosen.map { it.app }.toSet().singleOrNull()
+            ?.let(::appName) ?: getString(R.string.whatsapp_or_telegram)
+        val seen = seenGroups()
+        val unknown = scope.chosen.filter { it.id == null && TypedNames.seenAs(it, seen) == null }
+        accessGroupNote.text = (listOf(resources.getQuantityString(R.plurals.group_not_muted, if (scope.all) 2 else scope.chosen.size, apps)) +
+            unknown.map { getString(R.string.group_not_seen, it.name) }).joinToString("\n")
     }
 
     private fun canBeNamed() = !draft.everyone && draft.people.size >= PeopleGroups.MIN_PEOPLE
@@ -370,6 +437,19 @@ class AccessFragment : Fragment() {
                 if (key(p) in chosen) draft = draft.copy(people = draft.people.filterNot { key(it) == key(p) }) else addPerson(p)
             }
         }
+        if (!draft.discussions.all) model.offeredGroups.forEach { d ->
+            val isChosen = draft.discussions.chosen.any { it.isSame(d) }
+            chip(d.name, isChosen) {
+                if (isChosen) changeGroups { it.copy(chosen = it.chosen.filterNot(d::isSame)) } else addGroup(d)
+            }.apply {
+                setChipIconResource(R.drawable.ic_group)
+                isChipIconVisible = true
+                chipIconTint = textColors
+                chipIconSize = 18 * resources.displayMetrics.density
+                iconStartPadding = 6 * resources.displayMetrics.density
+            }
+        }
+        chip(getString(R.string.choose_group), false) { renderPeople(); chooseGroup() }
         chip(getString(R.string.other_contact), false) {
             renderPeople()
             MaterialAlertDialogBuilder(requireContext())

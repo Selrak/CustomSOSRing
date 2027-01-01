@@ -168,7 +168,11 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 
 ### 3.11 Groupes de discussion
 
-**Le moteur est fait ; le panneau ne les propose pas encore** ([roadmap](ROADMAP.md), R19). Groupes WhatsApp et Telegram.
+Groupes WhatsApp et Telegram. Reste à faire : [roadmap](ROADMAP.md), R19.
+
+- **Choisir** : dans le panneau, « Groupe… » liste ceux vus dans une notification, le dernier d'abord ; « Saisir le nom » pour un autre. Un groupe choisi est une puce avec une icône. Ceux des autres accès et raccourcis sont proposés d'avance ; un nom saisi à la main, seulement une fois reconnu dans une notification. Le vrai nom remplace alors le nom saisi dans le panneau.
+- **Sourdine** : dès qu'un groupe est concerné, le panneau rappelle qu'il ne doit pas être en sourdine dans sa messagerie ; l'application ne peut pas le savoir. Un nom saisi jamais vu est signalé aussi.
+- **« Plus de réglages »** : « Tous les groupes de discussion », qui remplace les groupes choisis un par un ; « Aussi dans les groupes », s'il y a des personnes ; le rythme, dès qu'un groupe est concerné. Un champ vide retire sa limite ; les deux vides, chaque message alerte.
 
 - Un accès peut contenir des **groupes choisis**, mêlés ou non à des personnes, ou **tous les groupes**. « Tout le monde » ne les inclut pas.
 - **Rythme** : après une alerte, la suivante vient au premier message reçu après 5 minutes, ou au 10ᵉ message s'il arrive avant. Chaque limite se règle ou se retire. Lire le groupe ne remet pas le compte à zéro. Un message resté muet à cause d'une pause ou d'un appel ne compte pas comme une alerte.

@@ -17,17 +17,12 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste 
 ### R51. VIP à plusieurs numéros : une seule personne — constat, 01/01/2027
 Un appel de son premier numéro puis un appel du second ne font pas deux appels, car le compte se fait par numéro. Contraire au principe « une personne ». Touche au compteur des VIP : mêmes précautions que R39.
 
-### R19. Groupes de discussion, suite : l'interface — demande de Selrak, 01/01/2027
-Le moteur est fait ([spécification](SPECIFICATION.md), § 3.11), sans effet tant que le panneau ne propose pas les groupes. Décidé :
-- **Panneau** d'un laisser-passer ou d'un raccourci : choisir un groupe parmi ceux vus depuis un an, ou « Tous les groupes de discussion ». Les groupes se mêlent aux personnes.
-- **« Plus de réglages »** : le rythme, et « tous les messages » ou « mentions seulement », visibles seulement avec un groupe ; « aussi dans les groupes » pour les personnes.
-- **Prévenir à la création**, livré en même temps que le choix d'un groupe, jamais après : dès qu'un groupe est choisi : « Ne doit pas être en sourdine dans WhatsApp ». L'application ne peut pas savoir s'il l'est.
-- **Saisir le nom du groupe à la main**, sans attendre une notification.
-
-Reste :
+### R19. Groupes de discussion, suite — demande de Selrak, 01/01/2027
+L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.11). Reste :
+- **« Mentions seulement »**, au choix avec « tous les messages » : à observer sur une vraie notification avant de coder (T61).
 - **Partager « Exporter la discussion »** depuis WhatsApp pour un groupe : donne sans doute le nom exact, à vérifier.
-- **Mentions** : à observer sur une vraie notification avant d'être codées.
 - **À vérifier sur le S25** : Telegram, jamais observé ; l'appel de groupe WhatsApp, imité d'après une supposition ; ce que fait un groupe en sourdine (T60 à T63 du [journal](JOURNAL_ESSAIS.md)).
+- L'accueil garde le nom saisi à la main tant que l'accès n'est pas modifié.
 
 ### R45. VIP vers le compte WhatsApp inactif, téléphone non silencieux — défaut, 31/12/2026
 Quand le téléphone n'est pas en silencieux, l'application laisse sonner le système. Mais pour le compte inactif, WhatsApp ne semble jouer qu'un son de notification, bref : un VIP pourrait ne pas réveiller. À confirmer par un essai, puis décider si l'application sonne elle-même dans ce cas.
