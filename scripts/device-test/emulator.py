@@ -474,14 +474,15 @@ def group_discussions():
 def group_panel():
     """Chooses groups in the panel, as a user does."""
     post = lambda group, who="Zoé": message_alert(lambda: fake("message", id=f"g{group}", who=who, group=group))
+    shell("am force-stop com.whatsapp")   # Its notifications still shown would be groups already seen.
     app([], [access(95, apps=[], calls="RING_ONLY")])
-    check("groupe vu dans une notification", post("Foot"), SILENT)
+    check("groupes vus dans une notification", [post("Travail"), post("Foot")], [SILENT, SILENT])
     open_app()
     check("ouvrir le panneau", touch('text="vibrates until|text="rings until'), True)
     check("« Groupe… »", touch('text="Group…"'), True)
     check("la liste le propose", touch('text="Foot · WhatsApp"'), True)
     check("avertissement sur la sourdine", "Must not be muted in WhatsApp" in screen(), True)
-    check("saisir un nom", touch('text="Group…"') and touch('resource-id="[^"]*groupNameField"'), True)
+    check("saisir un nom", touch('text="Group…"') and touch('text="Type the name"') and touch('resource-id="[^"]*groupNameField"'), True)
     shell("input text Famile")
     check("ajouter", touch('text="(?:Add|ADD)"'), True)
     check("pas encore vu", "not seen in a notification yet" in screen(), True)
