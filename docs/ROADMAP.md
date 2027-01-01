@@ -27,7 +27,7 @@ Tous les groupes sont ignorés aujourd'hui. Selrak a un groupe Telegram actif en
 - **Relance jusqu'à lecture** : possible, désactivée au départ.
 - **Appels de groupe** : comme les autres appels, selon ce que le laisser-passer autorise, appels ou messages.
 
-Vu sur le S25 : une notification de groupe WhatsApp est marquée comme telle, avec un identifiant et des messages séparés. À vérifier : Telegram, jamais observé ; comment reconnaître une mention ; ce que dit la notification d'un appel de groupe. Limite connue : un groupe mis en sourdine dans sa messagerie ne publie pas de notification, donc ne peut ni être proposé ni alerter.
+Vu sur le S25 : une notification de groupe WhatsApp est marquée comme telle, avec un identifiant et des messages séparés. À vérifier : Telegram, jamais observé ; comment reconnaître une mention ; ce que dit la notification d'un appel de groupe. À vérifier aussi : un groupe mis en sourdine dans sa messagerie ne publie sans doute pas de notification ; il ne pourrait alors ni être proposé ni alerter.
 
 ### R45. VIP vers le compte WhatsApp inactif, téléphone non silencieux — défaut, 31/12/2026
 Quand le téléphone n'est pas en silencieux, l'application laisse sonner le système. Mais pour le compte inactif, WhatsApp ne semble jouer qu'un son de notification, bref : un VIP pourrait ne pas réveiller. À confirmer par un essai, puis décider si l'application sonne elle-même dans ce cas.
