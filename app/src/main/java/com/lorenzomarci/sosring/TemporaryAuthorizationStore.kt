@@ -12,7 +12,9 @@ data class PendingEscalation(
     /** The sender, to know which access applies to them when a step is due. Erased with the reminder. */
     val app: MessageApp? = null,
     val senderName: String? = null,
-    val senderNumber: String? = null
+    val senderNumber: String? = null,
+    /** The group it was written in. */
+    val discussion: Discussion? = null
 )
 
 /**
@@ -94,9 +96,40 @@ class TemporaryAuthorizationStore(context: Context) {
         if (events.optString(conversationHash) == fingerprint) return false
         events.remove(conversationHash)   // put back last: the first ones are the oldest
         events.put(conversationHash, fingerprint)
-        events.keys().asSequence().take((events.length() - MAX_EVENTS).coerceAtLeast(0)).toList().forEach(events::remove)
-        put(KEY_EVENTS, events)
+        put(KEY_EVENTS, events.keepLast(MAX_EVENTS))
         return true
+    }
+
+    /** The groups seen in a notification for a year, offered in the panel. */
+    val seenDiscussions: List<SeenDiscussion> get() = DiscussionCodec.decodeSeen(prefs.getString(KEY_SEEN, null))
+
+    /** The accesses, with the groups that the names typed by hand stand for. To decide, not to save. */
+    fun resolved(): List<TemporaryAuthorization> = TypedNames.resolve(all(), seenDiscussions.map { it.discussion })
+
+    fun noteDiscussion(d: Discussion, now: Long) {
+        val before = seenDiscussions
+        val after = SeenDiscussions.seen(before, d, now)
+        if (after !== before) prefs.edit().putString(KEY_SEEN, DiscussionCodec.encodeSeen(after)).apply()
+    }
+
+    /** One more message of a group; true if it alerts. Call [groupAlerted] once the alert was really played. */
+    fun groupAlerts(key: String, scope: DiscussionScope, now: Long): Boolean {
+        val before = pace(key)
+        if (DiscussionPace.alerts(before, now, scope)) return true
+        savePace(key, before!!.copy(silent = before.silent + 1))
+        return false
+    }
+
+    fun groupAlerted(key: String, now: Long) = savePace(key, DiscussionPace.State(now, 0))
+
+    private fun pace(key: String): DiscussionPace.State? =
+        obj(KEY_PACE).optJSONObject(key)?.let { DiscussionPace.State(it.optLong("at"), it.optInt("silent")) }
+
+    private fun savePace(key: String, state: DiscussionPace.State) {
+        val all = obj(KEY_PACE)
+        all.remove(key)
+        all.put(key, JSONObject().put("at", state.alertedAt).put("silent", state.silent))
+        put(KEY_PACE, all.keepLast(MAX_PACES))
     }
 
     /** Option (default on): a swipe counts as reading the message, if its text was visible. */
@@ -109,7 +142,8 @@ class TemporaryAuthorizationStore(context: Context) {
             runCatching {
                 val o = JSONObject(it)
                 PendingEscalation(o.getString("key"), o.getString("auth"), o.getLong("start"), o.optBoolean("vip"),
-                    MessageApp.fromStorageId(o.optString("app")), o.optString("name").ifBlank { null }, o.optString("number").ifBlank { null })
+                    MessageApp.fromStorageId(o.optString("app")), o.optString("name").ifBlank { null }, o.optString("number").ifBlank { null },
+                    DiscussionCodec.decodeOne(o.optString("group")))
             }.getOrNull()
         }
         set(value) {
@@ -117,9 +151,13 @@ class TemporaryAuthorizationStore(context: Context) {
                 if (value == null) remove(KEY_ESCALATION) else putString(KEY_ESCALATION, JSONObject()
                     .put("key", value.notificationKey).put("auth", value.authorizationId)
                     .put("start", value.startedAtMillis).put("vip", value.contactIsVip)
-                    .put("app", value.app?.storageId).put("name", value.senderName).put("number", value.senderNumber).toString())
+                    .put("app", value.app?.storageId).put("name", value.senderName).put("number", value.senderNumber)
+                    .put("group", value.discussion?.let(DiscussionCodec::encodeOne)).toString())
             }.apply()
         }
+
+    private fun JSONObject.keepLast(max: Int): JSONObject =
+        apply { keys().asSequence().take((length() - max).coerceAtLeast(0)).toList().forEach(::remove) }
 
     private fun obj(key: String) = runCatching { JSONObject(prefs.getString(key, "{}") ?: "{}") }.getOrDefault(JSONObject())
     private fun put(key: String, value: JSONObject) = prefs.edit().putString(key, value.toString()).apply()
@@ -134,6 +172,9 @@ class TemporaryAuthorizationStore(context: Context) {
         private const val KEY_BINDINGS = "bindings"
         private const val KEY_EVENTS = "last_events"
         private const val MAX_EVENTS = 300
+        private const val KEY_SEEN = "discussions"
+        private const val KEY_PACE = "discussion_pace"
+        private const val MAX_PACES = 100
         private const val KEY_ESCALATION = "escalation"
         private const val KEY_SWIPE_READ = "swipe_counts_as_read"
     }

@@ -32,6 +32,7 @@ object EventLogLabels {
     private fun people(context: Context, access: List<String>?): String = access.orEmpty().joinToString(", ") {
         when (it) {
             EventLogPolicy.EVERYONE -> context.getString(R.string.log_everyone)
+            EventLogPolicy.ALL_GROUPS -> context.getString(R.string.all_discussions_lower)
             EventLogPolicy.UNNAMED -> context.getString(R.string.log_unnamed)
             else -> it
         }
@@ -42,6 +43,7 @@ object EventLogLabels {
         fun text(id: Int, vararg args: Any) = context.getString(id, *args)
         return when (e.kind) {
             EventKind.CALL -> when {
+                e.group != null -> text(R.string.log_group_call, e.app?.let { appName(context, it) }.orEmpty(), e.group)
                 e.app != null -> text(R.string.log_app_call, appName(context, e.app),
                     from(context, e, if (e.hidden) R.string.log_no_name else R.string.log_unknown_number))
                 e.hidden -> text(R.string.log_hidden_call)
@@ -49,6 +51,7 @@ object EventLogLabels {
             }
             EventKind.OTHER_APP_CALL -> text(R.string.log_other_app_call)
             EventKind.MESSAGE -> text(R.string.log_message, e.app?.let { appName(context, it) }.orEmpty(), from(context, e, R.string.log_unknown_sender))
+                .let { if (e.group == null) it else text(R.string.log_in_group, it, e.group) }
             EventKind.REMINDER -> text(R.string.log_reminder, e.volume ?: 0, from(context, e, R.string.log_unknown_sender))
             EventKind.REMINDER_STOPPED -> text(R.string.log_reminder_stopped, from(context, e, R.string.log_unknown_sender))
             EventKind.ACCESS_ADDED -> text(R.string.log_access_added, people())
@@ -128,6 +131,7 @@ object EventLogLabels {
         EventReason.READ -> R.string.log_why_read
         EventReason.ACCESS_OVER -> R.string.log_why_access_over
         EventReason.MAX_REACHED -> R.string.log_why_max
+        EventReason.GROUP_PACE -> R.string.log_why_group_pace
     }?.let(context::getString)
 
     /** The whole log as text, oldest first, one event per line. */

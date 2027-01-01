@@ -309,6 +309,11 @@
     <string name="log_why_overruled">another access applies</string>
     <string name="log_why_read">read or dismissed</string>
     <string name="log_why_access_over">access over</string>
+    <string name="all_discussions">All groups</string>
+    <string name="all_discussions_lower">all groups</string>
+    <string name="log_group_call">%1$s group call, %2$s</string>
+    <string name="log_in_group">%1$s in %2$s</string>
+    <string name="log_why_group_pace">group already alerted</string>
     <string name="log_why_max">100% reached</string>
     <string name="notif_actions">Actions</string>
 </resources>

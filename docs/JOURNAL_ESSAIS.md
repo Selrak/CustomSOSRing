@@ -13,6 +13,10 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T30 | Relance, téléphone en sonnerie normale | Elle sonne, à un niveau croissant (corrigé, vu sur l'émulateur seulement : T53) |
 | T53 | VIP au 2ᵉ appel, sonnerie laissée 10 s au moins | Montée réelle de 10 à 100 % : départ bas voulu, maximum bien atteint à 10 s ? |
 | T55 | SMS et WhatsApp réels sous un laisser-passer dont le nom diffère du répertoire | Une seule vibration par message ; imité sur l'émulateur seulement |
+| T60 | Message normal dans un groupe Telegram, puis le groupe figure-t-il dans la liste ? | Jamais observé : nom, identifiant, auteur |
+| T61 | Mention dans un groupe WhatsApp, puis Telegram | Rien ne dit encore à quoi elle se reconnaît ; « mentions seulement » en dépend |
+| T62 | Appel de groupe WhatsApp, avec un laisser-passer pour ce groupe | Le nom du groupe est-il bien le titre de la notification ? Supposé seulement |
+| T63 | Message dans un groupe mis en sourdine, WhatsApp et Telegram | Publie-t-il une notification ? |
 | T20 | Deux accès au même nom, une réponse WhatsApp | Campagne finale. Attendu : le dernier activé s'applique |
 | T11b | A puis B sur la même ligne | Campagne finale. Demande un 2ᵉ téléphone |
 | T31 | Changer la sonnerie, redémarrer, appel VIP avant déverrouillage (ancienne sonnerie) ; déverrouiller, redémarrer, rappeler (nouvelle) | Campagne finale, une seule fois |
@@ -35,6 +39,12 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 01/01/2027 — Moteur des groupes de discussion (T59)
+
+Sur l'émulateur, 13 contrôles sur 13 : groupe choisi ou non, rythme (messages puis minutes), personne autorisée dans les groupes, appel de groupe, « Tout le monde » avec et sans les groupes, journal. Messages WhatsApp imités d'après ceux du S25 ; l'appel de groupe l'est d'après une supposition. Telegram non essayé.
+
+Sur le S25, en lecture seule : deux notifications de groupe WhatsApp dans le journal technique, marquées comme groupe, avec identifiant et messages séparés.
 
 ## 01/01/2027 — Ancien message après l'activation d'un accès (T58)
 

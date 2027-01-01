@@ -47,7 +47,8 @@ data class AccessShortcut(
     val escalation: EscalationSettings? = null,
     val end: ShortcutEnd,
     /** As in [TemporaryAuthorization]. */
-    val groupName: String? = null
+    val groupName: String? = null,
+    val discussions: DiscussionScope = DiscussionScope()
 )
 
 enum class AccessState { RUNNING, PLANNED, ENDED, STOPPED }
@@ -163,7 +164,8 @@ object TemporaryAccessRules {
             exceptNight = (end is ShortcutEnd.Days && end.exceptNight) || (end is ShortcutEnd.Weekday && end.exceptNight),
             untilNight = end == ShortcutEnd.Tonight,
             shortcutId = shortcut.id,
-            groupName = shortcut.groupName
+            groupName = shortcut.groupName,
+            discussions = shortcut.discussions
         )
         // The ended access of this shortcut would only repeat it in the list.
         return list.filterNot { it.shortcutId == shortcut.id && !isCurrent(it, now) } + access
@@ -196,7 +198,7 @@ object TemporaryAccessRules {
             (duration(a) == duration(b) || a.endMillis?.let(::minutes) == b.endMillis?.let(::minutes)) &&
             a.apps == b.apps && a.messageAlert == b.messageAlert && a.callMode == b.callMode &&
             a.escalation == b.escalation && a.exceptNight == b.exceptNight && a.everyone == b.everyone &&
-            samePeople(a.people, b.people)
+            a.discussions == b.discussions && samePeople(a.people, b.people)
     }
 
     fun samePeople(a: List<AccessPerson>, b: List<AccessPerson>): Boolean =
@@ -206,7 +208,10 @@ object TemporaryAccessRules {
     fun inConflict(a: TemporaryAuthorization, b: TemporaryAuthorization): Boolean {
         val calls = a.callMode != TemporaryCallMode.NONE && b.callMode != TemporaryCallMode.NONE && a.callMode != b.callMode
         val messages = a.apps.any { it in b.apps } && (a.messageAlert != b.messageAlert || a.escalation != b.escalation)
-        return (calls || messages) && (a.everyone || b.everyone || a.people.any { p -> b.people.any { samePerson(p, it) } })
+        // "Everyone" is not for the groups.
+        val people = (a.everyone && (b.everyone || b.people.isNotEmpty())) || (b.everyone && a.people.isNotEmpty()) ||
+            a.people.any { p -> b.people.any { samePerson(p, it) } }
+        return (calls || messages) && (people || a.discussions.sharesGroup(b.discussions))
     }
 
     private fun samePerson(a: AccessPerson, b: AccessPerson): Boolean =

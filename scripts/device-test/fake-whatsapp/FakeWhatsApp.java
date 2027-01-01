@@ -35,6 +35,8 @@ public class FakeWhatsApp extends BroadcastReceiver {
                 long at = i.hasExtra("at") ? Long.parseLong(i.getStringExtra("at")) : System.currentTimeMillis();
                 int count = i.hasExtra("count") ? Integer.parseInt(i.getStringExtra("count")) : 1;
                 Notification.MessagingStyle style = new Notification.MessagingStyle(new Person.Builder().setName("Moi").build());
+                String group = i.getStringExtra("group");
+                if (group != null) style.setConversationTitle(group).setGroupConversation(true);
                 for (int n = count - 1; n >= 0; n--) style.addMessage("Bonjour", at - n, sender);
                 nm.notify(id + "@lid", 1, builder(c).setCategory(Notification.CATEGORY_MESSAGE).setShortcutId(id + "@lid")
                     .setStyle(style).build());
@@ -56,6 +58,7 @@ public class FakeWhatsApp extends BroadcastReceiver {
                 if (who != null) {
                     Bundle call = new Bundle();
                     call.putInt("android.callType", 1);
+                    call.putBoolean("isGroupCall", i.hasExtra("group")); // Supposed: no group call was seen yet.
                     nm.notify(CALL_ID, builder(c).setCategory(Notification.CATEGORY_CALL).setOngoing(true)
                         .setContentTitle(who).setContentText("Appel vocal entrant").addExtras(call).build());
                 }

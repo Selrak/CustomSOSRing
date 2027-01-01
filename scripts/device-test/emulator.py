@@ -5,7 +5,7 @@
     python3 -I scripts/device-test/emulator.py vip access         some groups only
     python3 -I scripts/device-test/emulator.py --keep vip         leave the emulator running afterwards
 
-Groups: vip, access, sms, whatsapp, senders, shortcuts, names, clock, boot. Exits non-zero when a check fails.
+Groups: vip, access, sms, whatsapp, senders, discussions, shortcuts, names, clock, boot. Exits non-zero when a check fails.
 
 Needs the "custom" debug build (sh ./gradlew assembleCustomDebug) and an Android 17 system image. The
 emulator is created on the first run. Only that emulator is ever touched: every command names it, and
@@ -264,8 +264,8 @@ def app_call():
     return "tpac=ComponentInfo{com.whatsapp" in adb("exec-out", "dumpsys telecom").split("mCallAudioManager")[0]
 
 
-def whatsapp_call(who=None, wait=0):
-    fake("ring", **({"who": who} if who else {}))
+def whatsapp_call(who=None, wait=0, **more):
+    fake("ring", **({"who": who} if who else {}), **more)
     if not until(app_call, 8):
         fake("end")
         return "pas de sonnerie"
@@ -441,6 +441,34 @@ def group_senders():
     check("le même, republié après l'activation", message(id="m74", who="Ami74", at=str(sent)), SILENT)
     check("le suivant", message(id="m74", who="Ami74", at=str(sent + 1000), count="2"), VIBRATES)
     check("envoyé avant, arrivé après", message(id="m75", who="Ami74", at=str(sent - 600_000)), VIBRATES)
+
+
+def group_discussions():
+    def scope(*names, **more):
+        return {"discussions": {"chosen": [{"app": "whatsapp", "name": n} for n in names], "minutes": 5, "messages": 3, **more}}
+    nobody = {"people": []}
+    post = lambda group, who="Zoé": message_alert(lambda: fake("message", id=f"g{group}", who=who, group=group))
+    app([], [access(90, **{**nobody, **scope("Foot")}), access(91, start=-2 * MIN, **scope(people=True)), access(93, **{**nobody, **scope("equipe projt")})])
+    check("groupe choisi", post("Foot"), VIBRATES)
+    check("groupe non choisi", post("Famille"), SILENT)
+    check("la même personne en direct", message_alert(lambda: fake("message", id="d1", who="Zoé")), SILENT)
+    check("les deux messages suivants, puis le 3e", [post("Foot"), post("Foot"), post("Foot")], [SILENT, SILENT, VIBRATES])
+    check("une personne autorisée aussi dans les groupes", post("Famille", "Ami91"), VIBRATES)
+    check("nom saisi à la main, avec une faute", post("⚽ Équipe projet"), VIBRATES)
+    forward(6)
+    check("cinq minutes plus tard", post("Foot"), VIBRATES)
+    check("appel du groupe", whatsapp_call("Foot", group="1"), VIBRATES)
+    check("appel d'un autre groupe", whatsapp_call("Famille", group="1"), SILENT)
+    check("journal", [(e.get("who"), e.get("group"), e.get("why")) for e in log("MESSAGE")][:3],
+          [("Zoé", "Foot", None), ("Zoé", None, "NO_ACCESS"), ("Zoé", "Foot", "GROUP_PACE")])
+    check("journal des appels", [(e.get("group"), e.get("vibrates", False)) for e in list({e["id"]: e for e in log("CALL")}.values())],
+          [("Foot", True), ("Famille", False)])
+    seen = shell(f"run-as {PKG} cat shared_prefs/temporary_authorizations.xml")
+    check("groupes retenus pour le panneau", [n in html.unescape(seen).split('name="discussions"')[-1].split("</string>")[0] for n in ("Foot", "Famille")], [True, True])
+    app([], [access(92, **{**nobody, "everyone": True})])
+    check("« Tout le monde » sans les groupes", [post("Foot"), whatsapp_call("Foot", group="1")], [SILENT, SILENT])
+    app([], [access(92, **{**nobody, "everyone": True, **scope(all=True)})])
+    check("avec tous les groupes", [post("Foot"), whatsapp_call("Foot", group="1")], [VIBRATES, VIBRATES])
 
 
 def widget_tap(shortcut, times=1):

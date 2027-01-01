@@ -16,6 +16,10 @@ object AppCallPolicy {
     fun isIncomingCall(packageName: String, category: String?, callType: Int, isGroupCall: Boolean): Boolean =
         packageName == WHATSAPP && category == CATEGORY_CALL && callType == INCOMING && !isGroupCall
 
+    /** Not seen on a phone yet (01/01/2027): its title is taken for the name of the group. */
+    fun isIncomingGroupCall(packageName: String, category: String?, callType: Int, isGroupCall: Boolean): Boolean =
+        isGroupCall && isIncomingCall(packageName, category, callType, isGroupCall = false)
+
     /** [title] is the contact's name, or the number of someone who is not in the contacts. */
     fun caller(title: CharSequence?, contactNumbers: (String) -> Set<String>): AppCaller? {
         VipMessageNotificationPolicy.phoneNumberIn(title)?.let { return AppCaller(null, setOf(it)) }

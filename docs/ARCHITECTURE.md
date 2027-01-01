@@ -72,6 +72,13 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - **Partage par « Exporter la discussion »** : seul chemin de WhatsApp vers le menu de partage d'Android ; « Partager le contact » reste interne à WhatsApp. On ne lit que le sujet, jamais l'archive. Modifier WhatsApp est exclu (conditions d'utilisation, risque pour le compte).
 - **Partage reçu** : contenus `content://` seulement, 64 Ko au plus, pour qu'une autre application ne puisse pas nous faire lire un fichier quelconque.
 
+### Groupes de discussion
+- **Règles à part** (`DiscussionPolicy`) : un groupe n'est ni un nom ni un numéro. Les mêler à la reconnaissance des personnes aurait mis en jeu des règles éprouvées.
+- **Par identifiant de conversation, sinon par nom** : deux groupes peuvent porter le même nom, et un groupe être renommé. Un nom saisi à la main ou un appel n'a pas d'identifiant.
+- **Nom saisi rapproché à chaque décision, jamais remplacé dans l'accès** (`TypedNames`) : le vrai groupe peut n'apparaître qu'après un autre de nom voisin, et doit alors l'emporter.
+- **Rythme enregistré par activation de l'accès** : toucher de nouveau un raccourci repart de zéro.
+- **Appel de groupe** : le nom est lu dans le titre de la notification. Supposé, aucun n'a encore été observé.
+
 ### Accès, raccourcis et pause
 - **La pause ne passe pas par le moteur des VIP** : elle n'est vérifiée que pour les accès temporaires. Elle n'a donc rien à faire dans la copie lue avant déverrouillage, ni d'alarme de fin : on compare l'heure au moment d'alerter.
 - **Plus d'interrupteur ni d'heures calmes** (31/12/2026) : ils pouvaient couper les VIP. Il reste une marque « surveillance déjà démarrée », qui évite de lancer le service au redémarrage avant que l'utilisateur ait donné les autorisations.
