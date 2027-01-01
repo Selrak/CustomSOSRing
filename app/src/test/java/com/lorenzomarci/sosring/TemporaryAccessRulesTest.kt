@@ -60,6 +60,20 @@ class TemporaryAccessRulesTest {
         assertEquals("a contact renamed in WhatsApp is still recognised", "old", whatsapp(list, 20, name = "Sammy", bound = "old"))
     }
 
+    @Test fun aNumberFoundFromTheNameLetsThroughToo() {
+        val sam = access("sam", "Sam", vibrate, 0, null)
+        fun find(list: List<TemporaryAuthorization>, name: String, vararg numbers: String) =
+            (TemporaryAuthorizationPolicy.matchMessage(list, 10, MessageApp.WHATSAPP, name, null, null, zone = paris, nameNumbers = numbers.toSet())
+                as? TemporaryAuthorizationPolicy.Match.Found)?.authorization?.id
+        assertEquals("another name in the phone book", "sam", find(listOf(sam), "Samuel Durand", samNumber))
+        assertEquals("a contact with several numbers", "sam", find(listOf(sam), "Samuel Durand", "+33687654321", samNumber))
+        assertEquals(null, find(listOf(sam), "Samuel Durand", "+33687654321"))
+        assertEquals(null, find(listOf(sam), "Samuel Durand"))
+        // The number adds people, it never sets aside a later access to the same name without that number.
+        assertEquals("later", find(listOf(sam, access("later", "Samuel Durand", sound, 5, null, null)), "Samuel Durand", samNumber))
+        assertEquals("later", find(listOf(access("a", "Samuel Durand", sound, 0, null, null), access("later", "Sam", vibrate, 5, null)), "Samuel Durand", samNumber))
+    }
+
     @Test fun sameInstantTheLastOfTheListWins() {
         assertEquals("b", whatsapp(listOf(access("a", "Sam", vibrate, 5, null), access("b", "Sam", sound, 5, null)), 6))
     }

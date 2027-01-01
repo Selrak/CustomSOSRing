@@ -121,6 +121,8 @@ object TemporaryAuthorizationPolicy {
      * The sender is recognised by number (SMS), else by displayed name (WhatsApp shows names, its
      * conversation id is an anonymous "@lid"). [boundId], the access this conversation was last
      * recognised by, only helps when there is no number: it never outranks a later access.
+     * [nameNumbers]: the numbers the phone book gives for that name, or shown in its place. They let
+     * someone through too, when the access holds another name; they never exclude the same name.
      *
      * [messageMillis] is when the message was sent: one that came during the night break stays silent
      * even if the app posts its notification again in the morning.
@@ -134,7 +136,8 @@ object TemporaryAuthorizationPolicy {
         boundId: String?,
         night: NightHours = NightHours.DEFAULT,
         messageMillis: Long = now,
-        zone: ZoneId = ZoneId.systemDefault()
+        zone: ZoneId = ZoneId.systemDefault(),
+        nameNumbers: Set<String> = emptySet()
     ): Match {
         val usable = byPriority(authorizations).filter {
             app in it.apps && isAvailable(it, now, night, zone) && !(it.exceptNight && night.contains(messageMillis, zone))
@@ -145,6 +148,7 @@ object TemporaryAuthorizationPolicy {
         for (a in usable) {
             val person = if (numberKnown) a.people.firstOrNull { it.covers(senderNumber) }
                 else a.people.firstOrNull { wanted.isNotEmpty() && normalizeName(it.name) == wanted }
+                    ?: a.people.firstOrNull { p -> nameNumbers.any(p::covers) }
             if (person != null) return Match.Found(a, person)
             if (a.everyone || (senderNumber.isNullOrBlank() && a.id == boundId)) return Match.Found(a)
         }
@@ -208,9 +212,9 @@ object EscalationPlan {
      * 30 min" for a meeting): the reminder stays silent, and resumes if the first access does.
      */
     fun isOverruled(p: PendingEscalation, list: List<TemporaryAuthorization>, now: Long, night: NightHours,
-                    zone: ZoneId = ZoneId.systemDefault()): Boolean {
+                    zone: ZoneId = ZoneId.systemDefault(), nameNumbers: Set<String> = emptySet()): Boolean {
         val match = TemporaryAuthorizationPolicy.matchMessage(
-            list, now, p.app ?: return false, p.senderName, p.senderNumber, p.authorizationId, night, zone = zone)
+            list, now, p.app ?: return false, p.senderName, p.senderNumber, p.authorizationId, night, zone = zone, nameNumbers = nameNumbers)
         return match is TemporaryAuthorizationPolicy.Match.Found && match.authorization.id != p.authorizationId
     }
 

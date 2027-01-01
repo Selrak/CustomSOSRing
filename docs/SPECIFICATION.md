@@ -90,8 +90,8 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 ### 3.3 Reconnaître l'expéditeur
 
 - **SMS et appels** : par le numéro, quel que soit son format (`06…`, `+33 6…`, `0033…`, `+33 (0)6…`), avec ou sans espaces, points ou tirets. De même pour les autres pays.
-- **WhatsApp** : par le nom affiché, sans tenir compte des accents ni de la casse, dès le premier message.
-- Une personne non autorisée qui porte exactement le même nom affiché alerte aussi. À l'inverse, un nom différent de celui de WhatsApp n'alerte pas.
+- **WhatsApp** : par le nom affiché, sans tenir compte des accents ni de la casse, dès le premier message. Si le numéro de la personne est dans l'accès, le nom que le répertoire donne à ce numéro convient aussi, de même que le numéro lui-même quand WhatsApp l'affiche.
+- Une personne non autorisée qui porte exactement le même nom affiché alerte aussi. À l'inverse, sans numéro, un nom différent de celui de WhatsApp n'alerte pas.
 - **Appels WhatsApp** : par le numéro si WhatsApp l'affiche ou si le nom affiché est dans le répertoire ; sinon par le nom affiché. Pour le compte inactif, le numéro ou le nom est lu dans la phrase de la notification, « Appel vocal de … ».
 - Les groupes sont ignorés.
 - **Appel WhatsApp sans appelant connu**, quand les notifications de WhatsApp sont bloquées ou l'accès aux notifications retiré. Après 2 s d'attente :

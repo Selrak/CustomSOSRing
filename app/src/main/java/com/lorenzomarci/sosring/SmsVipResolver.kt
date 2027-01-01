@@ -111,6 +111,11 @@ object SmsVipResolver {
         }
     }
 
+    /** Chat apps show a name only, or the number of someone who is not in the phone book. */
+    fun numbersForSender(context: Context, app: MessageApp?, name: String?): Set<String> =
+        if (app == null || app == MessageApp.SMS) emptySet()
+        else AppCallPolicy.caller(name) { numbersForContactName(context, it) }?.numbers.orEmpty()
+
     /** Numbers of the address-book contacts whose display name is exactly the notification title. */
     fun numbersForContactName(context: Context, name: String): Set<String> {
         if (!hasContactsPermission(context) || name.length > MAX_NAME_LENGTH) return emptySet()

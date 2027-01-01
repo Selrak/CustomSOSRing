@@ -132,11 +132,12 @@ class VipMessageNotificationListener : NotificationListenerService() {
             )
         ) return
 
-        val latestMessageTime = bundles.maxOfOrNull { it.getLong(MESSAGE_TIME_KEY, 0L) }
-            ?.takeIf { it > 0L }
+        val sentAt = bundles.maxOfOrNull { it.getLong(MESSAGE_TIME_KEY, 0L) }?.takeIf { it > 0L }
+        val latestMessageTime = sentAt
             ?: notification.`when`.takeIf { it > 0L }
             ?: sbn.postTime
-        val messageCount = maxOf(rawMessages.size, notification.number)
+        // Google Messages posts an SMS, then again with one more on the counter: its time is enough, if given.
+        val messageCount = if (sentAt != null) 0 else maxOf(rawMessages.size, notification.number)
         val conversationHash = VipMessageNotificationPolicy.conversationHash(conversationId!!)
         val eventFingerprint = VipMessageNotificationPolicy.eventFingerprint(
             conversationId = conversationId,
@@ -259,12 +260,15 @@ class VipMessageNotificationListener : NotificationListenerService() {
         )
         val now = System.currentTimeMillis()
         val senderNumber = smsNumbers.firstOrNull()
+        val nameNumbers = SmsVipResolver.numbersForSender(this, app, senderName)
         fun find(list: List<TemporaryAuthorization>) = TemporaryAuthorizationPolicy.matchMessage(
             list, now, app, senderName, senderNumber, tempStore.boundAuthorization(conversationHash),
-            tempStore.nightHours, latestMessageTime
+            tempStore.nightHours, latestMessageTime, nameNumbers = nameNumbers
         )
-        fun log(isVip: Boolean, outcome: AlertOutcome) = EventLog.addMessage(this,
-            LogEvent(now, EventKind.MESSAGE, who = senderName, vip = isVip, app = app).with(outcome), conversationHash, eventFingerprint)
+        // A number is never written: the name the access gives to that person is.
+        val shownNumber = VipMessageNotificationPolicy.phoneNumberIn(senderName) != null
+        fun log(isVip: Boolean, outcome: AlertOutcome, known: String? = null) = EventLog.addMessage(this,
+            LogEvent(now, EventKind.MESSAGE, who = known?.takeIf { shownNumber && it.isNotBlank() } ?: senderName, vip = isVip, app = app).with(outcome), conversationHash, eventFingerprint)
         fun isVip(numbers: Collection<String>, name: String) =
             if (numbers.isNotEmpty()) contacts.any { c -> numbers.any { PhoneUtils.matches(it, c.number) } }
             else name.isNotEmpty() && contacts.any { TemporaryAuthorizationPolicy.normalizeName(it.name) == name }
@@ -273,7 +277,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
             // WhatsApp also updates the notification with the user's own reply, which has no sender.
             val ownReply = app == MessageApp.WHATSAPP && last != null && person == null && last.getCharSequence("sender") == null
             if (ownReply) return
-            val vip = isVip(smsNumbers, TemporaryAuthorizationPolicy.normalizeName(senderName))
+            val vip = isVip(smsNumbers, TemporaryAuthorizationPolicy.normalizeName(senderName)) || (nameNumbers.isNotEmpty() && isVip(nameNumbers, ""))
             log(vip, AlertOutcome(why = EventLogPolicy.whyNoMessage(vip, authorizations, app) { find(it) is TemporaryAuthorizationPolicy.Match.Found }))
             return
         }
@@ -288,7 +292,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
         val outcome = CallMonitorService.playTemporaryMessageAlert(
             this, EscalationPlan.FIRST_VOLUME_PERCENT, auth.messageAlert
         )
-        log(contactIsVip, outcome.copy(access = auth))
+        log(contactIsVip, outcome.copy(access = auth), match.person?.name)
         auth.escalation?.let { settings ->
             TemporaryEscalation.start(this, PendingEscalation(sbn.key, auth.id, now, contactIsVip, app, senderName, senderNumber), settings)
         }

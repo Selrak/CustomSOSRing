@@ -12,6 +12,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T9b, T9c, T28 | À refaire avec les correctifs de relecture | Vérifiés par les tests unitaires seulement ; l'APK du S25 date d'avant (20/12, 17:56) |
 | T30 | Relance, téléphone en sonnerie normale | Elle sonne, à un niveau croissant (corrigé, vu sur l'émulateur seulement : T53) |
 | T53 | VIP au 2ᵉ appel, sonnerie laissée 10 s au moins | Montée réelle de 10 à 100 % : départ bas voulu, maximum bien atteint à 10 s ? |
+| T55 | SMS et WhatsApp réels sous un laisser-passer dont le nom diffère du répertoire | Une seule vibration par message ; imité sur l'émulateur seulement |
 | T20 | Deux accès au même nom, une réponse WhatsApp | Campagne finale. Attendu : le dernier activé s'applique |
 | T11b | A puis B sur la même ligne | Campagne finale. Demande un 2ᵉ téléphone |
 | T31 | Changer la sonnerie, redémarrer, appel VIP avant déverrouillage (ancienne sonnerie) ; déverrouiller, redémarrer, rappeler (nouvelle) | Campagne finale, une seule fois |
@@ -34,6 +35,16 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 01/01/2027 — Reconnaître l'expéditeur WhatsApp, message compté deux fois (T55)
+
+Sur l'émulateur, avec un contact fictif dans le répertoire. Avant la correction, 3 contrôles sur 7 ; après, 7 sur 7.
+
+| Cas | Avant | Après |
+|---|---|---|
+| WhatsApp affiche le nom du répertoire, l'accès en porte un autre | silence | vibre |
+| Personne absente du répertoire, affichée par son numéro | silence | vibre |
+| Même message republié, un de plus au compteur | vibre encore, noté deux fois | silence, noté une fois |
 
 ## 01/01/2027 — Raccourcis : lancer, arrêter (T54)
 
@@ -177,11 +188,11 @@ Ligne FR, téléphone en silencieux ; verrouillé, sauf pour WhatsApp. État res
 | SMS d'un expéditeur sans laisser-passer | Silence |
 | WhatsApp, laisser-passer « sonne » | Son à 40 %, puis volume et silencieux rétablis |
 | WhatsApp, laisser-passer arrêté | Silence |
-| WhatsApp, laisser-passer à un autre nom que celui affiché | Silence, voir R40 de la [roadmap](ROADMAP.md) |
+| WhatsApp, laisser-passer à un autre nom que celui affiché | Silence ; corrigé depuis (T55) |
 
 - **Photos (T39)** : la notification WhatsApp porte bien la photo de l'expéditeur, l'application la trouve. Reste à la voir sur l'accueil pour un vrai proche.
 - **SMS reconnu par le nom affiché** : en France, Twilio remplace son numéro par un numéro court à 5 chiffres. La reconnaissance par un numéro de mobile reste à essayer.
-- **Un SMS compté deux fois** : voir R38 de la [roadmap](ROADMAP.md).
+- **Un SMS compté deux fois** : corrigé depuis (T55).
 - Un compte d'essai Twilio n'envoie que des textes prédéfinis (`Body=sms_internal_alerts`, etc.), sinon erreur 572006.
 - `devtest.py temp-add` et `temp-clear` effaçaient les raccourcis et les heures de nuit : ils ne touchent plus que la liste, après une sauvegarde.
 
