@@ -92,7 +92,10 @@ class TemporaryAuthorizationStore(context: Context) {
     fun isNewEvent(conversationHash: String, fingerprint: String): Boolean {
         val events = obj(KEY_EVENTS)
         if (events.optString(conversationHash) == fingerprint) return false
-        put(KEY_EVENTS, events.put(conversationHash, fingerprint))
+        events.remove(conversationHash)   // put back last: the first ones are the oldest
+        events.put(conversationHash, fingerprint)
+        events.keys().asSequence().take((events.length() - MAX_EVENTS).coerceAtLeast(0)).toList().forEach(events::remove)
+        put(KEY_EVENTS, events)
         return true
     }
 
@@ -130,6 +133,7 @@ class TemporaryAuthorizationStore(context: Context) {
         private const val KEY_NIGHT_END = "night_end"
         private const val KEY_BINDINGS = "bindings"
         private const val KEY_EVENTS = "last_events"
+        private const val MAX_EVENTS = 300
         private const val KEY_ESCALATION = "escalation"
         private const val KEY_SWIPE_READ = "swipe_counts_as_read"
     }

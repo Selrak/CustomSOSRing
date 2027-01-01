@@ -36,6 +36,10 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 01/01/2027 — Ancien message après l'activation d'un accès (T58)
+
+Sur l'émulateur, WhatsApp imité. Avant la correction, un message reçu sans accès puis republié après l'activation vibrait. Après : silence. Le message suivant vibre, et un message envoyé avant l'activation mais arrivé après aussi.
+
 ## 01/01/2027 — Libellé « jusqu'à ce soir » (T57)
 
 Sur l'émulateur, à l'accueil : le raccourci garde « jusqu'à ce soir » une fois touché, l'heure est dans « En cours » ; après « +30 min », il donne la nouvelle heure. Le widget utilise le même texte, non regardé.

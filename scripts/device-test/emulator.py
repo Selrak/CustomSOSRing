@@ -433,6 +433,14 @@ def group_senders():
     check("le même, republié avec un de plus au compteur", message(id="m72", who="Ami72", at=str(now), count="2"), SILENT)
     check("un nouveau message", message(id="m72", who="Ami72", at=str(now + 1000), count="3"), VIBRATES)
     check("journal : deux messages", sum(e.get("who") == "Ami72" for e in log("MESSAGE")), 2)
+    shortcut = {"id": "s74", "people": access(74)["people"], "apps": ["whatsapp"], "message": "VIBRATE_ONLY", "calls": "VIBRATE_ONLY", "minutes": 60}
+    app([], [], shortcuts=[shortcut])
+    sent = clock()
+    check("message avant le laisser-passer", message(id="m74", who="Ami74", at=str(sent)), SILENT)
+    widget_tap("s74")
+    check("le même, republié après l'activation", message(id="m74", who="Ami74", at=str(sent)), SILENT)
+    check("le suivant", message(id="m74", who="Ami74", at=str(sent + 1000), count="2"), VIBRATES)
+    check("envoyé avant, arrivé après", message(id="m75", who="Ami74", at=str(sent - 600_000)), VIBRATES)
 
 
 def widget_tap(shortcut, times=1):

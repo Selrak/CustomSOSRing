@@ -277,6 +277,8 @@ class VipMessageNotificationListener : NotificationListenerService() {
             // WhatsApp also updates the notification with the user's own reply, which has no sender.
             val ownReply = app == MessageApp.WHATSAPP && last != null && person == null && last.getCharSequence("sender") == null
             if (ownReply) return
+            // Posted again once an access has started, this message must not pass for a new one.
+            tempStore.isNewEvent(conversationHash, eventFingerprint)
             val vip = isVip(smsNumbers, TemporaryAuthorizationPolicy.normalizeName(senderName)) || (nameNumbers.isNotEmpty() && isVip(nameNumbers, ""))
             log(vip, AlertOutcome(why = EventLogPolicy.whyNoMessage(vip, authorizations, app) { find(it) is TemporaryAuthorizationPolicy.Match.Found }))
             return

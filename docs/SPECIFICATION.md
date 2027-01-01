@@ -109,6 +109,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 ### 3.5 Les alertes
 
 - **Message** : son de notification une fois, à 40 % du volume d'alarme, vibration brève, ou les deux. Une fois par nouveau message.
+- **Un message déjà reçu avant l'activation** de l'accès n'alerte pas, même si la messagerie republie sa notification. Envoyé avant mais arrivé après, il alerte.
 - **Appel** : sonnerie à 50 %, vibration normale, ou les deux. N'avance jamais le compteur des VIP.
 - Un VIP garde son alerte d'urgence, que l'accès temporaire ne peut ni affaiblir ni remplacer.
 - Aucune alerte de message pendant un appel.
