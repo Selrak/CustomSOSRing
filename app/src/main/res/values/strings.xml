@@ -159,8 +159,9 @@
     <string name="notice_messages">Needs to see incoming messages</string>
     <string name="widget_empty">Add shortcuts in the app</string>
     <string name="everyone">Everyone</string>
-    <string name="other_contact">Someone else…</string>
-    <string name="type_number">Number…</string>
+    <string name="add_contact">Contact…</string>
+    <string name="add_group">Group…</string>
+    <string name="add_number">Number…</string>
     <string name="alert_vibrates_lower">vibrates</string>
     <string name="alert_rings_lower">rings</string>
     <string name="alert_both_lower">vibrates and rings</string>
@@ -219,7 +220,6 @@
     <string name="access_stop">Stop</string>
     <string name="access_ended">ended</string>
     <string name="group_name">Group name (optional)</string>
-    <string name="choose_group">Group…</string>
     <string name="group_type">Type the name</string>
     <string name="group_type_title">WhatsApp or Telegram group</string>
     <string name="all_discussions_switch">All group conversations</string>

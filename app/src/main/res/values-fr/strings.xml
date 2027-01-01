@@ -153,8 +153,9 @@
     <string name="notice_messages">Accès aux notifications nécessaire pour les messages</string>
     <string name="widget_empty">Ajoute des raccourcis dans l’application</string>
     <string name="everyone">Tout le monde</string>
-    <string name="other_contact">Autre contact…</string>
-    <string name="type_number">Numéro…</string>
+    <string name="add_contact">Contact…</string>
+    <string name="add_group">Groupe…</string>
+    <string name="add_number">Numéro…</string>
     <string name="alert_vibrates_lower">vibre</string>
     <string name="alert_rings_lower">sonne</string>
     <string name="alert_both_lower">vibre et sonne</string>
@@ -209,7 +210,6 @@
     <string name="access_stop">Arrêter</string>
     <string name="access_ended">expiré</string>
     <string name="group_name">Nom du groupe (facultatif)</string>
-    <string name="choose_group">Groupe…</string>
     <string name="group_type">Saisir le nom</string>
     <string name="group_type_title">Groupe WhatsApp ou Telegram</string>
     <string name="all_discussions_switch">Tous les groupes de discussion</string>
