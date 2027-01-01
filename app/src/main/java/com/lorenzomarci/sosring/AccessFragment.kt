@@ -450,13 +450,8 @@ class AccessFragment : Fragment() {
             }
         }
         chip(getString(R.string.choose_group), false) { renderPeople(); chooseGroup() }
-        chip(getString(R.string.other_contact), false) {
-            renderPeople()
-            MaterialAlertDialogBuilder(requireContext())
-                .setItems(arrayOf(getString(R.string.choice_from_contacts), getString(R.string.choice_manual))) { _, i ->
-                    if (i == 1) typePerson() else pickFromContacts()
-                }.show()
-        }
+        chip(getString(R.string.other_contact), false) { renderPeople(); pickFromContacts() }
+        chip(getString(R.string.type_number), false) { renderPeople(); typePerson() }
     }
 
     private fun pickFromContacts() {
@@ -464,7 +459,7 @@ class AccessFragment : Fragment() {
         if (granted) pickContact.launch(null) else askContacts.launch(Manifest.permission.READ_CONTACTS)
     }
 
-    private fun typePerson() = askNameAndNumber(R.string.other_contact, "", "", R.string.btn_add) { name, number ->
+    private fun typePerson() = askNameAndNumber(R.string.choice_manual, "", "", R.string.btn_add) { name, number ->
         val valid = (name.isNotEmpty() || number.isNotEmpty()) && (number.isEmpty() || number.count(Char::isDigit) >= 4)
         if (valid) addPerson(AccessPerson(name, listOf(number).filter { it.isNotEmpty() }))
         else Toast.makeText(requireContext(), R.string.error_name_or_number, Toast.LENGTH_LONG).show()

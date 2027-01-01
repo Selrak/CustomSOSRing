@@ -40,6 +40,10 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 01/01/2027 — « Numéro… » à part des contacts (T65)
+
+Sur l'émulateur, à l'écran : « Autre contact… » ouvre directement le répertoire ; un numéro saisi par « Numéro… » est enregistré et son appel alerte.
+
 ## 01/01/2027 — Groupes de discussion dans le panneau (T64)
 
 Sur l'émulateur, à l'écran, 17 contrôles sur 17 : groupe choisi dans la liste, autre groupe saisi avec une faute, rappel sur la sourdine, rythme, enregistrement, puis alertes pour ces deux groupes et pas pour un troisième. Le vrai nom remplace ensuite le nom saisi. Corrigé au passage : les deux noms côte à côte, l'icône de groupe absente.

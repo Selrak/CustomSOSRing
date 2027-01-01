@@ -5,7 +5,7 @@
     python3 -I scripts/device-test/emulator.py vip access         some groups only
     python3 -I scripts/device-test/emulator.py --keep vip         leave the emulator running afterwards
 
-Groups: vip, access, sms, whatsapp, senders, discussions, panel, shortcuts, names, clock, boot. Exits non-zero when a check fails.
+Groups: vip, access, sms, whatsapp, senders, discussions, panel, people, shortcuts, names, clock, boot. Exits non-zero when a check fails.
 
 Needs the "custom" debug build (sh ./gradlew assembleCustomDebug) and an Android 17 system image. The
 emulator is created on the first run. Only that emulator is ever touched: every command names it, and
@@ -503,6 +503,20 @@ def group_panel():
     touch('text="rings until')
     seen = screen()
     check("le vrai nom remplace le nom saisi", [f'text="{n}"' in seen for n in ("Famille", "Famile")], [True, False])
+
+
+def group_people():
+    """Adds someone in the panel, from the phone book or by typing a number."""
+    app([], [access(97, apps=[])])
+    open_app()
+    check("ouvrir le panneau", touch('text="vibrates until'), True)
+    check("« Autre contact… »", touch('text="Someone else…"'), True)
+    check("ouvre directement le répertoire", until(lambda: f'package="{PKG}"' not in screen(), 10), True)
+    shell("input keyevent KEYCODE_BACK")
+    check("« Numéro… »", touch('text="Number…"') and touch('resource-id="[^"]*etDialogNumber"'), True)
+    shell(f"input text {shlex.quote(number(98))}")
+    check("ajouter et enregistrer", touch('text="(?:Add|ADD)"') and touch('text="Save"'), True)
+    check("le numéro saisi passe", call(98), VIBRATES)
 
 
 def widget_tap(shortcut, times=1):
