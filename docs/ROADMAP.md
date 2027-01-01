@@ -36,9 +36,6 @@ Les scénarios courants sont automatisés ([architecture](ARCHITECTURE.md), « E
 ### R44. Animer le bouton « ⋯ » de la notification — idée, 31/12/2026
 L'ouverture et la fermeture sont un peu sèches. À l'ouverture, les boutons semblent se déployer depuis les trois points, vers la gauche, en s'étirant. À la fermeture, ils s'écrasent et se fondent dans les trois points. S'inspirer d'une animation standard d'Android. À vérifier d'abord : ce qu'Android permet d'animer dans une notification, où l'application ne dessine pas elle-même.
 
-### R20. Un ancien message peut alerter — constat, 31/12/2026
-Si une messagerie republie la notification d'un message arrivé **avant** l'activation d'un accès, il peut alerter comme un nouveau. Gênant surtout avec « Tout le monde ». Trouvé en lisant le code, à confirmer sur le téléphone.
-
 ### R21. Quitter SOS Ring pour notre propre application — idée, 31/12/2026
 Un jour, peut-être, si notre spécification s'éloigne trop de la sienne. La raison d'avoir choisi SOS Ring comme base était son expérience : des VIP qui passent **vraiment** toutes les barrières d'Android et sonnent vraiment. C'est donc ce savoir-faire, consigné dans [l'architecture](ARCHITECTURE.md) et le [journal](JOURNAL_ESSAIS.md), qu'il faudrait emporter et réessayer sur le téléphone.
 
