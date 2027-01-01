@@ -28,9 +28,6 @@ Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas ri
 - Proposition : 1, 2 ou 3 appels, pas plus ; avertissement au choix de 3 ; les deux modes actuels et leurs tests inchangés ; essais réels T2 et T6 refaits, puis les mêmes à 3 appels, avant toute fusion.
 - À préciser : réglage général, VIP par VIP, ou les deux ; à faire avant ou après R37, qui touche au même compteur.
 
-### R48. Raccourci « jusqu'à ce soir » : le libellé change au clic — constat de Selrak, 01/01/2027
-Au clic d'activation, « jusqu'à ce soir » devient « jusqu'à 23:00 », puis revient à « jusqu'à ce soir » au clic de désactivation. Moche visuellement, à corriger d'une façon ou d'une autre.
-
 ## Priorité moyenne
 
 ### R46. Essais sur l'émulateur, suite — idée, 31/12/2026

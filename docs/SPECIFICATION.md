@@ -132,6 +132,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 
 - Une seule liste, commune à l'accueil et au **widget** de l'écran d'accueil d'Android.
 - **Une touche** démarre l'accès, qui devient prioritaire ; **la suivante l'arrête**, même si un autre accès passait devant. De même sur le widget, qui affiche brièvement le résultat. Deux touches en moins d'une seconde comptent pour une. Prolonger se fait depuis « En cours » ou la notification.
+- **En cours**, un raccourci change de couleur et montre sa fin (« 1 h » devient « jusqu'à 15:30 »). « Jusqu'à ce soir » reste écrit ainsi : l'heure est dans « En cours ». Prolongé, il montre la nouvelle heure.
 - **Fin en jours**, au choix dans le panneau d'un raccourci, à la place de « Jusqu'à… » :
   - « Plusieurs jours » : un nombre de jours et une heure de fin. Zéro jour : « jusqu'à 22:00 », le jour même, ou le lendemain si l'heure est passée.
   - « Jusqu'au prochain… » : un jour de la semaine et une heure. Touché ce jour-là, il finit le jour même si l'heure n'est pas passée, sinon la semaine suivante.

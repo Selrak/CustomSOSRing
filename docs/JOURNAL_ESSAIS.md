@@ -36,9 +36,13 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 01/01/2027 — Libellé « jusqu'à ce soir » (T57)
+
+Sur l'émulateur, à l'accueil : le raccourci garde « jusqu'à ce soir » une fois touché, l'heure est dans « En cours » ; après « +30 min », il donne la nouvelle heure. Le widget utilise le même texte, non regardé.
+
 ## 01/01/2027 — Nommer un groupe (T56)
 
-Sur l'émulateur, à l'écran : groupe nommé depuis un laisser-passer en cours. Le nom apparaît aussi sur le raccourci des mêmes personnes, puis reste des deux côtés après l'ajout de quelqu'un au laisser-passer. Les appels passent toujours ; le journal donne le groupe pour l'accès, la personne pour l'appel. Notification dépliée et widget : non regardés sur le S25.
+Sur l'émulateur, à l'écran : groupe nommé depuis un laisser-passer en cours. Le nom apparaît aussi sur le raccourci des mêmes personnes, puis reste des deux côtés après l'ajout de quelqu'un au laisser-passer. Les appels passent toujours ; le journal donne le groupe pour l'accès, la personne pour l'appel. Sur le S25, Selrak l'a essayé le 01/01/2027 : le nommage fonctionne. Notification dépliée et widget : non précisés.
 
 ## 01/01/2027 — Reconnaître l'expéditeur WhatsApp, message compté deux fois (T55)
 

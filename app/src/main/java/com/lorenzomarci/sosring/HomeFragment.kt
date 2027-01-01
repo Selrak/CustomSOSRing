@@ -221,8 +221,7 @@ class HomeFragment : Fragment() {
                 ItemShortcutBinding.inflate(layoutInflater, line, true).apply {
                     disc(s.people, s.everyone).let { shortcutPhoto.setImageBitmap(it); shortcutPhoto.isVisible = it != null }
                     shortcutTitle.text = AccessLabels.names(requireContext(), s)
-                    shortcutDetail.text = running?.let { AccessLabels.running(requireContext(), it, now) }
-                        ?: AccessLabels.shortcut(requireContext(), s)
+                    shortcutDetail.text = AccessLabels.shortcut(requireContext(), s, running, now)
                     if (running != null) {
                         root.setCardBackgroundColor(ThemeManager.color(requireContext(), com.google.android.material.R.attr.colorPrimaryContainer))
                         val ink = ThemeManager.color(requireContext(), com.google.android.material.R.attr.colorOnPrimaryContainer)
