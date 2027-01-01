@@ -506,6 +506,15 @@ def group_shortcuts():
     check("widget : une double touche compte pour une", call(60), VIBRATES)
     check("accueil : raccourci touché", home_tap("Ami60"), True)
     check("accueil : il est arrêté", call(60), SILENT)
+    app([], [], shortcuts=[{**shortcut, "id": "s61", "tonight": True}])
+    open_app()
+    same = lambda: until(lambda: 'text="vibrates · until tonight"' in screen(), 10)
+    check("jusqu'à ce soir : avant", same(), True)
+    check("touché", touch('text="Ami60"'), True)
+    check("il est en cours, avec l'heure", until(lambda: re.search(r'text="vibrates until \d', screen()) is not None, 10), True)
+    check("le raccourci dit toujours « ce soir »", same(), True)
+    check("prolongé", touch('text="\\+30 min"'), True)
+    check("il donne la nouvelle heure", until(lambda: "until tonight" not in screen(), 10), True)
 
 
 def group_clock():

@@ -69,7 +69,7 @@ object AccessLabels {
         if (days == 0) context.getString(R.string.same_day) else context.resources.getQuantityString(R.plurals.days, days, days)
 
     /** Second line of a shortcut that is not running: "vibrates · 1 h". */
-    fun shortcut(context: Context, s: AccessShortcut): String = alert(context, s.messageAlert, s.callMode, s.apps) + " · " + when (val e = s.end) {
+    private fun shortcut(context: Context, s: AccessShortcut): String = alert(context, s.messageAlert, s.callMode, s.apps) + " · " + when (val e = s.end) {
         is ShortcutEnd.After -> duration(context, e.minutes)
         is ShortcutEnd.Days -> clock(context, e.minuteOfDay).let {
             if (e.days == 0) context.getString(R.string.until_moment, it) else context.getString(R.string.days_end_at, days(context, e.days), it)
@@ -77,6 +77,13 @@ object AccessLabels {
         is ShortcutEnd.Weekday -> context.getString(R.string.until_moment, weekday(e.day, TextStyle.SHORT) + " " + clock(context, e.minuteOfDay))
         ShortcutEnd.Tonight -> context.getString(R.string.until_tonight_lower)
         ShortcutEnd.Never -> context.getString(R.string.no_end_lower)
+    }
+
+    /** Second line of a shortcut. "Until tonight" reads the same before and after a tap; the time is given by the access itself. */
+    fun shortcut(context: Context, s: AccessShortcut, running: TemporaryAuthorization?, now: Long): String = when {
+        running == null -> shortcut(context, s)
+        running.untilNight -> alert(context, running) + " · " + context.getString(R.string.until_tonight_lower)
+        else -> running(context, running, now)
     }
 
     fun running(context: Context, a: TemporaryAuthorization, now: Long): String =

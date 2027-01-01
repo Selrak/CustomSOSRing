@@ -28,9 +28,6 @@ Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas ri
 - Proposition : 1, 2 ou 3 appels, pas plus ; avertissement au choix de 3 ; les deux modes actuels et leurs tests inchangés ; essais réels T2 et T6 refaits, puis les mêmes à 3 appels, avant toute fusion.
 - À préciser : réglage général, VIP par VIP, ou les deux ; à faire avant ou après R37, qui touche au même compteur.
 
-### R48. Raccourci « jusqu'à ce soir » : le libellé change au clic — constat de Selrak, 01/01/2027
-Au clic d'activation, « jusqu'à ce soir » devient « jusqu'à 23:00 », puis revient à « jusqu'à ce soir » au clic de désactivation. Moche visuellement, à corriger d'une façon ou d'une autre.
-
 ## Priorité moyenne
 
 ### R46. Essais sur l'émulateur, suite — idée, 31/12/2026
@@ -50,6 +47,12 @@ Les groupes sont ignorés aujourd'hui. « Tout le monde » pourrait légitimemen
 
 ### R35. Groupe Telegram accepté comme un contact — idée, 31/12/2026
 Pouvoir choisir un groupe Telegram dans un laisser-passer ou un raccourci ; Selrak en a un en tête. Aujourd'hui, tous les groupes sont ignorés et Telegram n'a jamais été essayé sur le téléphone. À vérifier d'abord : ce que contient la notification d'un groupe (nom, identifiant stable, auteur). À préciser : comment choisir le groupe, qui n'est pas dans le répertoire (proposition : parmi les groupes dont une notification est arrivée) ; tout message du groupe, ou seulement une mention ? À étudier avec R19.
+
+### R49. Plusieurs pages dans le widget — idée de Selrak, 01/01/2027
+Quand il y a trop de raccourcis pour la hauteur du widget, ceux en trop n'y apparaissent pas. Les répartir en pages, si possible. À vérifier : tirer de côté change probablement la page de l'écran d'accueil d'Android ; pistes : boutons « ‹ › », ou liste à faire défiler vers le bas.
+
+### R50. Beaucoup de raccourcis sur l'accueil — idée de Selrak, 01/01/2027
+Tous les raccourcis s'affichent et repoussent « En cours » vers le bas. Éventuellement des pages, comme pour le widget (R49), ou un autre mécanisme : à méditer.
 
 ### R5. Revue des écrans — idée, 20/12/2026
 L'accueil et le panneau sont refaits. Reste :

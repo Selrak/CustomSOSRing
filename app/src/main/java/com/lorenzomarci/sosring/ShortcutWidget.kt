@@ -99,7 +99,7 @@ class ShortcutWidget : AppWidgetProvider() {
                     val running = accesses.firstOrNull { it.shortcutId == s.id && TemporaryAuthorizationPolicy.isActive(it, now) }
                     val tile = RemoteViews(pkg, if (running == null) R.layout.widget_tile else R.layout.widget_tile_on)
                     tile.setTextViewText(R.id.tileTitle, AccessLabels.names(context, s))
-                    tile.setTextViewText(R.id.tileDetail, running?.let { AccessLabels.running(context, it, now) } ?: AccessLabels.shortcut(context, s))
+                    tile.setTextViewText(R.id.tileDetail, AccessLabels.shortcut(context, s, running, now))
                     tile.setOnClickPendingIntent(R.id.tile, PendingIntent.getBroadcast(context, 0,
                         Intent(context, ShortcutWidget::class.java).setAction(ACTION_TAP).setData(Uri.fromParts("shortcut", s.id, null)), FLAGS))
                     row.addView(R.id.widgetRow, tile)
