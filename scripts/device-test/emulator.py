@@ -5,7 +5,7 @@
     python3 -I scripts/device-test/emulator.py vip access         some groups only
     python3 -I scripts/device-test/emulator.py --keep vip         leave the emulator running afterwards
 
-Groups: vip, access, sms, whatsapp, senders, discussions, shortcuts, names, clock, boot. Exits non-zero when a check fails.
+Groups: vip, access, sms, whatsapp, senders, discussions, panel, shortcuts, names, clock, boot. Exits non-zero when a check fails.
 
 Needs the "custom" debug build (sh ./gradlew assembleCustomDebug) and an Android 17 system image. The
 emulator is created on the first run. Only that emulator is ever touched: every command names it, and
@@ -469,6 +469,39 @@ def group_discussions():
     check("« Tout le monde » sans les groupes", [post("Foot"), whatsapp_call("Foot", group="1")], [SILENT, SILENT])
     app([], [access(92, **{**nobody, "everyone": True, **scope(all=True)})])
     check("avec tous les groupes", [post("Foot"), whatsapp_call("Foot", group="1")], [VIBRATES, VIBRATES])
+
+
+def group_panel():
+    """Chooses groups in the panel, as a user does."""
+    post = lambda group, who="Zoé": message_alert(lambda: fake("message", id=f"g{group}", who=who, group=group))
+    app([], [access(95, apps=[], calls="RING_ONLY")])
+    check("groupe vu dans une notification", post("Foot"), SILENT)
+    open_app()
+    check("ouvrir le panneau", touch('text="vibrates until|text="rings until'), True)
+    check("« Groupe… »", touch('text="Group…"'), True)
+    check("la liste le propose", touch('text="Foot · WhatsApp"'), True)
+    check("avertissement sur la sourdine", "Must not be muted in WhatsApp" in screen(), True)
+    check("saisir un nom", touch('text="Group…"') and touch('resource-id="[^"]*groupNameField"'), True)
+    shell("input text Famile")
+    check("ajouter", touch('text="(?:Add|ADD)"'), True)
+    check("pas encore vu", "not seen in a notification yet" in screen(), True)
+    check("plus de réglages", touch('text="More settings"'), True)
+    shell("input swipe 540 1700 540 700")
+    time.sleep(1)
+    check("messages autorisés", touch('text="Messages"'), True)
+    seen = screen()
+    check("rythme et options", [t in seen for t in ('text="All group conversations"', 'text="In groups too"', "at most one alert every")], [True] * 3)
+    shell("input swipe 540 1900 540 500"); shell("input swipe 540 1900 540 500"); time.sleep(1)
+    check("enregistrer", touch('text="Save"'), True)
+    check("les deux noms à l'accueil", until(lambda: "Ami95, Foot, Famile" in screen(), 10), True)
+    time.sleep(3)
+    check("le groupe choisi alerte", post("Foot"), RINGS_ONLY)
+    check("le nom saisi aussi, malgré la faute", post("Famille"), RINGS_ONLY)
+    check("pas un autre", post("Travail"), SILENT)
+    open_app()
+    touch('text="rings until')
+    seen = screen()
+    check("le vrai nom remplace le nom saisi", [f'text="{n}"' in seen for n in ("Famille", "Famile")], [True, False])
 
 
 def widget_tap(shortcut, times=1):

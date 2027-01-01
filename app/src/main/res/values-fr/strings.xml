@@ -208,8 +208,22 @@
     <string name="access_stop">Arrêter</string>
     <string name="access_ended">expiré</string>
     <string name="group_name">Nom du groupe (facultatif)</string>
+    <string name="choose_group">Groupe…</string>
+    <string name="group_type">Saisir le nom</string>
+    <string name="group_type_title">Groupe WhatsApp ou Telegram</string>
+    <string name="all_discussions_switch">Tous les groupes de discussion</string>
+    <string name="access_in_groups">Aussi dans les groupes</string>
+    <string name="group_pace">Groupes : au plus une alerte toutes les…</string>
+    <string name="group_pace_minutes">Minutes</string>
+    <string name="group_pace_messages">Ou messages</string>
+    <string name="whatsapp_or_telegram">WhatsApp ou Telegram</string>
+    <string name="group_not_seen">« %1$s » : pas encore vu dans une notification</string>
+    <plurals name="group_not_muted">
+        <item quantity="one">Ne doit pas être en sourdine dans %1$s</item>
+        <item quantity="other">Ne doivent pas être en sourdine dans %1$s</item>
+    </plurals>
     <string name="access_stopped">arrêté</string>
-    <string name="error_nobody">Choisis au moins une personne.</string>
+    <string name="error_nobody">Choisis au moins une personne ou un groupe.</string>
     <string name="error_nothing_allowed">Autorise les appels ou les messages.</string>
     <string name="error_number_for_calls">Il faut un numéro pour les appels.</string>
     <string name="error_name_or_number">Saisis un nom ou un numéro valide.</string>

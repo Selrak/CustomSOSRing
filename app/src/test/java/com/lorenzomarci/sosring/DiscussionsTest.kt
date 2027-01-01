@@ -129,6 +129,22 @@ class DiscussionsTest {
         assertEquals(null, find(TypedNames.resolve(listOf(a), seen)))
     }
 
+    @Test fun aTypedNameIsOfferedElsewhereOnlyOnceSeen() {
+        val typed = Discussion(null, "famile")
+        assertEquals(emptyList<Discussion>(), TypedNames.offered(listOf(typed), listOf(foot)))
+        assertEquals("by its real name, once", listOf(other, foot), TypedNames.offered(listOf(typed, Discussion(null, "famille"), other, foot), listOf(foot, other)))
+        assertEquals("seen more than a year ago", listOf(foot), TypedNames.offered(listOf(foot), emptyList()))
+    }
+
+    @Test fun inGroupsNeedsSomeone() {
+        fun people(d: AccessDraft) = AccessForm.build(d.copy(discussions = d.discussions.copy(people = true)), 5, noNight, "x").discussions.people
+        assertTrue(people(AccessDraft(listOf(sam))))
+        assertFalse(people(AccessDraft(everyone = true)))
+        assertFalse(people(AccessDraft(listOf(sam), discussions = DiscussionScope(all = true))))
+        val groupOnly = AccessDraft(discussions = DiscussionScope(listOf(foot)))
+        assertEquals(null, AccessForm.validate(groupOnly, AccessForm.build(groupOnly, 5, noNight, "x"), 5))
+    }
+
     @Test fun logAndConflicts() {
         val a = access("a", DiscussionScope(listOf(foot)), listOf(sam))
         assertEquals(listOf("Sam", "Foot"), EventLogPolicy.people(a))

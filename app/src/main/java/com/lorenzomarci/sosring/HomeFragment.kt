@@ -118,8 +118,9 @@ class HomeFragment : Fragment() {
         refresh()
     }
 
-    private fun disc(people: List<AccessPerson>, everyone: Boolean) = PhotoDisc.draw(requireContext(), everyone,
-        people.map { ContactPhotos.cached(it) }, resources.getDimensionPixelSize(R.dimen.photo_disc))
+    private fun disc(people: List<AccessPerson>, everyone: Boolean, groups: DiscussionScope = DiscussionScope()) = PhotoDisc.draw(requireContext(), everyone,
+        // A group has no photo: the drawing for several people, unless someone has one.
+        people.map { ContactPhotos.cached(it) }.let { if (groups.hasGroups && it.all { photo -> photo == null }) it + listOf(null, null) else it }, resources.getDimensionPixelSize(R.dimen.photo_disc))
 
     /** In a list, the names stay aligned: without a photo the place stays empty, unless nobody has one. */
     private fun align(views: List<ImageView>) {
@@ -219,7 +220,7 @@ class HomeFragment : Fragment() {
             pair.forEach { s ->
                 val running = accesses.firstOrNull { it.shortcutId == s.id && TemporaryAuthorizationPolicy.isActive(it, now) }
                 ItemShortcutBinding.inflate(layoutInflater, line, true).apply {
-                    disc(s.people, s.everyone).let { shortcutPhoto.setImageBitmap(it); shortcutPhoto.isVisible = it != null }
+                    disc(s.people, s.everyone, s.discussions).let { shortcutPhoto.setImageBitmap(it); shortcutPhoto.isVisible = it != null }
                     shortcutTitle.text = AccessLabels.names(requireContext(), s)
                     shortcutDetail.text = AccessLabels.shortcut(requireContext(), s, running, now)
                     if (running != null) {
@@ -246,7 +247,7 @@ class HomeFragment : Fragment() {
         return ItemHomeRowBinding.inflate(layoutInflater, binding.homeAccesses, false).apply {
             rowNumber.isVisible = numbered
             rowNumber.text = line.number?.toString().orEmpty()
-            disc(a.people, a.everyone)?.let(rowPhoto::setImageBitmap)
+            disc(a.people, a.everyone, a.discussions)?.let(rowPhoto::setImageBitmap)
             if (!current) rowPhoto.alpha = 0.5f
             rowTitle.text = AccessLabels.names(requireContext(), a)
             rowDetail.text = AccessLabels.access(requireContext(), line, now)
