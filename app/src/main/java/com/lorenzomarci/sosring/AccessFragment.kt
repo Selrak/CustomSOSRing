@@ -120,13 +120,15 @@ class AccessFragment : Fragment() {
         val context = requireContext().applicationContext
         val used = store.shortcuts().flatMap { it.people } + store.all().flatMap { it.people }
         val target = model
-        Thread {
-            val found = ContactSuggestions.load(context, used)
-            Handler(Looper.getMainLooper()).post {
-                target.offered = (target.offered + found).distinctBy(::key)
-                if (_binding != null) renderPeople()
-            }
-        }.start()
+        EventLog.read(context) { log ->
+            Thread {
+                val found = ContactSuggestions.load(context, used, log)
+                Handler(Looper.getMainLooper()).post {
+                    target.offered = (target.offered + found).distinctBy(::key)
+                    if (_binding != null) renderPeople()
+                }
+            }.start()
+        }
     }
 
     private fun key(p: AccessPerson) = TemporaryAuthorizationPolicy.normalizeName(p.name).ifEmpty { p.numbers.firstOrNull().orEmpty() }

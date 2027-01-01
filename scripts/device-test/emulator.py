@@ -507,9 +507,13 @@ def group_panel():
 
 def group_people():
     """Adds someone in the panel, from the phone book or by typing a number."""
+    shell("content delete --uri content://com.android.contacts/raw_contacts")
+    contact("Camille Longnom", 96)
     app([], [access(97, apps=[])])
+    check("un inconnu appelle, puis un contact par WhatsApp", [call(95), whatsapp_call("Camille Longnom")], [SILENT, SILENT])
     open_app()
     check("ouvrir le panneau", touch('text="vibrates until'), True)
+    check("les deux sont proposés", until(lambda: all(f'text="{t}"' in screen() for t in ("Camille Longnom", number(95))), 10), True)
     check("« Autre contact… »", touch('text="Someone else…"'), True)
     check("ouvre directement le répertoire", until(lambda: f'package="{PKG}"' not in screen(), 10), True)
     shell("input keyevent KEYCODE_BACK")
