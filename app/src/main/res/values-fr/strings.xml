@@ -154,6 +154,7 @@
     <string name="widget_empty">Ajoute des raccourcis dans l’application</string>
     <string name="everyone">Tout le monde</string>
     <string name="other_contact">Autre contact…</string>
+    <string name="type_number">Numéro…</string>
     <string name="alert_vibrates_lower">vibre</string>
     <string name="alert_rings_lower">sonne</string>
     <string name="alert_both_lower">vibre et sonne</string>

@@ -160,6 +160,7 @@
     <string name="widget_empty">Add shortcuts in the app</string>
     <string name="everyone">Everyone</string>
     <string name="other_contact">Someone else…</string>
+    <string name="type_number">Number…</string>
     <string name="alert_vibrates_lower">vibrates</string>
     <string name="alert_rings_lower">rings</string>
     <string name="alert_both_lower">vibrates and rings</string>

@@ -5,7 +5,7 @@
     python3 -I scripts/device-test/emulator.py vip access         some groups only
     python3 -I scripts/device-test/emulator.py --keep vip         leave the emulator running afterwards
 
-Groups: vip, access, sms, whatsapp, senders, discussions, panel, shortcuts, names, clock, boot. Exits non-zero when a check fails.
+Groups: vip, access, sms, whatsapp, senders, discussions, panel, people, shortcuts, names, clock, boot. Exits non-zero when a check fails.
 
 Needs the "custom" debug build (sh ./gradlew assembleCustomDebug) and an Android 17 system image. The
 emulator is created on the first run. Only that emulator is ever touched: every command names it, and
@@ -505,6 +505,20 @@ def group_panel():
     check("le vrai nom remplace le nom saisi", [f'text="{n}"' in seen for n in ("Famille", "Famile")], [True, False])
 
 
+def group_people():
+    """Adds someone in the panel, from the phone book or by typing a number."""
+    app([], [access(97, apps=[])])
+    open_app()
+    check("ouvrir le panneau", touch('text="vibrates until'), True)
+    check("« Autre contact… »", touch('text="Someone else…"'), True)
+    check("ouvre directement le répertoire", until(lambda: f'package="{PKG}"' not in screen(), 10), True)
+    shell("input keyevent KEYCODE_BACK")
+    check("« Numéro… »", touch('text="Number…"') and touch('resource-id="[^"]*etDialogNumber"'), True)
+    shell(f"input text {shlex.quote(number(98))}")
+    check("ajouter et enregistrer", touch('text="(?:Add|ADD)"') and touch('text="Save"'), True)
+    check("le numéro saisi passe", call(98), VIBRATES)
+
+
 def widget_tap(shortcut, times=1):
     """What a tile of the home screen widget sends. Several taps go out together."""
     one = f"am broadcast -n {PKG}/com.lorenzomarci.sosring.ShortcutWidget -a fr.selrak.appelsurgents.SHORTCUT_TAP -d shortcut:{shortcut}"
@@ -588,7 +602,8 @@ def group_shortcuts():
     same = lambda: until(lambda: 'text="vibrates · until tonight"' in screen(), 10)
     check("jusqu'à ce soir : avant", same(), True)
     check("touché", touch('text="Ami60"'), True)
-    check("il est en cours, avec l'heure", until(lambda: re.search(r'text="vibrates until \d', screen()) is not None, 10), True)
+    # After 11 PM, tonight is tomorrow: the day comes before the hour.
+    check("il est en cours, avec l'heure", until(lambda: re.search(r'text="vibrates until (?:\w{3} )?\d', screen()) is not None, 10), True)
     check("le raccourci dit toujours « ce soir »", same(), True)
     check("prolongé", touch('text="\\+30 min"'), True)
     check("il donne la nouvelle heure", until(lambda: "until tonight" not in screen(), 10), True)

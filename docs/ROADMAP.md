@@ -31,9 +31,6 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.11). Reste :
 - **Différence à garder** : un groupe de personnes vaut pour leurs appels et messages directs ; une discussion, pour ce qui y est écrit, avec son rythme.
 - À préciser : où créer, modifier et supprimer un groupe ; effet d'une modification sur un accès déjà lancé ; groupe contenant une discussion ; sort des noms déjà donnés.
 
-### R53. « Numéro… » à part des contacts — idée de Selrak, 01/01/2027
-« Autre contact… » demande chaque fois « contacts » ou « saisir un numéro », alors que la réponse est presque toujours « contacts ». Il ouvrirait directement le répertoire, et une puce permanente « Numéro… » servirait à la saisie.
-
 ### R45. VIP vers le compte WhatsApp inactif, téléphone non silencieux — défaut, 31/12/2026
 Quand le téléphone n'est pas en silencieux, l'application laisse sonner le système. Mais pour le compte inactif, WhatsApp ne semble jouer qu'un son de notification, bref : un VIP pourrait ne pas réveiller. À confirmer par un essai, puis décider si l'application sonne elle-même dans ce cas.
 
