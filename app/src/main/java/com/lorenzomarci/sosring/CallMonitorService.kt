@@ -189,7 +189,9 @@ class CallMonitorService : Service() {
     /** Ringing without a number: a hidden caller, or a WhatsApp call whose notification says who it is. */
     private var numberlessRing = false
     private var appCaller: AppCaller? = null
-    /** Another app (Telegram...) or a WhatsApp group is calling: not an unidentified WhatsApp call. */
+    /** The WhatsApp group that is calling, if it is one. */
+    private var groupCall: Discussion? = null
+    /** Another app (Telegram...) is calling: not an unidentified WhatsApp call. */
     private var otherAppCallAt = Long.MIN_VALUE / 2
     private val callerWait = android.os.Handler(android.os.Looper.getMainLooper())
 
@@ -254,6 +256,30 @@ class CallMonitorService : Service() {
         alertFor(null, caller)
     }
 
+    /** Like a call of one person, except that no VIP is concerned and that "everyone" does not cover it. */
+    fun onGroupCallRinging(group: Discussion) {
+        if (groupCall != null) return
+        groupCall = group
+        callerWait.removeCallbacksAndMessages(null)
+        Log.i(TAG, "WhatsApp group call, ringing=$numberlessRing")
+        if (!numberlessRing) return
+        suspendTemporaryAlert()
+        alertForGroup(group)
+    }
+
+    private fun alertForGroup(group: Discussion) {
+        repeatCalls.onRinging(null)
+        val store = TemporaryAuthorizationStore(this)
+        val now = System.currentTimeMillis()
+        val list = store.all().filter { it.discussions.covers(group) }
+        val outcome = DiscussionPolicy.callAccess(list, now, group, store.nightHours)?.let { startTemporaryCallAlert(it, "") }
+            ?: AlertOutcome(why = EventLogPolicy.whyNoCall(list, now) { true })
+        val before = callEvent?.takeIf { it.ending == null }
+        if (before == null) callWaiting = inCall
+        callNumber = null
+        logCall(LogEvent(before?.at ?: now, EventKind.CALL, before?.id ?: "call:$now", app = MessageApp.WHATSAPP, group = group.name).with(outcome))
+    }
+
     fun onOtherAppCall() {
         otherAppCallAt = SystemClock.elapsedRealtime()
         callerWait.removeCallbacksAndMessages(null)
@@ -301,8 +327,9 @@ class CallMonitorService : Service() {
 
     /** Answered, refused or missed. Android's signal follows and restores the audio state. */
     fun onAppCallStoppedRinging() {
-        if (appCaller == null) return
+        if (appCaller == null && groupCall == null) return
         appCaller = null
+        groupCall = null
         if (!numberlessRing) return
         stopTemporaryCallVibration()
         if (isOverriding && overrideKind == OverrideKind.CALL) stopRingtoneAndVibration()
@@ -375,10 +402,11 @@ class CallMonitorService : Service() {
                     this@CallMonitorService.warnIfCriticalPermsMissing()
                     if (isOverriding && overrideKind == OverrideKind.MESSAGE) restoreAudio()
                     numberlessRing = number.isNullOrBlank()
-                    alertFor(number, appCaller.takeIf { numberlessRing })
+                    val group = groupCall.takeIf { numberlessRing }
+                    if (group != null) alertForGroup(group) else alertFor(number, appCaller.takeIf { numberlessRing })
                     callerWait.removeCallbacksAndMessages(null)
                     // Not once the caller is known: the notification can go just before Android's own signal.
-                    if (numberlessRing && appCaller == null) callerWait.postDelayed(::onCallerUnknown, AppCallPolicy.WAIT_FOR_CALLER_MS)
+                    if (numberlessRing && appCaller == null && group == null) callerWait.postDelayed(::onCallerUnknown, AppCallPolicy.WAIT_FOR_CALLER_MS)
                 }
                 TelephonyManager.EXTRA_STATE_IDLE -> {
                     logCallEnding(CallEnding.UNANSWERED)
@@ -386,6 +414,7 @@ class CallMonitorService : Service() {
                     inCall = false
                     numberlessRing = false
                     appCaller = null
+                    groupCall = null
                     callerWait.removeCallbacksAndMessages(null)
                     stopTemporaryCallVibration()
                     repeatCalls.onIdle()

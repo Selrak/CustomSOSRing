@@ -16,7 +16,7 @@ enum class EventKind {
 /** Why there was no alert, or only a part of it; or why a reminder stopped. Stored by name too. */
 enum class EventReason {
     NO_ACCESS, NIGHT, CALLS_OFF, MESSAGES_OFF, PAUSED, PHONE_AUDIBLE, IN_CALL, ALREADY_ALERTING, VIP_MESSAGE, FAILED, LOCKED,
-    OVERRULED, READ, ACCESS_OVER, MAX_REACHED
+    OVERRULED, READ, ACCESS_OVER, MAX_REACHED, GROUP_PACE
 }
 
 enum class CallEnding { ANSWERED, UNANSWERED }
@@ -52,7 +52,9 @@ data class LogEvent(
     val from: Long? = null,
     val until: Long? = null,
     val ending: CallEnding? = null,
-    val silenced: Boolean = false
+    val silenced: Boolean = false,
+    /** The group conversation of a message or a call. */
+    val group: String? = null
 ) {
     val alerted: Boolean get() = rings || vibrates
 
@@ -64,6 +66,7 @@ object EventLogPolicy {
     const val KEEP_MS = 60 * 24 * 60 * 60_000L
     const val EVERYONE = "*"
     const val UNNAMED = "#"
+    const val ALL_GROUPS = "*g"
 
     private val digitRuns = Regex("""[+(]?\d[\d\s().\-\u00A0\u202F]{4,}\d""")
 
@@ -74,11 +77,13 @@ object EventLogPolicy {
     }
 
     fun people(a: TemporaryAuthorization): List<String> =
-        if (a.everyone) listOf(EVERYONE) else safeName(a.groupName)?.let(::listOf) ?: a.people.map { safeName(it.name) ?: UNNAMED }
+        (if (a.everyone) listOf(EVERYONE) else safeName(a.groupName)?.let(::listOf) ?: a.people.map { safeName(it.name) ?: UNNAMED }) +
+            (if (a.discussions.all) listOf(ALL_GROUPS) else a.discussions.chosen.map { safeName(it.name) ?: UNNAMED })
 
-    /** The short view: everything but the messages that concern no VIP and no access. */
+    /** The short view: everything but the messages that concern no VIP and no access, or that a lively group keeps silent. */
     fun isEssential(e: LogEvent): Boolean =
-        e.kind != EventKind.MESSAGE || e.alerted || e.vip || e.access != null || e.why !in setOf(null, EventReason.NO_ACCESS)
+        e.kind != EventKind.MESSAGE || e.alerted || e.vip ||
+            (e.why != EventReason.GROUP_PACE && (e.access != null || e.why !in setOf(null, EventReason.NO_ACCESS)))
 
     /** Android may announce the same call again: what was already played stays. */
     fun sameCall(before: LogEvent?, now: LogEvent): LogEvent =
@@ -168,6 +173,7 @@ object EventLogCodec {
         e.count?.let { put("count", it) }; e.volume?.let { put("volume", it) }
         e.from?.let { put("from", it) }; e.until?.let { put("until", it) }
         e.ending?.let { put("ending", it.name) }; if (e.silenced) put("silenced", true)
+        e.group?.let { put("group", it) }
     }.toString()
 
     /** Null for a damaged line, or one written by a later version. */
@@ -182,7 +188,7 @@ object EventLogCodec {
             EventReason.entries.firstOrNull { it.name == o.optString("why") },
             o.optJSONArray("access")?.let { a -> (0 until a.length()).map { a.getString(it) } },
             int("count"), int("volume"), long("from"), long("until"),
-            CallEnding.entries.firstOrNull { it.name == o.optString("ending") }, o.optBoolean("silenced"))
+            CallEnding.entries.firstOrNull { it.name == o.optString("ending") }, o.optBoolean("silenced"), o.optString("group").ifEmpty { null })
     } catch (_: Exception) {
         null
     }

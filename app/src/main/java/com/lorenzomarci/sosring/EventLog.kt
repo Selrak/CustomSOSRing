@@ -113,7 +113,7 @@ object EventLog {
         val clearedAt = prefs(app).getLong(KEY_CLEARED_AT, 0L)
         val text = events.filter { it.first.at > clearedAt }.joinToString("") { (event, number) ->
             // The line break comes first: a line cut short by a crash does not spoil the next one.
-            "\n" + EventLogCodec.encode(event.copy(who = EventLogPolicy.safeName(event.who ?: number?.let { nameOf(app, it) })))
+            "\n" + EventLogCodec.encode(event.copy(who = EventLogPolicy.safeName(event.who ?: number?.let { nameOf(app, it) }), group = EventLogPolicy.safeName(event.group)))
         }
         if (text.isNotEmpty()) file(app).appendText(text)
         tidy(app)

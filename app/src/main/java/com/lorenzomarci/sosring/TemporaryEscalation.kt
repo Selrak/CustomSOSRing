@@ -44,7 +44,7 @@ object TemporaryEscalation {
     }
 
     private fun event(p: PendingEscalation, kind: EventKind) =
-        LogEvent(System.currentTimeMillis(), kind, who = p.senderName, vip = p.contactIsVip, app = p.app)
+        LogEvent(System.currentTimeMillis(), kind, who = p.senderName, vip = p.contactIsVip, app = p.app, group = p.discussion?.name)
 
     /** Called by [TemporaryEscalationReceiver] when a step is due. */
     fun onStep(context: Context) {

@@ -305,6 +305,11 @@
     <string name="log_why_overruled">un autre laisser-passer s’applique</string>
     <string name="log_why_read">lu ou balayé</string>
     <string name="log_why_access_over">laisser-passer fini</string>
+    <string name="all_discussions">Tous les groupes</string>
+    <string name="all_discussions_lower">tous les groupes</string>
+    <string name="log_group_call">Appel de groupe %1$s, %2$s</string>
+    <string name="log_in_group">%1$s dans %2$s</string>
+    <string name="log_why_group_pace">groupe déjà signalé</string>
     <string name="log_why_max">100 % atteints</string>
     <string name="notif_actions">Actions</string>
 </resources>

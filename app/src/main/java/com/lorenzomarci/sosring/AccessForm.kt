@@ -33,7 +33,8 @@ data class AccessDraft(
     val reminderFrequency: Int? = 5,
     val afterMaximum: AfterMaximum? = null,
     /** Null: not touched. Blank: these people no longer have a name together. */
-    val groupName: String? = null
+    val groupName: String? = null,
+    val discussions: DiscussionScope = DiscussionScope()
 )
 
 enum class DraftError { NOBODY, NOTHING_ALLOWED, NUMBER_FOR_CALLS, REMINDER, DATES }
@@ -84,12 +85,13 @@ object AccessForm {
             exceptNight = if (end == null) current?.exceptNight == true else (end is DraftEnd.Until && end.exceptNight) || (end is DraftEnd.Days && end.exceptNight) ||
                 (end is DraftEnd.Weekday && end.exceptNight),
             untilNight = if (end == null) current?.untilNight == true else end == DraftEnd.Tonight,
-            shortcutId = existing?.shortcutId
+            shortcutId = existing?.shortcutId,
+            discussions = d.discussions
         )
     }
 
     fun validate(d: AccessDraft, built: TemporaryAuthorization, now: Long): DraftError? = when {
-        !d.everyone && d.people.isEmpty() -> DraftError.NOBODY
+        !d.everyone && d.people.isEmpty() && !d.discussions.hasGroups -> DraftError.NOBODY
         !d.calls && !d.messages -> DraftError.NOTHING_ALLOWED
         // WhatsApp shows names: without a number only its messages can be recognised.
         !d.messages && !d.everyone && d.people.any { it.numbers.isEmpty() } -> DraftError.NUMBER_FOR_CALLS
@@ -120,7 +122,8 @@ object AccessForm {
                 if (days in 1..6) ShortcutEnd.Weekday(it.dayOfWeek, minute, a.exceptNight) else ShortcutEnd.Days(days, minute, a.exceptNight)
             }
             else -> ShortcutEnd.After(((a.endMillis - a.startMillis) / 60_000L).toInt().coerceAtLeast(1))
-        }
+        },
+        discussions = a.discussions
     )
 
     /** A current access keeps its end until the user picks another; an ended one gets the same kind of end again. */
@@ -134,7 +137,7 @@ object AccessForm {
             else -> ((a.endMillis - a.startMillis) / 60_000L).toInt().let { DraftEnd.After(if (it in DURATIONS) it else 60) }
         }
         return draft(a.people, a.everyone, a.apps, a.messageAlert, a.callMode, a.escalation, end)
-            .copy(startMillis = a.startMillis.takeIf { current && it > now })
+            .copy(startMillis = a.startMillis.takeIf { current && it > now }, discussions = a.discussions)
     }
 
     fun draftOf(s: AccessShortcut): AccessDraft =
@@ -144,7 +147,7 @@ object AccessForm {
             is ShortcutEnd.Days -> DraftEnd.Days(e.days, e.minuteOfDay, e.exceptNight)
             ShortcutEnd.Tonight -> DraftEnd.Tonight
             ShortcutEnd.Never -> DraftEnd.Never
-        })
+        }).copy(discussions = s.discussions)
 
     private fun draft(
         people: List<AccessPerson>, everyone: Boolean, apps: Set<MessageApp>, alert: TemporaryMessageAlert,

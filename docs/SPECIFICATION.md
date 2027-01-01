@@ -37,7 +37,7 @@ Aucun réglage ne distingue donc les applications. Là où l'application n'y arr
 - Seuls comptent les appels du même numéro : A puis B ne déclenche rien. Un double appel pendant une communication ne compte pas en plus.
 - Un appel que le réseau renvoie dans les 2 s suivant la fin du précédent est le même appel, pas un 2ᵉ.
 - Changer un réglage d'appel ou la liste des VIP remet les compteurs à zéro. Un redémarrage aussi. La pause, non.
-- **Un appel WhatsApp, vocal ou vidéo, compte comme un appel ordinaire** : un appel WhatsApp puis un appel ordinaire de la même personne font deux appels. De même pour les accès temporaires (§ 3.3). Exception : les appels de groupe.
+- **Un appel WhatsApp, vocal ou vidéo, compte comme un appel ordinaire** : un appel WhatsApp puis un appel ordinaire de la même personne font deux appels. De même pour les accès temporaires (§ 3.3). Exception : les appels de groupe (§ 3.11).
 - **Un appel vers le compte WhatsApp inactif du téléphone** suit les mêmes règles, avec trois différences :
   - l'alerte s'arrête quand WhatsApp retire sa notification, environ 29 s après le début de l'appel même si l'appelant a raccroché, et au bout de 60 s dans tous les cas ;
   - il compte comme un appel sans réponse, et le journal ne dit pas s'il a été décroché ;
@@ -101,7 +101,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 - **WhatsApp** : par le nom affiché, sans tenir compte des accents ni de la casse, dès le premier message. Si le numéro de la personne est dans l'accès, le nom que le répertoire donne à ce numéro convient aussi, de même que le numéro lui-même quand WhatsApp l'affiche.
 - Une personne non autorisée qui porte exactement le même nom affiché alerte aussi. À l'inverse, sans numéro, un nom différent de celui de WhatsApp n'alerte pas.
 - **Appels WhatsApp** : par le numéro si WhatsApp l'affiche ou si le nom affiché est dans le répertoire ; sinon par le nom affiché. Pour le compte inactif, le numéro ou le nom est lu dans la phrase de la notification, « Appel vocal de … ».
-- Les groupes sont ignorés.
+- Groupes de discussion : § 3.11.
 - **Appel WhatsApp sans appelant connu**, quand les notifications de WhatsApp sont bloquées ou l'accès aux notifications retiré. Après 2 s d'attente :
   - il alerte comme le dernier laisser-passer activé, d'une durée d'un jour au plus, qui autorise les appels, quelle que soit la personne. Sans un tel laisser-passer, rien ;
   - il ne compte pas pour les VIP et ne les fait pas sonner. S'il existe un VIP, une notification et l'accueil avertissent que ses appels WhatsApp ne seront pas reconnus ; « Corriger » ouvre les réglages de notification de WhatsApp. L'avertissement disparaît au premier appel WhatsApp reconnu.
@@ -166,6 +166,18 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 - **Ajouter ou retirer quelqu'un** en modifiant un raccourci lui laisse son nom ; un accès déjà lancé garde ses personnes d'origine et le même nom. Taper un autre nom en même temps crée un autre groupe.
 - **Journal** : le nom du groupe pour l'accès, toujours celui de la personne pour un appel ou un message. Un évènement déjà noté garde le nom du moment.
 
+### 3.11 Groupes de discussion
+
+**Le moteur est fait ; le panneau ne les propose pas encore** ([roadmap](ROADMAP.md), R19). Groupes WhatsApp et Telegram.
+
+- Un accès peut contenir des **groupes choisis**, mêlés ou non à des personnes, ou **tous les groupes**. « Tout le monde » ne les inclut pas.
+- **Rythme** : après une alerte, la suivante vient au premier message reçu après 5 minutes, ou au 10ᵉ message s'il arrive avant. Chaque limite se règle ou se retire. Lire le groupe ne remet pas le compte à zéro. Un message resté muet à cause d'une pause ou d'un appel ne compte pas comme une alerte.
+- **Une personne de l'accès qui écrit dans un groupe** n'alerte pas, sauf option. Le rythme est alors compté sur ses messages à elle. L'option ne vaut pas pour les appels de groupe.
+- **Appels de groupe WhatsApp** : comme un appel ordinaire, pour un accès qui contient ce groupe et autorise les appels. Ils ne concernent jamais les VIP.
+- **Relance jusqu'à lecture** : comme pour une personne.
+- Les groupes vus dans une notification sont retenus un an, nom seul, sur le téléphone.
+- **Journal** : seuls les messages de groupe couverts par un accès sont notés ; ceux que le rythme fait taire ne sont que dans « Tout ».
+
 ## 4. Pause et nuit
 
 ### 4.1 Pause
@@ -192,7 +204,7 @@ Réglable dans les préférences, 23 h à 7 h par défaut. Elle sert à « sauf 
 Dans les préférences, « Journal ». Du plus récent au plus ancien, jour par jour, **60 jours** gardés.
 
 - **Une ligne** : l'heure, l'évènement et la personne, puis ce que l'application a fait et pourquoi. « Appel de Camille · a vibré · laisser-passer · non décroché », « Appel d'Alice (VIP) · sans alerte · 1ᵉʳ appel ». « Sans alerte » veut dire que l'application n'a rien ajouté : le téléphone a pu sonner normalement.
-- **Ce qui est noté** : tous les appels entrants, même masqués, inconnus ou reçus avant le premier déverrouillage ; tous les messages WhatsApp, SMS/RCS et Telegram, avec la raison du silence ; les relances ; les laisser-passer créés, modifiés, prolongés, arrêtés ou expirés ; les VIP ajoutés ou retirés ; la pause ; la surveillance démarrée, arrêtée ou refusée ; l'accès aux notifications perdu ou revenu ; une autorisation manquante, au moment d'un appel. Pas les groupes, ni les changements de préférences.
+- **Ce qui est noté** : tous les appels entrants, même masqués, inconnus ou reçus avant le premier déverrouillage ; tous les messages WhatsApp, SMS/RCS et Telegram, avec la raison du silence ; les relances ; les laisser-passer créés, modifiés, prolongés, arrêtés ou expirés ; les VIP ajoutés ou retirés ; la pause ; la surveillance démarrée, arrêtée ou refusée ; l'accès aux notifications perdu ou revenu ; une autorisation manquante, au moment d'un appel. Pas les changements de préférences, ni les groupes, sauf § 3.11.
 - **« Essentiel »**, affiché d'abord, laisse de côté les messages sans effet de personnes qui ne sont ni VIP ni en laisser-passer. **« Tout »** les ajoute.
 - **Exporter** partage un fichier texte, toujours avec tout le journal. **Effacer** demande confirmation.
 - Les noms sont gardés, **jamais les numéros ni le texte des messages** : une personne absente du répertoire est « un numéro inconnu », et un numéro contenu dans un nom est masqué. Le journal ne fait pas partie de la sauvegarde.

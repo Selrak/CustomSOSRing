@@ -21,6 +21,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
         Log.i(TAG, "Notification listener connected")
         // Android sometimes drops the "app updated" broadcast (31/12/2026) but reconnects this listener.
         CallMonitorService.restore(this, "listener connected")
+        noteShownDiscussions()
         // The message may have been read (or the phone restarted) while the listener was unbound.
         TemporaryAuthorizationStore(this).pendingEscalation?.let { pending ->
             val keys = runCatching { activeNotifications.map { it.key }.toSet() }.getOrNull() ?: return@let
@@ -37,7 +38,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification, rankingMap: RankingMap, reason: Int) {
-        if (isIncomingAppCall(sbn)) CallMonitorService.getInstance()?.onAppCallStoppedRinging()
+        if (isIncomingAppCall(sbn) || isIncomingGroupCall(sbn)) CallMonitorService.getInstance()?.onAppCallStoppedRinging()
         CallMonitorService.getInstance()?.onNotificationGone(sbn.key)
         // Opening the conversation stops the escalating reminder; a swipe only if the text was visible.
         // Only the notification carrying the reminder matters (not WhatsApp's group summary, etc.).
@@ -77,6 +78,11 @@ class VipMessageNotificationListener : NotificationListenerService() {
                 SmsVipResolver.numbersForContactName(this, it)
             }
             CallMonitorService.getInstance()?.onInactiveAccountRinging(sbn.key, caller)
+            return
+        }
+        if (isIncomingGroupCall(sbn)) {
+            val name = DiscussionPolicy.cleanName(sbn.notification.extras.getCharSequence(Notification.EXTRA_TITLE))
+            CallMonitorService.getInstance()?.onGroupCallRinging(Discussion(MessageApp.WHATSAPP, name))
             return
         }
         // The phone app shows its calls too, but those are told apart by Android itself.
@@ -124,7 +130,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
         if (!VipMessageNotificationPolicy.shouldInspect(
                 app = app,
                 isGroupSummary = isGroupSummary,
-                isGroupConversation = isGroupConversation,
+                isGroupConversation = false,
                 category = notification.category,
                 conversationId = conversationId,
                 messageCount = rawMessages.size,
@@ -144,6 +150,11 @@ class VipMessageNotificationListener : NotificationListenerService() {
             latestMessageTime = latestMessageTime,
             messageCount = messageCount
         )
+
+        if (isGroupConversation) {
+            handleDiscussion(sbn, notification, bundles, app, conversationHash, eventFingerprint, latestMessageTime)
+            return
+        }
 
         val store = VipMessageBindingStore(this)
         val prefs = PrefsManager(this)
@@ -216,6 +227,12 @@ class VipMessageNotificationListener : NotificationListenerService() {
     private fun isIncomingAppCall(sbn: StatusBarNotification): Boolean {
         val n = sbn.notification ?: return false
         return AppCallPolicy.isIncomingCall(sbn.packageName, n.category,
+            n.extras.getInt(EXTRA_CALL_TYPE, 0), n.extras.getBoolean(EXTRA_WHATSAPP_GROUP_CALL))
+    }
+
+    private fun isIncomingGroupCall(sbn: StatusBarNotification): Boolean {
+        val n = sbn.notification ?: return false
+        return AppCallPolicy.isIncomingGroupCall(sbn.packageName, n.category,
             n.extras.getInt(EXTRA_CALL_TYPE, 0), n.extras.getBoolean(EXTRA_WHATSAPP_GROUP_CALL))
     }
 
@@ -297,6 +314,57 @@ class VipMessageNotificationListener : NotificationListenerService() {
         log(contactIsVip, outcome.copy(access = auth), match.person?.name)
         auth.escalation?.let { settings ->
             TemporaryEscalation.start(this, PendingEscalation(sbn.key, auth.id, now, contactIsVip, app, senderName, senderNumber), settings)
+        }
+    }
+
+    /** A message in a group: only for an access that lets that group through, or its sender in any group. */
+    @Suppress("DEPRECATION")
+    private fun handleDiscussion(
+        sbn: StatusBarNotification, notification: Notification, bundles: List<Bundle>, app: MessageApp,
+        conversationHash: String, eventFingerprint: String, latestMessageTime: Long
+    ) {
+        val name = DiscussionPolicy.cleanName(
+            notification.extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE) ?: notification.extras.getCharSequence(Notification.EXTRA_TITLE))
+        if (name.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val store = TemporaryAuthorizationStore(this)
+        val group = Discussion(app, name, conversationHash)
+        store.noteDiscussion(group, now)
+        val last = bundles.lastOrNull()
+        val person = last?.getParcelable<android.app.Person>("sender_person")
+        // The user's own message in the group has no sender.
+        val sender = (last?.getCharSequence("sender") ?: person?.name)?.toString()?.trim()?.ifEmpty { null } ?: return
+        if (!store.isNewEvent(conversationHash, eventFingerprint)) return
+        val match = DiscussionPolicy.matchMessage(store.all(), now, group, sender, SmsVipResolver.numbersForSender(this, app, sender),
+            store.nightHours, latestMessageTime) ?: return
+        val access = match.access
+        val pace = match.paceKey(group)
+        // No number is ever written, and a group shows that of the people who are not in the contacts.
+        val who = match.person?.name?.ifBlank { null } ?: sender
+        val event = LogEvent(now, EventKind.MESSAGE, who = who, app = app, group = name)
+        if (!store.groupAlerts(pace, access.discussions, now)) {
+            EventLog.add(this, event.with(AlertOutcome(why = EventReason.GROUP_PACE, access = access)))
+            return
+        }
+        val outcome = CallMonitorService.playTemporaryMessageAlert(this, EscalationPlan.FIRST_VOLUME_PERCENT, access.messageAlert)
+        // Kept silent by a pause or a call: the next message must not wait for its turn.
+        if (outcome.rang || outcome.vibrated) store.groupAlerted(pace, now)
+        EventLog.add(this, event.with(outcome.copy(access = access)))
+        access.escalation?.let {
+            TemporaryEscalation.start(this, PendingEscalation(sbn.key, access.id, now, false, app, sender, null, group), it)
+        }
+    }
+
+    /** The groups already shown can be chosen without waiting for their next message. */
+    private fun noteShownDiscussions() = runCatching {
+        val store = TemporaryAuthorizationStore(this)
+        activeNotifications.forEach { sbn ->
+            val app = VipMessageNotificationPolicy.appForPackage(sbn.packageName, defaultSmsPackage()) ?: return@forEach
+            val extras = sbn.notification.extras
+            if (!extras.getBoolean(Notification.EXTRA_IS_GROUP_CONVERSATION, false)) return@forEach
+            val id = VipMessageNotificationPolicy.conversationId(app, sbn.packageName, sbn.notification.shortcutId, sbn.tag, sbn.id) ?: return@forEach
+            val name = DiscussionPolicy.cleanName(extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE) ?: extras.getCharSequence(Notification.EXTRA_TITLE))
+            if (name.isNotEmpty()) store.noteDiscussion(Discussion(app, name, VipMessageNotificationPolicy.conversationHash(id)), System.currentTimeMillis())
         }
     }
 

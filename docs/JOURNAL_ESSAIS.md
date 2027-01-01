@@ -36,6 +36,12 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 01/01/2027 — Moteur des groupes de discussion (T59)
+
+Sur l'émulateur, 13 contrôles sur 13 : groupe choisi ou non, rythme (messages puis minutes), personne autorisée dans les groupes, appel de groupe, « Tout le monde » avec et sans les groupes, journal. Messages WhatsApp imités d'après ceux du S25 ; l'appel de groupe l'est d'après une supposition. Telegram non essayé.
+
+Sur le S25, en lecture seule : deux notifications de groupe WhatsApp dans le journal technique, marquées comme groupe, avec identifiant et messages séparés.
+
 ## 01/01/2027 — Ancien message après l'activation d'un accès (T58)
 
 Sur l'émulateur, WhatsApp imité. Avant la correction, un message reçu sans accès puis republié après l'activation vibrait. Après : silence. Le message suivant vibre, et un message envoyé avant l'activation mais arrivé après aussi.

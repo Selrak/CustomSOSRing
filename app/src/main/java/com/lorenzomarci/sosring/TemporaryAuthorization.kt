@@ -67,7 +67,9 @@ data class TemporaryAuthorization(
     /** The shortcut that started it, if any. */
     val shortcutId: String? = null,
     /** The name given to these people together. Not saved here: the store finds it at each reading. */
-    val groupName: String? = null
+    val groupName: String? = null,
+    /** The group conversations it lets through. */
+    val discussions: DiscussionScope = DiscussionScope()
 ) {
     /** One person, possibly with several numbers. */
     constructor(
@@ -215,6 +217,8 @@ object EscalationPlan {
      */
     fun isOverruled(p: PendingEscalation, list: List<TemporaryAuthorization>, now: Long, night: NightHours,
                     zone: ZoneId = ZoneId.systemDefault(), nameNumbers: Set<String> = emptySet()): Boolean {
+        if (p.discussion != null) return DiscussionPolicy.matchMessage(list, now, p.discussion, p.senderName, nameNumbers, night, zone = zone)
+            .let { it != null && it.access.id != p.authorizationId }
         val match = TemporaryAuthorizationPolicy.matchMessage(
             list, now, p.app ?: return false, p.senderName, p.senderNumber, p.authorizationId, night, zone = zone, nameNumbers = nameNumbers)
         return match is TemporaryAuthorizationPolicy.Match.Found && match.authorization.id != p.authorizationId
@@ -242,6 +246,7 @@ object TemporaryAuthorizationCodec {
                 a.escalation?.let { put("escalation", escalation(it)) }
                 put("activated", a.activatedMillis); put("untilDay", a.untilDay); put("exceptNight", a.exceptNight); put("untilNight", a.untilNight)
                 a.shortcutId?.let { put("shortcut", it) }
+                DiscussionCodec.put(this, a.discussions)
             })
         }
     }.toString()
@@ -263,7 +268,8 @@ object TemporaryAuthorizationCodec {
             untilDay = o.optBoolean("untilDay", false),
             exceptNight = o.optBoolean("exceptNight", false),
             untilNight = o.optBoolean("untilNight", false),
-            shortcutId = o.optString("shortcut").ifBlank { null }
+            shortcutId = o.optString("shortcut").ifBlank { null },
+            discussions = DiscussionCodec.read(o)
         )
     }
 
@@ -273,6 +279,7 @@ object TemporaryAuthorizationCodec {
                 put("id", s.id); put("people", people(s.people)); put("everyone", s.everyone); put("apps", apps(s.apps))
                 put("message", s.messageAlert.name); put("calls", s.callMode.name)
                 s.escalation?.let { put("escalation", escalation(it)) }
+                DiscussionCodec.put(this, s.discussions)
                 when (val e = s.end) {
                     is ShortcutEnd.After -> put("minutes", e.minutes)
                     is ShortcutEnd.Days -> { put("days", e.days); put("at", e.minuteOfDay); put("exceptNight", e.exceptNight) }
@@ -305,7 +312,8 @@ object TemporaryAuthorizationCodec {
                     o.getInt("at"), o.optBoolean("exceptNight", false))
                 o.optBoolean("tonight", false) -> ShortcutEnd.Tonight
                 else -> ShortcutEnd.Never
-            }
+            },
+            discussions = DiscussionCodec.read(o)
         )
     }
 
