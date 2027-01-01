@@ -40,6 +40,12 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 01/01/2027 — Trois dernières personnes au téléphone (T66)
+
+Sur le S25, lecture seule : le journal d'appels d'Android contient 4 appels WhatsApp, tous manqués, et aucun de ceux reçus le 31/12, que notre journal d'évènements a notés. D'où le croisement des deux.
+
+Sur l'émulateur, à l'écran : un numéro inconnu puis un contact par WhatsApp appellent ; les deux sont proposés dans le panneau.
+
 ## 01/01/2027 — « Numéro… » à part des contacts (T65)
 
 Sur l'émulateur, à l'écran : « Autre contact… » ouvre directement le répertoire ; un numéro saisi par « Numéro… » est enregistré et son appel alerte.

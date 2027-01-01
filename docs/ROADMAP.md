@@ -24,6 +24,9 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.11). Reste :
 - **À vérifier sur le S25** : Telegram, jamais observé ; l'appel de groupe WhatsApp, imité d'après une supposition ; ce que fait un groupe en sourdine (T60 à T63 du [journal](JOURNAL_ESSAIS.md)).
 - L'accueil garde le nom saisi à la main tant que l'accès n'est pas modifié.
 
+### R56. Revue complète : une personne, un appel, un message — demande de Selrak, 01/01/2027
+Passer toute l'application en revue au regard du principe de la [spécification](SPECIFICATION.md) (§ 1) : VIP, accès, journal, notifications, widget, panneau, avant déverrouillage. Chaque écart trouvé est corrigé ou devient une entrée ici. Écarts déjà connus : R51 (VIP à plusieurs numéros), R45 (compte WhatsApp inactif), R37 (autres applications), R55 (personnes proposées).
+
 ### R52. Un seul concept de groupe, présent partout — idée de Selrak, 01/01/2027
 « Groupe » désigne deux choses : des personnes réunies et nommées dans l'application ([spécification](SPECIFICATION.md), § 3.10), et une discussion WhatsApp ou Telegram (§ 3.11). Soit les séparer nettement dans les documents et le code, soit en faire un même concept, et alors **toujours les montrer ensemble**.
 - **Constat** : « En cours » > « Ajouter » > « Groupe… » ne montre que les discussions. Un groupe de personnes n'est aujourd'hui qu'un nom posé sur une liste de personnes, affiché quand exactement les mêmes sont réunies ; on ne peut pas le choisir.
@@ -46,9 +49,10 @@ Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas ri
 ### R54. Pictogramme pour exactement deux personnes — idée de Selrak, 01/01/2027
 L'icône actuelle montre trois personnes : la garder à partir de trois, en ajouter une pour deux. À préciser : celle d'une discussion WhatsApp ou Telegram, aujourd'hui la même (voir R52).
 
-### R55. Personnes proposées dans le panneau — idée de Selrak, 01/01/2027
-Revoir comment elles sont choisies. Aujourd'hui, huit au plus : d'abord celles des accès et raccourcis, puis les plus présentes dans les 300 derniers appels du téléphone, un favori comptant pour cinq appels. Selrak est plutôt content de l'aspect « récents ».
-- À regarder : le nombre d'appels compte, pas leur date ; les appels WhatsApp et les messages ne comptent pas, contrairement au principe « une personne » ; un favori jamais appelé est quand même proposé.
+### R55. Personnes proposées dans le panneau, suite — idée de Selrak, 01/01/2027
+Le choix actuel est validé, les trois dernières personnes au téléphone sont ajoutées ([spécification](SPECIFICATION.md), § 3.2). Reste, contraire au principe « une personne » :
+- Un appel passé **depuis WhatsApp** n'est connu de l'application par aucun moyen trouvé à ce jour.
+- Les appels WhatsApp ne comptent pas dans les « plus appelées », les messages nulle part. À décider.
 
 ### R46. Essais sur l'émulateur, suite — idée, 31/12/2026
 Les scénarios courants sont automatisés ([architecture](ARCHITECTURE.md), « Essais »). Reste, si l'usage le montre utile : écran d'accueil et widget, notification permanente et bouton « ⋯ », téléphone non silencieux (R45), appels en double pendant une communication, messages WhatsApp de groupe.
