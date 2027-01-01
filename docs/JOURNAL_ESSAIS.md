@@ -13,6 +13,10 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T30 | Relance, téléphone en sonnerie normale | Elle sonne, à un niveau croissant (corrigé, vu sur l'émulateur seulement : T53) |
 | T53 | VIP au 2ᵉ appel, sonnerie laissée 10 s au moins | Montée réelle de 10 à 100 % : départ bas voulu, maximum bien atteint à 10 s ? |
 | T55 | SMS et WhatsApp réels sous un laisser-passer dont le nom diffère du répertoire | Une seule vibration par message ; imité sur l'émulateur seulement |
+| T60 | Message normal dans un groupe Telegram, puis le groupe figure-t-il dans la liste ? | Jamais observé : nom, identifiant, auteur |
+| T61 | Mention dans un groupe WhatsApp, puis Telegram | Rien ne dit encore à quoi elle se reconnaît ; « mentions seulement » en dépend |
+| T62 | Appel de groupe WhatsApp, avec un laisser-passer pour ce groupe | Le nom du groupe est-il bien le titre de la notification ? Supposé seulement |
+| T63 | Message dans un groupe mis en sourdine, WhatsApp et Telegram | Publie-t-il une notification ? |
 | T20 | Deux accès au même nom, une réponse WhatsApp | Campagne finale. Attendu : le dernier activé s'applique |
 | T11b | A puis B sur la même ligne | Campagne finale. Demande un 2ᵉ téléphone |
 | T31 | Changer la sonnerie, redémarrer, appel VIP avant déverrouillage (ancienne sonnerie) ; déverrouiller, redémarrer, rappeler (nouvelle) | Campagne finale, une seule fois |

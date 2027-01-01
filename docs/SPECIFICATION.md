@@ -175,6 +175,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 - **Une personne de l'accès qui écrit dans un groupe** n'alerte pas, sauf option. Le rythme est alors compté sur ses messages à elle. L'option ne vaut pas pour les appels de groupe.
 - **Appels de groupe WhatsApp** : comme un appel ordinaire, pour un accès qui contient ce groupe et autorise les appels. Ils ne concernent jamais les VIP.
 - **Relance jusqu'à lecture** : comme pour une personne.
+- **Nom saisi à la main** : la casse, les accents, les symboles et les émojis ne comptent pas, et une faute de frappe est admise dans un mot d'au moins cinq lettres. Jamais sur un chiffre ni un mot court : « Classe 6A » n'est pas « Classe 6B ». Si deux groupes connus sont aussi proches, aucun n'est retenu ; un nom exact l'emporte toujours.
 - Les groupes vus dans une notification sont retenus un an, nom seul, sur le téléphone.
 - **Journal** : seuls les messages de groupe couverts par un accès sont notés ; ceux que le rythme fait taire ne sont que dans « Tout ».
 

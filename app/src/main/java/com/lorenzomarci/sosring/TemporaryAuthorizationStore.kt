@@ -103,6 +103,9 @@ class TemporaryAuthorizationStore(context: Context) {
     /** The groups seen in a notification for a year, offered in the panel. */
     val seenDiscussions: List<SeenDiscussion> get() = DiscussionCodec.decodeSeen(prefs.getString(KEY_SEEN, null))
 
+    /** The accesses, with the groups that the names typed by hand stand for. To decide, not to save. */
+    fun resolved(): List<TemporaryAuthorization> = TypedNames.resolve(all(), seenDiscussions.map { it.discussion })
+
     fun noteDiscussion(d: Discussion, now: Long) {
         val before = seenDiscussions
         val after = SeenDiscussions.seen(before, d, now)

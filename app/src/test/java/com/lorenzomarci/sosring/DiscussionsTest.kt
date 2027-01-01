@@ -107,6 +107,28 @@ class DiscussionsTest {
         assertTrue(EscalationPlan.isOverruled(p, listOf(a, access("b", DiscussionScope(all = true), start = 50)), 100, noNight))
     }
 
+    @Test fun aTypedNameForgivesSmallDifferences() {
+        fun found(typed: String, vararg seen: String) = TypedNames.resolve(Discussion(null, typed),
+            seen.mapIndexed { i, n -> Discussion(MessageApp.WHATSAPP, n, "id$i") }).id?.removePrefix("id")?.toInt()?.let { seen[it] }
+        assertEquals("⚽ Foot du jeudi !", found("foot du jeudi", "⚽ Foot du jeudi !", "Famille"))
+        assertEquals("Équipe-projet", found("equipe projet", "Équipe-projet"))
+        for (typo in listOf("Famile", "Famillle", "Fanille", "Famlile")) assertEquals(typo, "Famille", found(typo, "Famille", "Foot"))
+        assertEquals("two errors", null, found("Fanile", "Famille"))
+        assertEquals("digits count", null, found("Classe 6A", "Classe 6B"))
+        assertEquals(null, found("Promotion2024", "Promotion2025"))
+        assertEquals("short words count", null, found("Famille D", "Famille B"))
+        assertEquals("as close to both", null, found("Marine", "Marina", "Marino"))
+        assertEquals("the same letters win over an error", "Marine !", found("Marine", "Marina", "Marine !"))
+        assertEquals("only symbols", null, found("⚽", "🎵"))
+    }
+
+    @Test fun aTypedNameIsResolvedToDecide() {
+        val seen = listOf(foot, Discussion(MessageApp.WHATSAPP, "Famille", "id2"))
+        val a = access("a", DiscussionScope(listOf(Discussion(null, "famile"))))
+        assertEquals("a", find(TypedNames.resolve(listOf(a), seen), other))
+        assertEquals(null, find(TypedNames.resolve(listOf(a), seen)))
+    }
+
     @Test fun logAndConflicts() {
         val a = access("a", DiscussionScope(listOf(foot)), listOf(sam))
         assertEquals(listOf("Sam", "Foot"), EventLogPolicy.people(a))

@@ -335,7 +335,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
         // The user's own message in the group has no sender.
         val sender = (last?.getCharSequence("sender") ?: person?.name)?.toString()?.trim()?.ifEmpty { null } ?: return
         if (!store.isNewEvent(conversationHash, eventFingerprint)) return
-        val match = DiscussionPolicy.matchMessage(store.all(), now, group, sender, SmsVipResolver.numbersForSender(this, app, sender),
+        val match = DiscussionPolicy.matchMessage(store.resolved(), now, group, sender, SmsVipResolver.numbersForSender(this, app, sender),
             store.nightHours, latestMessageTime) ?: return
         val access = match.access
         val pace = match.paceKey(group)

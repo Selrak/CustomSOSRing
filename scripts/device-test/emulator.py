@@ -448,12 +448,13 @@ def group_discussions():
         return {"discussions": {"chosen": [{"app": "whatsapp", "name": n} for n in names], "minutes": 5, "messages": 3, **more}}
     nobody = {"people": []}
     post = lambda group, who="Zoé": message_alert(lambda: fake("message", id=f"g{group}", who=who, group=group))
-    app([], [access(90, **{**nobody, **scope("Foot")}), access(91, start=-2 * MIN, **scope(people=True))])
+    app([], [access(90, **{**nobody, **scope("Foot")}), access(91, start=-2 * MIN, **scope(people=True)), access(93, **{**nobody, **scope("equipe projt")})])
     check("groupe choisi", post("Foot"), VIBRATES)
     check("groupe non choisi", post("Famille"), SILENT)
     check("la même personne en direct", message_alert(lambda: fake("message", id="d1", who="Zoé")), SILENT)
     check("les deux messages suivants, puis le 3e", [post("Foot"), post("Foot"), post("Foot")], [SILENT, SILENT, VIBRATES])
     check("une personne autorisée aussi dans les groupes", post("Famille", "Ami91"), VIBRATES)
+    check("nom saisi à la main, avec une faute", post("⚽ Équipe projet"), VIBRATES)
     forward(6)
     check("cinq minutes plus tard", post("Foot"), VIBRATES)
     check("appel du groupe", whatsapp_call("Foot", group="1"), VIBRATES)

@@ -75,6 +75,7 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 ### Groupes de discussion
 - **Règles à part** (`DiscussionPolicy`) : un groupe n'est ni un nom ni un numéro. Les mêler à la reconnaissance des personnes aurait mis en jeu des règles éprouvées.
 - **Par identifiant de conversation, sinon par nom** : deux groupes peuvent porter le même nom, et un groupe être renommé. Un nom saisi à la main ou un appel n'a pas d'identifiant.
+- **Nom saisi rapproché à chaque décision, jamais remplacé dans l'accès** (`TypedNames`) : le vrai groupe peut n'apparaître qu'après un autre de nom voisin, et doit alors l'emporter.
 - **Rythme enregistré par activation de l'accès** : toucher de nouveau un raccourci repart de zéro.
 - **Appel de groupe** : le nom est lu dans le titre de la notification. Supposé, aucun n'a encore été observé.
 

@@ -271,7 +271,7 @@ class CallMonitorService : Service() {
         repeatCalls.onRinging(null)
         val store = TemporaryAuthorizationStore(this)
         val now = System.currentTimeMillis()
-        val list = store.all().filter { it.discussions.covers(group) }
+        val list = store.resolved().filter { it.discussions.covers(group) }
         val outcome = DiscussionPolicy.callAccess(list, now, group, store.nightHours)?.let { startTemporaryCallAlert(it, "") }
             ?: AlertOutcome(why = EventLogPolicy.whyNoCall(list, now) { true })
         val before = callEvent?.takeIf { it.ending == null }

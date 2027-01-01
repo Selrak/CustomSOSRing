@@ -79,6 +79,53 @@ object DiscussionPolicy {
     private val COUNT = Regex("\\s*\\(\\d+\\s+messages?\\)\\s*$", RegexOption.IGNORE_CASE)
 }
 
+/**
+ * A name typed by hand may differ from the real one: case, accents, symbols and emoji, or one typing
+ * error in a word of five letters or more. Never a digit nor a short word: "Classe 6A" is not "Classe
+ * 6B". It stands for the one seen group that is the closest; if two are as close, for none.
+ */
+object TypedNames {
+    private const val MIN_WORD = 5
+
+    private fun words(name: String): List<String> = TemporaryAuthorizationPolicy.normalizeName(name)
+        .replace(Regex("[^\\p{L}\\p{N}]+"), " ").trim().split(" ").filter { it.isNotEmpty() }
+
+    /** 0: the same words; 1: one typing error; null: another name. */
+    private fun distance(a: String, b: String): Int? {
+        val x = words(a)
+        val y = words(b)
+        if (x.isEmpty() || y.isEmpty()) return null
+        if (x.joinToString("") == y.joinToString("")) return 0
+        if (x.size != y.size) return null
+        val (p, q) = x.zip(y).filter { (p, q) -> p != q }.singleOrNull() ?: return null
+        return if (minOf(p.length, q.length) >= MIN_WORD && oneError(p, q)) 1 else null
+    }
+
+    /** One letter added, missing, replaced, or two neighbours swapped. */
+    private fun oneError(a: String, b: String): Boolean {
+        val start = a.commonPrefixWith(b).length
+        val end = a.drop(start).commonSuffixWith(b.drop(start)).length
+        val x = a.substring(start, a.length - end)
+        val y = b.substring(start, b.length - end)
+        return (x + y).none(Char::isDigit) && ((x.length <= 1 && y.length <= 1) || (x.length == 2 && x == y.reversed()))
+    }
+
+    fun resolve(typed: Discussion, seen: List<Discussion>): Discussion {
+        if (typed.id != null) return typed
+        val sameApp = seen.filter { typed.app == null || it.app == typed.app }
+        sameApp.firstOrNull { it.isSame(typed) }?.let { return typed }   // Exact: also holds for a later group of that name.
+        val close = sameApp.mapNotNull { d -> distance(typed.name, d.name)?.let { d to it } }
+        val best = close.minOfOrNull { it.second } ?: return typed
+        return close.filter { it.second == best }.map { it.first }.distinctBy { it.id ?: it.name }.singleOrNull() ?: typed
+    }
+
+    /** For deciding only, never saved: the right group may be seen later, and then wins. */
+    fun resolve(list: List<TemporaryAuthorization>, seen: List<Discussion>): List<TemporaryAuthorization> = list.map { a ->
+        if (a.discussions.chosen.all { it.id != null }) a
+        else a.copy(discussions = a.discussions.copy(chosen = a.discussions.chosen.map { resolve(it, seen) }))
+    }
+}
+
 /** A group seen in a notification, offered in the panel. */
 data class SeenDiscussion(val discussion: Discussion, val seenAt: Long)
 

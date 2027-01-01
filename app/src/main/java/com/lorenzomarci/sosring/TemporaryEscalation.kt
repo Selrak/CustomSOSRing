@@ -68,7 +68,7 @@ object TemporaryEscalation {
             cancel(context, "reached 100 %", EventReason.MAX_REACHED)
             return
         }
-        if (EscalationPlan.isOverruled(pending, store.all(), now, night,
+        if (EscalationPlan.isOverruled(pending, if (pending.discussion == null) store.all() else store.resolved(), now, night,
                 nameNumbers = SmsVipResolver.numbersForSender(context, pending.app, pending.senderName))) {
             Log.i(TAG, "Escalating reminder: minute $elapsed silent, another access applies")
             EventLog.add(context, event(pending, EventKind.REMINDER).copy(why = EventReason.OVERRULED, volume = volume))
