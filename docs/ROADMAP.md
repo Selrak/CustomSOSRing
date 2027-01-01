@@ -12,11 +12,18 @@ Chaque entrée dit d'où elle vient : **idée** (demande de Selrak) ou **constat
 L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste :
 
 - **R18.4 Heures de nuit reprises d'Android** : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
-- **R18.6 « Tout le monde », appels des autres applications** : à étudier application par application, en dernier. Appels WhatsApp : voir R37. Groupes : voir R19.
+- **R18.6 « Tout le monde », appels des autres applications** : à étudier application par application, en dernier. Voir R37. Groupes : voir R19.
 
-### R37. Appels WhatsApp, suite — idée, 31/12/2026
-Un appel WhatsApp compte comme un appel standard ([spécification](SPECIFICATION.md), § 2.1). Reste :
-- **Une option dans « Plus de réglages » pour les distinguer** : à préciser, par exemple les ignorer dans un laisser-passer donné.
+### R37. Tout appel et tout message, quelle que soit l'application — demande de Selrak, 01/01/2027
+Principe dans la [spécification](SPECIFICATION.md), § 1. Pas d'option pour distinguer les appels WhatsApp : abandonnée. Restent les écarts :
+- **Appels Telegram et d'autres applications** : notés au journal, sans compter ni alerter. À observer d'abord sur le téléphone : ce qu'Android et la notification en disent.
+- **Messages d'autres applications** que WhatsApp, SMS/RCS et Telegram : ignorés. À préciser : lesquelles servent vraiment.
+- **Nom différent selon l'application** : une personne dont le nom Telegram ou WhatsApp n'est ni celui du répertoire ni celui de l'accès n'est pas reconnue, sauf si l'application affiche son numéro.
+
+Les groupes restent à part : R19, R35, R47.
+
+### R51. VIP à plusieurs numéros : une seule personne — constat, 01/01/2027
+Un appel de son premier numéro puis un appel du second ne font pas deux appels, car le compte se fait par numéro. Contraire au principe « une personne ». Touche au compteur des VIP : mêmes précautions que R39.
 
 ### R45. VIP vers le compte WhatsApp inactif, téléphone non silencieux — défaut, 31/12/2026
 Quand le téléphone n'est pas en silencieux, l'application laisse sonner le système. Mais pour le compte inactif, WhatsApp ne semble jouer qu'un son de notification, bref : un VIP pourrait ne pas réveiller. À confirmer par un essai, puis décider si l'application sonne elle-même dans ce cas.
@@ -26,7 +33,7 @@ Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas ri
 - **Risque de code limité** : le seuil se décide en un seul endroit et le compteur va déjà jusqu'à 4. Une valeur illisible retombe sur « dès le 1ᵉʳ appel », donc du côté sûr. Mais plusieurs écrans supposent qu'il n'existe que deux choix, et l'alerte avant déverrouillage, qui utilise le même compteur, ne le garde qu'en mémoire.
 - **Risque d'usage plus sérieux** : à 3 appels, un VIP pressé doit rappeler deux fois dans la même fenêtre, qui part du 1ᵉʳ appel. Le compte repart de zéro si un réglage ou l'heure du téléphone change, si l'application est tuée pendant un appel, ou si un appel est décroché. Plus le seuil est haut, plus une alerte peut manquer.
 - Proposition : 1, 2 ou 3 appels, pas plus ; avertissement au choix de 3 ; les deux modes actuels et leurs tests inchangés ; essais réels T2 et T6 refaits, puis les mêmes à 3 appels, avant toute fusion.
-- À préciser : réglage général, VIP par VIP, ou les deux ; à faire avant ou après R37, qui touche au même compteur.
+- À préciser : réglage général, VIP par VIP, ou les deux ; à faire avant ou après R51, qui touche au même compteur.
 
 ## Priorité moyenne
 

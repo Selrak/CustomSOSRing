@@ -11,8 +11,16 @@ Deux mécanismes distincts :
 | | VIP | Accès temporaire |
 |---|---|---|
 | Pour qui | Quelques proches, en permanence | N'importe quel contact, pour un temps |
-| Ce qui passe | Appels cellulaires seulement | Appels et messages, chacun pouvant être coupé |
+| Ce qui passe | Appels seulement | Appels et messages, chacun pouvant être coupé |
 | Force de l'alerte | Alerte d'urgence | Alerte modérée, avec relance croissante en option |
+
+### Principe : une personne, un appel, un message
+
+- **Une personne** reste la même, qu'on la reconnaisse à son numéro, à sa fiche de contact ou à son nom dans WhatsApp ou Telegram.
+- **Un appel** est un appel : ordinaire, WhatsApp, Telegram ou autre, sur l'une ou l'autre carte SIM. Les gens s'en servent indifféremment.
+- **Un message** est un message : SMS, RCS, WhatsApp, Telegram ou autre, sur l'une ou l'autre carte SIM.
+
+Aucun réglage ne distingue donc les applications. Là où l'application n'y arrive pas encore, c'est dit plus bas, et à faire dans la [roadmap](ROADMAP.md) (R37, R51).
 
 ### Vocabulaire
 
