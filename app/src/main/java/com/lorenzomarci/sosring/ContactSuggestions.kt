@@ -1,6 +1,8 @@
 package com.lorenzomarci.sosring
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.provider.CallLog
 import android.provider.ContactsContract.CommonDataKinds.Phone
 import android.util.Log
@@ -28,14 +30,22 @@ object ContactSuggestions {
 
     /** The [RECENT] last different people on the phone, after the others, if not already among them. Unknown numbers included. */
     fun withRecent(ranked: List<AccessPerson>, book: List<BookContact>, calls: List<RecentCall>): List<AccessPerson> {
-        val recent = calls.sortedByDescending { it.at }.mapNotNull { c ->
-            val number = c.number?.takeIf { n -> n.any(Char::isDigit) }
-            val known = if (number != null) book.firstOrNull { b -> b.numbers.any { key(it) == key(number) } }
-                else c.name?.let { n -> book.firstOrNull { same(it.name, n) } }
-            known?.let { AccessPerson(it.name, it.numbers) } ?: number?.let { AccessPerson("", listOf(it)) }
+        // The phone book is read once, not once per call, and the calls only until three people are found.
+        val byNumber = HashMap<String, BookContact>()
+        val byName = HashMap<String, BookContact>()
+        book.forEach { c ->
+            c.numbers.forEach { byNumber.putIfAbsent(key(it), c) }
+            byName.putIfAbsent(TemporaryAuthorizationPolicy.normalizeName(c.name), c)
         }
-        return ranked + recent.fold(emptyList<AccessPerson>()) { kept, p -> if (kept.any { samePerson(it, p) }) kept else kept + p }
-            .take(RECENT).filter { p -> ranked.none { samePerson(it, p) } }
+        val recent = mutableListOf<AccessPerson>()
+        for (c in calls.sortedByDescending { it.at }) {
+            val number = c.number?.takeIf { n -> n.any(Char::isDigit) }
+            val known = if (number != null) byNumber[key(number)] else c.name?.let { byName[TemporaryAuthorizationPolicy.normalizeName(it)] }
+            val person = known?.let { AccessPerson(it.name, it.numbers) } ?: number?.let { AccessPerson("", listOf(it)) } ?: continue
+            if (recent.none { samePerson(it, person) }) recent += person
+            if (recent.size == RECENT) break
+        }
+        return ranked + recent.filter { p -> ranked.none { samePerson(it, p) } }
     }
 
     private fun same(a: String, b: String) = TemporaryAuthorizationPolicy.normalizeName(a).let { it.isNotEmpty() && it == TemporaryAuthorizationPolicy.normalizeName(b) }
@@ -45,11 +55,26 @@ object ContactSuggestions {
 
     private fun key(number: String) = PhoneUtils.normalize(number).takeLast(9)
 
+    /** What was found last, kept in memory only, so that the panel shows it at once. */
+    @Volatile var latest: List<AccessPerson> = emptyList()
+        private set
+
+    /** Reads again; [done] on the main thread. Called by the home screen, before the panel needs it, then by the panel. */
+    fun refresh(context: Context, used: List<AccessPerson>, done: (List<AccessPerson>) -> Unit = {}) {
+        val app = context.applicationContext
+        EventLog.read(app) { log ->
+            Thread {
+                latest = load(app, used, log)
+                Handler(Looper.getMainLooper()).post { done(latest) }
+            }.start()
+        }
+    }
+
     /**
      * Slow: not on the main thread. [log]: our event log. Android's has only some of the missed WhatsApp
      * calls; nothing tells of those made from WhatsApp.
      */
-    fun load(context: Context, used: List<AccessPerson>, log: List<LogEvent>): List<AccessPerson> = try {
+    private fun load(context: Context, used: List<AccessPerson>, log: List<LogEvent>): List<AccessPerson> = try {
         val rows = mutableMapOf<Long, BookContact>()
         context.contentResolver.query(Phone.CONTENT_URI, arrayOf(Phone.CONTACT_ID, Phone.DISPLAY_NAME, Phone.NUMBER, Phone.STARRED),
             null, null, null)?.use { c ->

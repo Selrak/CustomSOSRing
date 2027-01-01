@@ -93,6 +93,7 @@ class HomeFragment : Fragment() {
         startMonitoring()
         ContactPhotos.forgetOthers(requireContext())
         loadPhotos(again = true)
+        ContactSuggestions.refresh(requireContext(), store.usedPeople())
         clock.post(tick)
     }
 
