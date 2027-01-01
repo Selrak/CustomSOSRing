@@ -18,7 +18,16 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste 
 Un appel de son premier numéro puis un appel du second ne font pas deux appels, car le compte se fait par numéro. Contraire au principe « une personne ». Touche au compteur des VIP : mêmes précautions que R39.
 
 ### R19. Groupes de discussion WhatsApp et Telegram — demande de Selrak, 01/01/2027
-Tous les groupes sont ignorés aujourd'hui. Pouvoir en choisir un dans un laisser-passer ou un raccourci, comme une personne ; Selrak a un groupe Telegram actif en tête (R35, réunie ici). Telegram n'a jamais été essayé sur le téléphone. À vérifier d'abord : ce que contient la notification d'un groupe (nom, identifiant stable, auteur, mention). À préciser : comment choisir le groupe, tout message ou seulement les mentions, rythme des alertes d'un groupe actif, « Tout le monde », message de groupe d'une personne en laisser-passer.
+Tous les groupes sont ignorés aujourd'hui. Selrak a un groupe Telegram actif en tête (R35, réunie ici). **Décidé le 01/01/2027** :
+- **Choisir un groupe** dans le panneau d'un laisser-passer ou d'un raccourci, parmi ceux dont une notification est arrivée depuis un an.
+- **Quels messages** : tous, ou seulement les mentions ; au choix.
+- **Rythme** : après une alerte, la suivante vient au bout de 5 minutes ou de 10 messages. Deux réglages, actifs au départ avec ces valeurs.
+- **« Tout le monde »** n'inclut pas les groupes ; une option « Tous les groupes de discussion » les ajoute.
+- **Une personne en laisser-passer qui écrit dans un groupe** n'alerte pas ; une option dans « Plus de réglages » le permet.
+- **Relance jusqu'à lecture** : possible, désactivée au départ.
+- **Appels de groupe** : comme les autres appels, selon ce que le laisser-passer autorise, appels ou messages.
+
+Vu sur le S25 : une notification de groupe WhatsApp est marquée comme telle, avec un identifiant et des messages séparés. À vérifier : Telegram, jamais observé ; comment reconnaître une mention ; ce que dit la notification d'un appel de groupe. Limite connue : un groupe mis en sourdine dans sa messagerie ne publie pas de notification, donc ne peut ni être proposé ni alerter.
 
 ### R45. VIP vers le compte WhatsApp inactif, téléphone non silencieux — défaut, 31/12/2026
 Quand le téléphone n'est pas en silencieux, l'application laisse sonner le système. Mais pour le compte inactif, WhatsApp ne semble jouer qu'un son de notification, bref : un VIP pourrait ne pas réveiller. À confirmer par un essai, puis décider si l'application sonne elle-même dans ce cas.
