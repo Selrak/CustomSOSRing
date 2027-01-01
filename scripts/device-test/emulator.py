@@ -602,7 +602,8 @@ def group_shortcuts():
     same = lambda: until(lambda: 'text="vibrates · until tonight"' in screen(), 10)
     check("jusqu'à ce soir : avant", same(), True)
     check("touché", touch('text="Ami60"'), True)
-    check("il est en cours, avec l'heure", until(lambda: re.search(r'text="vibrates until \d', screen()) is not None, 10), True)
+    # After 11 PM, tonight is tomorrow: the day comes before the hour.
+    check("il est en cours, avec l'heure", until(lambda: re.search(r'text="vibrates until (?:\w{3} )?\d', screen()) is not None, 10), True)
     check("le raccourci dit toujours « ce soir »", same(), True)
     check("prolongé", touch('text="\\+30 min"'), True)
     check("il donne la nouvelle heure", until(lambda: "until tonight" not in screen(), 10), True)
