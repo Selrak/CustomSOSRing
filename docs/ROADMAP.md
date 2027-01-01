@@ -48,6 +48,12 @@ Les groupes sont ignorés aujourd'hui. « Tout le monde » pourrait légitimemen
 ### R35. Groupe Telegram accepté comme un contact — idée, 31/12/2026
 Pouvoir choisir un groupe Telegram dans un laisser-passer ou un raccourci ; Selrak en a un en tête. Aujourd'hui, tous les groupes sont ignorés et Telegram n'a jamais été essayé sur le téléphone. À vérifier d'abord : ce que contient la notification d'un groupe (nom, identifiant stable, auteur). À préciser : comment choisir le groupe, qui n'est pas dans le répertoire (proposition : parmi les groupes dont une notification est arrivée) ; tout message du groupe, ou seulement une mention ? À étudier avec R19.
 
+### R49. Plusieurs pages dans le widget — idée de Selrak, 01/01/2027
+Quand il y a trop de raccourcis pour la hauteur du widget, ceux en trop n'y apparaissent pas. Les répartir en pages, si possible. À vérifier : tirer de côté change probablement la page de l'écran d'accueil d'Android ; pistes : boutons « ‹ › », ou liste à faire défiler vers le bas.
+
+### R50. Beaucoup de raccourcis sur l'accueil — idée de Selrak, 01/01/2027
+Tous les raccourcis s'affichent et repoussent « En cours » vers le bas. Éventuellement des pages, comme pour le widget (R49), ou un autre mécanisme : à méditer.
+
 ### R5. Revue des écrans — idée, 20/12/2026
 L'accueil et le panneau sont refaits. Reste :
 - passer les préférences en revue, avec la règle de concision ;
