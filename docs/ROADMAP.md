@@ -12,11 +12,22 @@ Chaque entrée dit d'où elle vient : **idée** (demande de Selrak) ou **constat
 L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste :
 
 - **R18.4 Heures de nuit reprises d'Android** : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
-- **R18.6 « Tout le monde », appels des autres applications** : à étudier application par application, en dernier. Appels WhatsApp : voir R37. Groupes : voir R19.
+- **R18.6 « Tout le monde », appels des autres applications** : à étudier application par application, en dernier. Voir R37. Groupes : voir R19.
 
-### R37. Appels WhatsApp, suite — idée, 31/12/2026
-Un appel WhatsApp compte comme un appel standard ([spécification](SPECIFICATION.md), § 2.1). Reste :
-- **Une option dans « Plus de réglages » pour les distinguer** : à préciser, par exemple les ignorer dans un laisser-passer donné.
+### R51. VIP à plusieurs numéros : une seule personne — constat, 01/01/2027
+Un appel de son premier numéro puis un appel du second ne font pas deux appels, car le compte se fait par numéro. Contraire au principe « une personne ». Touche au compteur des VIP : mêmes précautions que R39.
+
+### R19. Groupes de discussion WhatsApp et Telegram — demande de Selrak, 01/01/2027
+Tous les groupes sont ignorés aujourd'hui. Selrak a un groupe Telegram actif en tête (R35, réunie ici). **Décidé le 01/01/2027** :
+- **Choisir un groupe** dans le panneau d'un laisser-passer ou d'un raccourci, parmi ceux dont une notification est arrivée depuis un an.
+- **Quels messages** : tous, ou seulement les mentions ; au choix.
+- **Rythme** : après une alerte, la suivante vient au bout de 5 minutes ou de 10 messages. Deux réglages, actifs au départ avec ces valeurs.
+- **« Tout le monde »** n'inclut pas les groupes ; une option « Tous les groupes de discussion » les ajoute.
+- **Une personne en laisser-passer qui écrit dans un groupe** n'alerte pas ; une option dans « Plus de réglages » le permet.
+- **Relance jusqu'à lecture** : possible, désactivée au départ.
+- **Appels de groupe** : comme les autres appels, selon ce que le laisser-passer autorise, appels ou messages.
+
+Vu sur le S25 : une notification de groupe WhatsApp est marquée comme telle, avec un identifiant et des messages séparés. À vérifier : Telegram, jamais observé ; comment reconnaître une mention ; ce que dit la notification d'un appel de groupe. À vérifier aussi : un groupe mis en sourdine dans sa messagerie ne publie sans doute pas de notification ; il ne pourrait alors ni être proposé ni alerter.
 
 ### R45. VIP vers le compte WhatsApp inactif, téléphone non silencieux — défaut, 31/12/2026
 Quand le téléphone n'est pas en silencieux, l'application laisse sonner le système. Mais pour le compte inactif, WhatsApp ne semble jouer qu'un son de notification, bref : un VIP pourrait ne pas réveiller. À confirmer par un essai, puis décider si l'application sonne elle-même dans ce cas.
@@ -26,7 +37,7 @@ Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas ri
 - **Risque de code limité** : le seuil se décide en un seul endroit et le compteur va déjà jusqu'à 4. Une valeur illisible retombe sur « dès le 1ᵉʳ appel », donc du côté sûr. Mais plusieurs écrans supposent qu'il n'existe que deux choix, et l'alerte avant déverrouillage, qui utilise le même compteur, ne le garde qu'en mémoire.
 - **Risque d'usage plus sérieux** : à 3 appels, un VIP pressé doit rappeler deux fois dans la même fenêtre, qui part du 1ᵉʳ appel. Le compte repart de zéro si un réglage ou l'heure du téléphone change, si l'application est tuée pendant un appel, ou si un appel est décroché. Plus le seuil est haut, plus une alerte peut manquer.
 - Proposition : 1, 2 ou 3 appels, pas plus ; avertissement au choix de 3 ; les deux modes actuels et leurs tests inchangés ; essais réels T2 et T6 refaits, puis les mêmes à 3 appels, avant toute fusion.
-- À préciser : réglage général, VIP par VIP, ou les deux ; à faire avant ou après R37, qui touche au même compteur.
+- À préciser : réglage général, VIP par VIP, ou les deux ; à faire avant ou après R51, qui touche au même compteur.
 
 ## Priorité moyenne
 
@@ -38,12 +49,6 @@ L'ouverture et la fermeture sont un peu sèches. À l'ouverture, les boutons sem
 
 ### R21. Quitter SOS Ring pour notre propre application — idée, 31/12/2026
 Un jour, peut-être, si notre spécification s'éloigne trop de la sienne. La raison d'avoir choisi SOS Ring comme base était son expérience : des VIP qui passent **vraiment** toutes les barrières d'Android et sonnent vraiment. C'est donc ce savoir-faire, consigné dans [l'architecture](ARCHITECTURE.md) et le [journal](JOURNAL_ESSAIS.md), qu'il faudrait emporter et réessayer sur le téléphone.
-
-### R19. Groupes WhatsApp — idée, 31/12/2026
-Les groupes sont ignorés aujourd'hui. « Tout le monde » pourrait légitimement les inclure. Mis de côté par Selrak ; à décider : inclus ou non dans « Tout le monde », et accès pour un groupe précis.
-
-### R35. Groupe Telegram accepté comme un contact — idée, 31/12/2026
-Pouvoir choisir un groupe Telegram dans un laisser-passer ou un raccourci ; Selrak en a un en tête. Aujourd'hui, tous les groupes sont ignorés et Telegram n'a jamais été essayé sur le téléphone. À vérifier d'abord : ce que contient la notification d'un groupe (nom, identifiant stable, auteur). À préciser : comment choisir le groupe, qui n'est pas dans le répertoire (proposition : parmi les groupes dont une notification est arrivée) ; tout message du groupe, ou seulement une mention ? À étudier avec R19.
 
 ### R49. Plusieurs pages dans le widget — idée de Selrak, 01/01/2027
 Quand il y a trop de raccourcis pour la hauteur du widget, ceux en trop n'y apparaissent pas. Les répartir en pages, si possible. À vérifier : tirer de côté change probablement la page de l'écran d'accueil d'Android ; pistes : boutons « ‹ › », ou liste à faire défiler vers le bas.
@@ -80,6 +85,12 @@ Prévu dans la spec d'origine, jamais réalisé. Aujourd'hui il faut lire le mes
 - **Test manquant** : rien ne vérifie que l'heure de fin d'appel arrive au moteur, dont dépend la garde de 2 s.
 
 ## Priorité basse
+
+### R37. Appels et messages d'autres applications — constat, 01/01/2027
+Écarts avec le principe de la [spécification](SPECIFICATION.md), § 1. Priorité basse : les proches de Selrak n'utilisent que les appels ordinaires, WhatsApp et les SMS.
+- **Appels Telegram et d'autres applications** : notés au journal, sans compter ni alerter.
+- **Messages d'autres applications** que WhatsApp, SMS/RCS et Telegram : ignorés.
+- **Nom différent selon l'application** : une personne dont le nom affiché n'est ni celui du répertoire ni celui de l'accès n'est pas reconnue, sauf si l'application affiche son numéro.
 
 ### R11. Proposer un accès à l'arrivée d'un message — idée, 20/12/2026
 Une notification de l'application quand un contact non autorisé écrit, avec « Faire vibrer pour ce contact pendant 30 min ». À évaluer à l'usage. Ne pas notifier chaque message ; désactivable.
