@@ -21,7 +21,7 @@ Un appel de son premier numéro puis un appel du second ne font pas deux appels,
 Le moteur est fait ([spécification](SPECIFICATION.md), § 3.11), sans effet tant que le panneau ne propose pas les groupes. Décidé :
 - **Panneau** d'un laisser-passer ou d'un raccourci : choisir un groupe parmi ceux vus depuis un an, ou « Tous les groupes de discussion ». Les groupes se mêlent aux personnes.
 - **« Plus de réglages »** : le rythme, et « tous les messages » ou « mentions seulement », visibles seulement avec un groupe ; « aussi dans les groupes » pour les personnes.
-- **Prévenir à la création**, dès qu'un groupe est choisi : « Ne doit pas être en sourdine dans WhatsApp ». L'application ne peut pas savoir s'il l'est.
+- **Prévenir à la création**, livré en même temps que le choix d'un groupe, jamais après : dès qu'un groupe est choisi : « Ne doit pas être en sourdine dans WhatsApp ». L'application ne peut pas savoir s'il l'est.
 - **Saisir le nom du groupe à la main**, sans attendre une notification.
 
 Reste :
