@@ -45,7 +45,9 @@ data class AccessShortcut(
     val messageAlert: TemporaryMessageAlert,
     val callMode: TemporaryCallMode,
     val escalation: EscalationSettings? = null,
-    val end: ShortcutEnd
+    val end: ShortcutEnd,
+    /** As in [TemporaryAuthorization]. */
+    val groupName: String? = null
 )
 
 enum class AccessState { RUNNING, PLANNED, ENDED, STOPPED }
@@ -160,7 +162,8 @@ object TemporaryAccessRules {
             untilDay = end is ShortcutEnd.Days || end is ShortcutEnd.Weekday,
             exceptNight = (end is ShortcutEnd.Days && end.exceptNight) || (end is ShortcutEnd.Weekday && end.exceptNight),
             untilNight = end == ShortcutEnd.Tonight,
-            shortcutId = shortcut.id
+            shortcutId = shortcut.id,
+            groupName = shortcut.groupName
         )
         // The ended access of this shortcut would only repeat it in the list.
         return list.filterNot { it.shortcutId == shortcut.id && !isCurrent(it, now) } + access
@@ -193,9 +196,11 @@ object TemporaryAccessRules {
             (duration(a) == duration(b) || a.endMillis?.let(::minutes) == b.endMillis?.let(::minutes)) &&
             a.apps == b.apps && a.messageAlert == b.messageAlert && a.callMode == b.callMode &&
             a.escalation == b.escalation && a.exceptNight == b.exceptNight && a.everyone == b.everyone &&
-            a.people.size == b.people.size && a.people.all { p -> b.people.any { samePerson(p, it) } } &&
-            b.people.all { p -> a.people.any { samePerson(p, it) } }
+            samePeople(a.people, b.people)
     }
+
+    fun samePeople(a: List<AccessPerson>, b: List<AccessPerson>): Boolean =
+        a.size == b.size && a.all { p -> b.any { samePerson(p, it) } } && b.all { p -> a.any { samePerson(p, it) } }
 
     /** Both apply to someone, for calls or for messages, and would treat them differently. */
     fun inConflict(a: TemporaryAuthorization, b: TemporaryAuthorization): Boolean {

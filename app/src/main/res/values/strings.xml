@@ -217,6 +217,7 @@
     <string name="access_activate">Activate</string>
     <string name="access_stop">Stop</string>
     <string name="access_ended">ended</string>
+    <string name="group_name">Group name (optional)</string>
     <string name="access_stopped">stopped</string>
     <string name="error_nobody">Choose at least one person.</string>
     <string name="error_nothing_allowed">Allow calls or messages.</string>

@@ -39,7 +39,7 @@ class ShortcutWidget : AppWidgetProvider() {
         store.save(after)
         after.firstOrNull { it.shortcutId == shortcutId && (it.stoppedMillis == now || it.activatedMillis == now) }?.let {
             if (it.stoppedMillis != null) TemporaryEscalation.accessStopped(context, it.id)
-            Toast.makeText(context, AccessLabels.names(context, it.people, it.everyone) + " " +
+            Toast.makeText(context, AccessLabels.names(context, it) + " " +
                 if (it.stoppedMillis != null) context.getString(R.string.access_stopped) else AccessLabels.running(context, it, now),
                 Toast.LENGTH_SHORT).show()
         }
@@ -98,7 +98,7 @@ class ShortcutWidget : AppWidgetProvider() {
                 pair.forEach { s ->
                     val running = accesses.firstOrNull { it.shortcutId == s.id && TemporaryAuthorizationPolicy.isActive(it, now) }
                     val tile = RemoteViews(pkg, if (running == null) R.layout.widget_tile else R.layout.widget_tile_on)
-                    tile.setTextViewText(R.id.tileTitle, AccessLabels.names(context, s.people, s.everyone))
+                    tile.setTextViewText(R.id.tileTitle, AccessLabels.names(context, s))
                     tile.setTextViewText(R.id.tileDetail, running?.let { AccessLabels.running(context, it, now) } ?: AccessLabels.shortcut(context, s))
                     tile.setOnClickPendingIntent(R.id.tile, PendingIntent.getBroadcast(context, 0,
                         Intent(context, ShortcutWidget::class.java).setAction(ACTION_TAP).setData(Uri.fromParts("shortcut", s.id, null)), FLAGS))

@@ -74,7 +74,7 @@ object EventLogPolicy {
     }
 
     fun people(a: TemporaryAuthorization): List<String> =
-        if (a.everyone) listOf(EVERYONE) else a.people.map { safeName(it.name) ?: UNNAMED }
+        if (a.everyone) listOf(EVERYONE) else safeName(a.groupName)?.let(::listOf) ?: a.people.map { safeName(it.name) ?: UNNAMED }
 
     /** The short view: everything but the messages that concern no VIP and no access. */
     fun isEssential(e: LogEvent): Boolean =

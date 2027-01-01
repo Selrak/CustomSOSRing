@@ -148,6 +148,14 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 - **Balayée**, elle revient au bout de 5 minutes s'il y a un accès en cours, et tout de suite si un accès démarre. Avec des VIP seulement, elle reste absente jusqu'au prochain accès ou redémarrage de la surveillance. La surveillance continue dans tous les cas.
 - Si le téléphone masque le contenu sur l'écran verrouillé, seuls les nombres sont visibles, pas les noms.
 
+### 3.10 Nommer un groupe
+
+- À partir de **deux personnes**, le panneau d'un accès ou d'un raccourci propose un « Nom du groupe », facultatif.
+- **Le nom remplace ceux des personnes** partout : accueil, accès finis, notification, widget. Le panneau montre toujours qui est dedans.
+- **Il suit les personnes** : si exactement les mêmes sont réunies ailleurs, le nom s'y affiche aussi. Le renommer ou l'effacer vaut partout.
+- **Ajouter ou retirer quelqu'un** en modifiant un raccourci lui laisse son nom ; un accès déjà lancé garde ses personnes d'origine et le même nom. Taper un autre nom en même temps crée un autre groupe.
+- **Journal** : le nom du groupe pour l'accès, toujours celui de la personne pour un appel ou un message. Un évènement déjà noté garde le nom du moment.
+
 ## 4. Pause et nuit
 
 ### 4.1 Pause
@@ -164,7 +172,7 @@ Réglable dans les préférences, 23 h à 7 h par défaut. Elle sert à « sauf 
 
 - Redémarre seule après un redémarrage du téléphone, une mise à jour ou un arrêt par le système. Une notification permanente indique qu'elle surveille. Si Android refuse de la relancer, une notification « Surveillance arrêtée » le dit ; la toucher ouvre l'application, ce qui relance la surveillance.
 - L'accueil signale une autorisation manquante, l'économie de batterie et le retrait automatique des autorisations, avec un bouton pour corriger.
-- Sauvegarde et restauration chiffrées des réglages et des VIP. Les accès temporaires, les raccourcis, la nuit et le journal (§ 5.1) n'en font pas partie.
+- Sauvegarde et restauration chiffrées des réglages et des VIP. Les accès temporaires, les raccourcis, les noms de groupes, la nuit et le journal (§ 5.1) n'en font pas partie.
 - S'installe à côté du SOS Ring officiel.
 - Un seul écran d'accueil ; les préférences sont derrière la roue dentée. Français et anglais, selon la langue du téléphone. Thèmes clair et sombre, quatre palettes.
 - Confidentialité : ni compte, ni publicité, ni suivi, **ni accès à Internet, à la position ou à l'appareil photo**. Le texte des messages n'est pas enregistré. La photo WhatsApp d'une personne présente dans un accès, un raccourci ou les VIP est gardée sur le téléphone, puis effacée quand la personne n'y est plus.

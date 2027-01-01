@@ -65,7 +65,9 @@ data class TemporaryAuthorization(
     /** "Until tonight": ends when the night starts, and follows that setting until extended by hand. */
     val untilNight: Boolean = false,
     /** The shortcut that started it, if any. */
-    val shortcutId: String? = null
+    val shortcutId: String? = null,
+    /** The name given to these people together. Not saved here: the store finds it at each reading. */
+    val groupName: String? = null
 ) {
     /** One person, possibly with several numbers. */
     constructor(
@@ -317,14 +319,17 @@ object TemporaryAuthorizationCodec {
         emptyList()
     }
 
-    private fun people(list: List<AccessPerson>) = JSONArray().apply {
+    fun people(list: List<AccessPerson>) = JSONArray().apply {
         list.forEach { put(JSONObject().put("name", it.name).put("numbers", JSONArray(it.numbers))) }
     }
 
     /** Before 31/12/2026 an access had one person, in "name" and "numbers" (or "number" before 20/12/2026). */
     private fun people(o: JSONObject): List<AccessPerson> =
-        o.optJSONArray("people")?.let { p -> (0 until p.length()).mapNotNull { p.optJSONObject(it) }.map { AccessPerson(it.optString("name"), numbers(it)) } }
+        o.optJSONArray("people")?.let(::people)
             ?: listOf(AccessPerson(o.optString("name"), numbers(o)))
+
+    fun people(list: JSONArray): List<AccessPerson> =
+        (0 until list.length()).mapNotNull { list.optJSONObject(it) }.map { AccessPerson(it.optString("name"), numbers(it)) }
 
     private fun numbers(o: JSONObject): List<String> =
         o.optJSONArray("numbers")?.let { n -> (0 until n.length()).map { n.optString(it) } }?.filter { it.isNotBlank() }

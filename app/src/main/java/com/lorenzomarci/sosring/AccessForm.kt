@@ -31,7 +31,9 @@ data class AccessDraft(
     val reminder: Boolean = false,
     val reminderDuration: Int? = 30,
     val reminderFrequency: Int? = 5,
-    val afterMaximum: AfterMaximum? = null
+    val afterMaximum: AfterMaximum? = null,
+    /** Null: not touched. Blank: these people no longer have a name together. */
+    val groupName: String? = null
 )
 
 enum class DraftError { NOBODY, NOTHING_ALLOWED, NUMBER_FOR_CALLS, REMINDER, DATES }

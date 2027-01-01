@@ -220,7 +220,7 @@ class HomeFragment : Fragment() {
                 val running = accesses.firstOrNull { it.shortcutId == s.id && TemporaryAuthorizationPolicy.isActive(it, now) }
                 ItemShortcutBinding.inflate(layoutInflater, line, true).apply {
                     disc(s.people, s.everyone).let { shortcutPhoto.setImageBitmap(it); shortcutPhoto.isVisible = it != null }
-                    shortcutTitle.text = AccessLabels.names(requireContext(), s.people, s.everyone)
+                    shortcutTitle.text = AccessLabels.names(requireContext(), s)
                     shortcutDetail.text = running?.let { AccessLabels.running(requireContext(), it, now) }
                         ?: AccessLabels.shortcut(requireContext(), s)
                     if (running != null) {
@@ -249,7 +249,7 @@ class HomeFragment : Fragment() {
             rowNumber.text = line.number?.toString().orEmpty()
             disc(a.people, a.everyone)?.let(rowPhoto::setImageBitmap)
             if (!current) rowPhoto.alpha = 0.5f
-            rowTitle.text = AccessLabels.names(requireContext(), a.people, a.everyone)
+            rowTitle.text = AccessLabels.names(requireContext(), a)
             rowDetail.text = AccessLabels.access(requireContext(), line, now)
             if (!current) {
                 rowTitle.setTypeface(rowTitle.typeface, Typeface.ITALIC)
@@ -290,7 +290,7 @@ class HomeFragment : Fragment() {
     private fun announce(id: String) {
         val a = store.all().firstOrNull { it.id == id } ?: return
         val before = beforeChange
-        undoBar = Snackbar.make(binding.root, AccessLabels.names(requireContext(), a.people, a.everyone) + " " +
+        undoBar = Snackbar.make(binding.root, AccessLabels.names(requireContext(), a) + " " +
             if (a.stoppedMillis != null) getString(R.string.access_stopped)
             else AccessLabels.running(requireContext(), a, System.currentTimeMillis()), Snackbar.LENGTH_LONG)
             .setAction(R.string.undo) { store.save(before); refresh() }.apply { show() }
