@@ -59,6 +59,7 @@ object ConfigExporter {
                 put("number", c.number)
                 put("ringtoneEnabled", c.ringtoneEnabled)
                 put("callAlertMode", c.callAlertMode.name)
+                c.putNumbers(this)
             })
         }
         val root = JSONObject().apply {
@@ -108,7 +109,8 @@ object ConfigExporter {
                         name = obj.optString("name", ""),
                         number = obj.optString("number", ""),
                         ringtoneEnabled = obj.optBoolean("ringtoneEnabled", true),
-                        callAlertMode = CallAlertMode.parse(obj.optString("callAlertMode"), CallAlertMode.INHERIT)
+                        callAlertMode = CallAlertMode.parse(obj.optString("callAlertMode"), CallAlertMode.INHERIT),
+                        moreNumbers = VipContact.moreNumbers(obj)
                     ))
                 }
             }

@@ -9,10 +9,22 @@ import android.os.Build
 import android.util.Log
 import kotlin.math.roundToInt
 
+object ReminderPolicy {
+    /** [numbers]: those known for the sender; the person of the access may have others, or another name. */
+    fun isSender(pending: PendingEscalation, people: List<AccessPerson>, numbers: Set<String>, caller: AppCaller): Boolean {
+        if (pending.discussion != null) return false
+        fun same(a: String?, b: String?) = TemporaryAuthorizationPolicy.normalizeName(a).let { it.isNotEmpty() && it == TemporaryAuthorizationPolicy.normalizeName(b) }
+        val person = people.firstOrNull { p -> numbers.any(p::covers) } ?: people.firstOrNull { same(it.name, pending.senderName) }
+        return (numbers + person?.numbers.orEmpty()).any { n -> caller.numbers.any { PhoneUtils.matches(it, n) } } ||
+            same(caller.name, pending.senderName) || same(caller.name, person?.name)
+    }
+}
+
 /**
  * Escalating reminder until the message is read (lot 4). One reminder at a time: a newer message
  * replaces it. Stops when the message notification disappears (read or dismissed), when the
- * authorization ends or is revoked, or after 100 % for a contact who is not a VIP (default).
+ * authorization ends or is revoked, or after 100 % for a contact who is not a VIP (default), or when a call from
+ * the sender is answered.
  */
 object TemporaryEscalation {
     private const val TAG = "SOSRingMessages"
@@ -36,6 +48,19 @@ object TemporaryEscalation {
         store.pendingEscalation = null
         alarmManager(context).cancel(intent(context))
         Log.i(TAG, "Escalating reminder stopped: $reason")
+    }
+
+    private fun senderNumbers(context: Context, p: PendingEscalation): Set<String> =
+        PersonNumbers.of(context, p.senderNumber) + SmsVipResolver.numbersForSender(context, p.app, p.senderName)
+
+    /** A call from the sender was answered: nothing more to remind of. A group is not a person. */
+    fun onAnswered(context: Context, caller: () -> AppCaller?) {
+        val store = TemporaryAuthorizationStore(context)
+        val pending = store.pendingEscalation ?: return
+        val who = caller() ?: return
+        val people = store.all().firstOrNull { it.id == pending.authorizationId }?.people.orEmpty()
+        val numbers = senderNumbers(context, pending)
+        if (ReminderPolicy.isSender(pending, people, numbers, who)) cancel(context, "call answered", EventReason.ANSWERED)
     }
 
     /** A reminder in progress ends with its access. */
@@ -69,7 +94,7 @@ object TemporaryEscalation {
             return
         }
         if (EscalationPlan.isOverruled(pending, if (pending.discussion == null) store.all() else store.resolved(), now, night,
-                nameNumbers = SmsVipResolver.numbersForSender(context, pending.app, pending.senderName))) {
+                nameNumbers = senderNumbers(context, pending))) {
             Log.i(TAG, "Escalating reminder: minute $elapsed silent, another access applies")
             EventLog.add(context, event(pending, EventKind.REMINDER).copy(why = EventReason.OVERRULED, volume = volume))
         } else {

@@ -55,7 +55,7 @@ object SmsVipResolver {
 
     fun uniqueVip(numbers: Set<String>, contacts: List<VipContact>): VipContact? {
         val matches = contacts.filter { contact ->
-            numbers.any { candidate -> PhoneUtils.matches(candidate, contact.number) }
+            numbers.any(contact::has)
         }.distinctBy { PhoneUtils.normalize(it.number) }
         return matches.singleOrNull()
     }
@@ -120,7 +120,7 @@ object SmsVipResolver {
     fun numbersForContactName(context: Context, name: String): Set<String> {
         if (!hasContactsPermission(context) || name.length > MAX_NAME_LENGTH) return emptySet()
         return try {
-            phoneNumbers(context, "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} = ?", arrayOf(name))
+            PersonNumbers.own(context, phoneNumbers(context, "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} = ?", arrayOf(name))).toSet()
         } catch (_: Exception) {
             emptySet()
         }

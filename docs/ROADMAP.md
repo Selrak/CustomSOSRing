@@ -14,18 +14,12 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste 
 - **R18.4 Heures de nuit reprises d'Android** : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
 - **R18.6 « Tout le monde », appels des autres applications** : à étudier application par application, en dernier. Voir R37. Groupes : voir R19.
 
-### R51. VIP à plusieurs numéros : une seule personne — constat, 01/01/2027
-Un appel de son premier numéro puis un appel du second ne font pas deux appels, car le compte se fait par numéro. Contraire au principe « une personne ». Touche au compteur des VIP : mêmes précautions que R39.
-
 ### R19. Groupes de discussion, suite — demande de Selrak, 01/01/2027
 L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.11). Reste :
 - **« Mentions seulement »**, au choix avec « tous les messages » : à observer sur une vraie notification avant de coder (T61).
 - **Partager « Exporter la discussion »** depuis WhatsApp pour un groupe : donne sans doute le nom exact, à vérifier.
 - **À vérifier sur le S25** : Telegram, jamais observé ; l'appel de groupe WhatsApp, imité d'après une supposition ; ce que fait un groupe en sourdine (T60 à T63 du [journal](JOURNAL_ESSAIS.md)).
 - L'accueil garde le nom saisi à la main tant que l'accès n'est pas modifié.
-
-### R56. Revue complète : une personne, un appel, un message — demande de Selrak, 01/01/2027
-Passer toute l'application en revue au regard du principe de la [spécification](SPECIFICATION.md) (§ 1) : VIP, accès, journal, notifications, widget, panneau, avant déverrouillage. Chaque écart trouvé est corrigé ou devient une entrée ici. Écarts déjà connus : R51 (VIP à plusieurs numéros), R45 (compte WhatsApp inactif), R37 (autres applications), R55 (personnes proposées).
 
 ### R52. Un seul concept de groupe, présent partout — idée de Selrak, 01/01/2027
 « Groupe » désigne deux choses : des personnes réunies et nommées dans l'application ([spécification](SPECIFICATION.md), § 3.10), et une discussion WhatsApp ou Telegram (§ 3.11). Soit les séparer nettement dans les documents et le code, soit en faire un même concept, et alors **toujours les montrer ensemble**.
@@ -42,7 +36,7 @@ Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas ri
 - **Risque de code limité** : le seuil se décide en un seul endroit et le compteur va déjà jusqu'à 4. Une valeur illisible retombe sur « dès le 1ᵉʳ appel », donc du côté sûr. Mais plusieurs écrans supposent qu'il n'existe que deux choix, et l'alerte avant déverrouillage, qui utilise le même compteur, ne le garde qu'en mémoire.
 - **Risque d'usage plus sérieux** : à 3 appels, un VIP pressé doit rappeler deux fois dans la même fenêtre, qui part du 1ᵉʳ appel. Le compte repart de zéro si un réglage ou l'heure du téléphone change, si l'application est tuée pendant un appel, ou si un appel est décroché. Plus le seuil est haut, plus une alerte peut manquer.
 - Proposition : 1, 2 ou 3 appels, pas plus ; avertissement au choix de 3 ; les deux modes actuels et leurs tests inchangés ; essais réels T2 et T6 refaits, puis les mêmes à 3 appels, avant toute fusion.
-- À préciser : réglage général, VIP par VIP, ou les deux ; à faire avant ou après R51, qui touche au même compteur.
+- À préciser : réglage général, VIP par VIP, ou les deux.
 
 ## Priorité moyenne
 
@@ -53,6 +47,9 @@ L'icône actuelle montre trois personnes : la garder à partir de trois, en ajou
 Le choix actuel est validé, les trois dernières personnes au téléphone sont ajoutées ([spécification](SPECIFICATION.md), § 3.2). Reste, contraire au principe « une personne » :
 - Un appel passé **depuis WhatsApp** n'est connu de l'application par aucun moyen trouvé à ce jour.
 - Les appels WhatsApp ne comptent pas dans les « plus appelées », les messages nulle part. À décider.
+
+### R58. Journal : un seul nom par personne — constat, 02/01/2027
+Un appel ordinaire porte le nom donné dans l'application ; un appel ou un message WhatsApp, celui que WhatsApp affiche. Si les deux diffèrent, la même personne a deux noms. Proposition : toujours celui de l'application, sinon celui du répertoire.
 
 ### R46. Essais sur l'émulateur, suite — idée, 31/12/2026
 Les scénarios courants sont automatisés ([architecture](ARCHITECTURE.md), « Essais »). Reste, si l'usage le montre utile : écran d'accueil et widget, notification permanente et bouton « ⋯ », téléphone non silencieux (R45), appels en double pendant une communication, messages WhatsApp de groupe, répertoire et journal d'appels aussi remplis que ceux du S25 (T67).

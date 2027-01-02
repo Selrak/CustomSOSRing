@@ -362,7 +362,8 @@ class HomeFragment : Fragment() {
                 disc(listOf(ContactPhotos.of(vip)), false)?.let(rowPhoto::setImageBitmap)
                 rowTitle.text = vip.name
                 val mode = vip.callAlertMode.takeUnless { it == CallAlertMode.INHERIT } ?: prefs.callAlertMode
-                rowDetail.text = vip.number + " · " + getString(if (mode == CallAlertMode.SECOND) R.string.vip_second_call else R.string.vip_first_call)
+                rowDetail.text = (if (vip.moreNumbers.isEmpty()) vip.number else getString(R.string.vip_numbers, vip.numbers.size)) +
+                    " · " + getString(if (mode == CallAlertMode.SECOND) R.string.vip_second_call else R.string.vip_first_call)
                 root.setOnClickListener { vipMenu(it, vip) }
             }
         }
@@ -401,12 +402,8 @@ class HomeFragment : Fragment() {
     private fun addPickedVip(uri: Uri) {
         val (name, options) = PickedContactReader.read(requireContext(), uri)
         if (options.isEmpty()) return toast(getString(R.string.no_phone_found))
-        chooseNumbers(name, options) { chosen ->
-            val existing = prefs.getContacts()
-            val added = ContactImportPolicy.createVipContacts(name, chosen, existing, includeLabels = options.size > 1)
-            if (added.isEmpty()) return@chooseNumbers toast(getString(R.string.contact_numbers_already_added))
-            saveVips(existing + added)
-        }
+        saveVips(ContactImportPolicy.addVip(name, PersonNumbers.own(requireContext(), options.map { it.number }), prefs.getContacts())
+            ?: return toast(getString(R.string.contact_numbers_already_added)))
     }
 
     private fun askVip(title: Int, name: String, number: String, button: Int, onDone: (VipContact) -> Unit) =
@@ -418,7 +415,8 @@ class HomeFragment : Fragment() {
 
     private fun editVip(vip: VipContact) = askVip(R.string.edit_contact_title, vip.name, vip.number, R.string.btn_save) { new ->
         VipMessageAlerts.onContactChanged(requireContext(), vip.number, new.number)
-        saveVips(prefs.getContacts().map { if (it == vip) vip.copy(name = new.name, number = new.number) else it })
+        saveVips(prefs.getContacts().map { if (it == vip) vip.copy(name = new.name, number = new.number,
+            moreNumbers = if (PhoneUtils.matches(vip.number, new.number)) vip.moreNumbers else emptyList()) else it })
     }
 
     private fun chooseVipRule(vip: VipContact) {

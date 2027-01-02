@@ -39,7 +39,7 @@ object ContactPhotos {
             PrefsManager(context).getContacts().map(::of)).toSet()
     }
 
-    fun of(vip: VipContact) = AccessPerson(vip.name, listOf(vip.number))
+    fun of(vip: VipContact) = AccessPerson(vip.name, vip.numbers)
 
     /** Reads the photos not read yet, or all of them again; [onChange] on the main thread if one is new. */
     fun load(context: Context, people: Collection<AccessPerson>, again: Boolean, onChange: () -> Unit) {

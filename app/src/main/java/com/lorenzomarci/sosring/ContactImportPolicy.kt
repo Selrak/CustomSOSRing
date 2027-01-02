@@ -8,31 +8,13 @@ object ContactImportPolicy {
         .filter { it.number.count(Char::isDigit) >= 4 }
         .distinctBy { PhoneUtils.normalize(it.number) }
 
-    fun createVipContacts(
-        contactName: String,
-        selected: List<ContactPhoneOption>,
-        existing: List<VipContact>,
-        includeLabels: Boolean
-    ): List<VipContact> {
-        val unique = uniqueOptions(selected)
-        return unique
-            .filterNot { option -> existing.any { PhoneUtils.matches(it.number, option.number) } }
-            .map { option ->
-                VipContact(
-                    name = displayName(contactName, option, includeLabels),
-                    number = option.number
-                )
-            }
-    }
-
-    fun displayName(
-        contactName: String,
-        option: ContactPhoneOption,
-        includeLabel: Boolean
-    ): String {
-        val base = contactName.trim()
-        if (!includeLabel) return base
-        val suffix = option.label.ifBlank { option.number }
-        return "$base ($suffix)"
+    /** The VIP list with this person added, on one line; null if there is nothing to add. */
+    fun addVip(name: String, numbers: List<String>, existing: List<VipContact>): List<VipContact>? {
+        val missing = numbers.filterNot { n -> existing.any { it.has(n) } }
+        if (missing.isEmpty()) return null
+        val wanted = TemporaryAuthorizationPolicy.normalizeName(name)
+        val known = existing.firstOrNull { v -> TemporaryAuthorizationPolicy.normalizeName(v.name) == wanted && numbers.any(v::has) }
+        return if (known != null) existing.map { if (it == known) it.copy(moreNumbers = it.moreNumbers + missing) else it }
+            else existing + VipContact(name.trim(), missing.first(), moreNumbers = missing.drop(1))
     }
 }

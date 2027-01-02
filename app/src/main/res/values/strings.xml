@@ -28,9 +28,6 @@
     <string name="remove_contact_msg">Remove %1$s (%2$s) from VIP list?</string>
     <string name="no_phone_found">No phone number found for this contact</string>
     <string name="contact_invalid_input">Enter a name and a phone number with at least 4 digits.</string>
-    <string name="contact_numbers_title">Select numbers for %1$s</string>
-    <string name="contact_number_option">%1$s — %2$s</string>
-    <string name="contact_numbers_none_selected">Select at least one number.</string>
     <string name="contact_numbers_already_added">The selected numbers are already in the VIP list.</string>
     <plurals name="notif_vips">
         <item quantity="one">%d VIP</item>
@@ -152,6 +149,7 @@
     <string name="home_no_shortcut">No shortcut</string>
     <string name="home_vip">VIP · %1$d</string>
     <string name="vip_first_call">from the 1st call</string>
+    <string name="vip_numbers">%1$d numbers</string>
     <string name="vip_second_call">from the 2nd call</string>
     <string name="vip_call_rule">Call rule</string>
     <string name="notice_phone">Needs access to calls and contacts</string>
@@ -329,6 +327,7 @@
     <string name="log_group_call">%1$s group call, %2$s</string>
     <string name="log_in_group">%1$s in %2$s</string>
     <string name="log_why_group_pace">group already alerted</string>
+    <string name="log_why_answered">call answered</string>
     <string name="log_why_max">100% reached</string>
     <string name="notif_actions">Actions</string>
 </resources>

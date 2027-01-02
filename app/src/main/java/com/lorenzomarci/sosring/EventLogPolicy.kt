@@ -16,7 +16,7 @@ enum class EventKind {
 /** Why there was no alert, or only a part of it; or why a reminder stopped. Stored by name too. */
 enum class EventReason {
     NO_ACCESS, NIGHT, CALLS_OFF, MESSAGES_OFF, PAUSED, PHONE_AUDIBLE, IN_CALL, ALREADY_ALERTING, VIP_MESSAGE, FAILED, LOCKED,
-    OVERRULED, READ, ACCESS_OVER, MAX_REACHED, GROUP_PACE
+    OVERRULED, READ, ACCESS_OVER, MAX_REACHED, GROUP_PACE, ANSWERED
 }
 
 enum class CallEnding { ANSWERED, UNANSWERED }
@@ -150,7 +150,7 @@ object EventLogPolicy {
 
     fun vipChanges(before: List<VipContact>, after: List<VipContact>, now: Long): List<LogEvent> {
         fun missing(from: List<VipContact>, other: List<VipContact>, kind: EventKind) =
-            from.filter { v -> other.none { PhoneUtils.matches(it.number, v.number) } }.map { LogEvent(now, kind, who = safeName(it.name)) }
+            from.filter { v -> other.none { it.has(v.number) } }.map { LogEvent(now, kind, who = safeName(it.name)) }
         return missing(after, before, EventKind.VIP_ADDED) + missing(before, after, EventKind.VIP_REMOVED)
     }
 

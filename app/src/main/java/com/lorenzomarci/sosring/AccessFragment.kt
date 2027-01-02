@@ -65,7 +65,7 @@ class AccessFragment : Fragment() {
     private val pickContact = registerForActivityResult(ActivityResultContracts.PickContact()) { uri ->
         uri ?: return@registerForActivityResult
         val (name, options) = PickedContactReader.read(requireContext(), uri)
-        chooseNumbers(name, options) { chosen -> addPerson(AccessPerson(name, chosen.map { it.number })) }
+        addPerson(AccessPerson(name, PersonNumbers.own(requireContext(), options.map { it.number })))
     }
     private val askContacts = registerForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) pickContact.launch(null) }
 
