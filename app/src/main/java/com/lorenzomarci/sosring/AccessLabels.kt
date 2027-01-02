@@ -14,18 +14,19 @@ import java.util.Date
 
 /** The words of the home screen, the panel and the widget. */
 object AccessLabels {
-    fun names(context: Context, a: TemporaryAuthorization): String = withGroups(context, names(context, a.people, a.everyone, a.groupName), a.discussions)
-    fun names(context: Context, s: AccessShortcut): String = withGroups(context, names(context, s.people, s.everyone, s.groupName), s.discussions)
+    fun names(context: Context, a: TemporaryAuthorization): String = parts(context, a).joinToString(", ")
+    fun names(context: Context, s: AccessShortcut): String = parts(context, s.everyone, s.groups, s.ownPeople, s.discussions, s.ownDiscussions).joinToString(", ")
 
-    fun names(context: Context, people: List<AccessPerson>, everyone: Boolean, groupName: String? = null): String =
+    fun names(context: Context, people: List<AccessPerson>, everyone: Boolean): String =
         if (everyone) context.getString(R.string.everyone)
-        else groupName ?: each(people).joinToString(", ")
+        else each(people).joinToString(", ")
 
-    private fun withGroups(context: Context, people: String, scope: DiscussionScope): String =
-        (listOf(people) + groups(context, scope)).filter { it.isNotBlank() }.joinToString(", ")
+    /** The groups by their name, then whoever was chosen apart. */
+    fun parts(context: Context, a: TemporaryAuthorization): List<String> = parts(context, a.everyone, a.groups, a.ownPeople, a.discussions, a.ownDiscussions)
 
-    fun groups(context: Context, scope: DiscussionScope): List<String> =
-        if (scope.all) listOf(context.getString(R.string.all_discussions)) else scope.chosen.map { it.name }
+    private fun parts(context: Context, everyone: Boolean, groups: List<Group>, people: List<AccessPerson>, scope: DiscussionScope, discussions: List<Discussion>) =
+        ((if (everyone) listOf(context.getString(R.string.everyone)) else groups.map { it.name } + each(people)) +
+            if (scope.all) listOf(context.getString(R.string.all_discussions)) else discussions.map { it.name }).filter { it.isNotBlank() }
 
     fun each(people: List<AccessPerson>): List<String> =
         people.map { it.name.ifBlank { it.numbers.firstOrNull().orEmpty() } }.filter { it.isNotBlank() }

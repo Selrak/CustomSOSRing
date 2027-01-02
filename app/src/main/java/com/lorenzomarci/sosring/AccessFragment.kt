@@ -398,21 +398,22 @@ class AccessFragment : Fragment() {
             unknown.map { getString(R.string.group_not_seen, it.name) }).joinToString("\n")
     }
 
-    private fun canBeNamed() = !draft.everyone && draft.people.size >= PeopleGroups.MIN_PEOPLE
+    private fun canBeNamed() = !draft.everyone && draft.people.size >= Groups.MIN_PEOPLE
 
-    private val formerPeople: List<AccessPerson> get() = if (editedId == null) emptyList() else model.initial?.people.orEmpty()
+    private val formerGroup: Group? get() = editedId?.let { id ->
+        if (isShortcut) store.shortcuts().firstOrNull { it.id == id }?.groups else access?.groups }?.singleOrNull()
 
     /** What was typed, else the name of these people; someone added to a group being edited leaves it its name. */
     private fun groupName(): String = draft.groupName
-        ?: PeopleGroups.nameOf(store.groups, draft.people) ?: PeopleGroups.nameOf(store.groups, formerPeople) ?: ""
+        ?: Groups.of(store.groups, draft.people)?.name ?: formerGroup?.name ?: ""
 
     /** Before the access itself, so that the log already has the name. */
-    private fun saveGroupName() {
-        if (!canBeNamed()) return
+    private fun withGroup(built: TemporaryAuthorization): TemporaryAuthorization {
+        if (!canBeNamed()) return built.copy(groups = emptyList())
         val groups = store.groups
-        val used = store.all().map { it.people } + store.shortcuts().map { it.people }
-        val named = PeopleGroups.named(groups, draft.people, formerPeople, groupName(), used)
-        if (named != groups) store.groups = named
+        val named = Groups.named(groups, draft.people, formerGroup, groupName(), UUID.randomUUID().toString())
+        if (named.groups != groups) store.saveGroups(named.groups, named.own)
+        return built.copy(groups = listOfNotNull(named.own))
     }
 
     private fun renderReminder() = with(binding) {
@@ -470,9 +471,9 @@ class AccessFragment : Fragment() {
 
     private fun save() {
         val now = System.currentTimeMillis()
-        val built = build(now)
-        AccessForm.validate(draft, built, now)?.let { return showError(it) }
-        saveGroupName()
+        val checked = build(now)
+        AccessForm.validate(draft, checked, now)?.let { return showError(it) }
+        val built = withGroup(checked)
         if (isShortcut) saveShortcut(built, now) else {
             if (model.tick && !hasShortcut()) {
                 val shortcut = AccessForm.shortcutFrom(built, UUID.randomUUID().toString())
@@ -501,8 +502,7 @@ class AccessFragment : Fragment() {
         val kept = draft.copy(end = null, startMillis = extended.startMillis.takeIf { it > now })
         val built = AccessForm.build(kept, now, store.nightHours, extended.id, extended)
         AccessForm.validate(kept, built, now)?.let { return showError(it) }
-        saveGroupName()
-        store.upsert(built)
+        store.upsert(withGroup(built))
         parentFragmentManager.popBackStack()
     }
 

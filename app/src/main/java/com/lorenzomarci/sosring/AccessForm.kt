@@ -124,7 +124,8 @@ object AccessForm {
             }
             else -> ShortcutEnd.After(((a.endMillis - a.startMillis) / 60_000L).toInt().coerceAtLeast(1))
         },
-        discussions = a.discussions
+        discussions = a.discussions,
+        groups = a.groups
     )
 
     /** A current access keeps its end until the user picks another; an ended one gets the same kind of end again. */

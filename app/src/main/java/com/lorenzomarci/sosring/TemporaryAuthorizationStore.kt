@@ -2,6 +2,7 @@ package com.lorenzomarci.sosring
 
 import android.content.Context
 import org.json.JSONObject
+import java.util.UUID
 
 /** An escalating reminder in progress for one unread message notification. */
 data class PendingEscalation(
@@ -26,31 +27,61 @@ class TemporaryAuthorizationStore(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    fun all(): List<TemporaryAuthorization> = named(TemporaryAuthorizationCodec.decode(prefs.getString(KEY_LIST, "[]")))
+    init {
+        val old = prefs.getString(KEY_GROUPS, null)
+        if (Groups.isOld(old)) convertGroups(old)
+    }
 
-    private fun named(list: List<TemporaryAuthorization>): List<TemporaryAuthorization> =
-        groups.let { g -> list.map { it.copy(groupName = PeopleGroups.nameOf(g, it.people)) } }
+    fun all(): List<TemporaryAuthorization> = TemporaryAuthorizationCodec.decode(prefs.getString(KEY_LIST, "[]"), groups)
 
-    /** The names given to people who are together, shown in their place everywhere. */
-    var groups: List<PeopleGroup>
-        get() = PeopleGroups.decode(prefs.getString(KEY_GROUPS, null))
-        set(value) {
-            prefs.edit().putString(KEY_GROUPS, PeopleGroups.encode(value)).apply()
-            ShortcutWidget.refresh(appContext)
-            CallMonitorService.getInstance()?.refreshNotification()
-        }
+    val groups: List<Group> get() = Groups.decode(prefs.getString(KEY_GROUPS, null))
+
+    /**
+     * Saves the groups, and with them the accesses and shortcuts: they follow at once, and keep the
+     * members of a deleted group. Those for exactly the people of [named], without a group, become for it.
+     */
+    fun saveGroups(groups: List<Group>, named: Group? = null) {
+        val before = all()
+        val after = before.map { a ->
+            if (named != null && !a.everyone && Groups.isFor(named, a.people, a.groups)) a.copy(groups = listOf(named)) else Groups.follow(a, groups) }
+        val shortcuts = shortcuts().map { s ->
+            if (named != null && !s.everyone && Groups.isFor(named, s.people, s.groups)) s.copy(groups = listOf(named)) else Groups.follow(s, groups) }
+        prefs.edit().putString(KEY_GROUPS, Groups.encode(groups)).putString(KEY_LIST, TemporaryAuthorizationCodec.encode(after))
+            .putString(KEY_SHORTCUTS, TemporaryAuthorizationCodec.encodeShortcuts(shortcuts)).apply()
+        // A new name alone is not a change of the access.
+        val changed = after.filter { a -> before.any { it.id == a.id && (it.people != a.people || it.discussions != a.discussions) } }.map { it.id }.toSet()
+        saved(before.filter { it.id in changed }, after.filter { it.id in changed })
+    }
+
+    /** Once, at the update. Each name becomes the group of the accesses and shortcuts for exactly these people. */
+    private fun convertGroups(old: String?) {
+        val groups = Groups.fromOld(old) { UUID.randomUUID().toString() }
+        fun of(people: List<AccessPerson>) = groups.firstOrNull { Groups.isFor(it, people, emptyList()) }.let(::listOfNotNull)
+        prefs.edit().putString(KEY_GROUPS, Groups.encode(groups))
+            .putString(KEY_LIST, TemporaryAuthorizationCodec.encode(TemporaryAuthorizationCodec.decode(prefs.getString(KEY_LIST, "[]")).map { it.copy(groups = of(it.people)) }))
+            .putString(KEY_SHORTCUTS, TemporaryAuthorizationCodec.encodeShortcuts(
+                TemporaryAuthorizationCodec.decodeShortcuts(prefs.getString(KEY_SHORTCUTS, "[]")).map { it.copy(groups = of(it.people)) }))
+            .apply()
+    }
+
+    fun save(accesses: List<TemporaryAuthorization>) {
+        val before = all()
+        // The list may come from before a change of the groups.
+        val list = groups.let { g -> accesses.map { Groups.follow(it, g) } }
+        prefs.edit().putString(KEY_LIST, TemporaryAuthorizationCodec.encode(list)).apply()
+        saved(before, list)
+    }
 
     /** An access whose people changed must recognise its conversations again. */
-    fun save(list: List<TemporaryAuthorization>) {
-        val before = all()
+    private fun saved(before: List<TemporaryAuthorization>, list: List<TemporaryAuthorization>) {
         val changed = TemporaryAuthorizationPolicy.withOtherPeople(before, list)
         if (changed.isNotEmpty()) {
             val bindings = obj(KEY_BINDINGS)
             bindings.keys().asSequence().toList().filter { bindings.optString(it) in changed }.forEach { bindings.remove(it) }
             put(KEY_BINDINGS, bindings)
         }
-        prefs.edit().putString(KEY_LIST, TemporaryAuthorizationCodec.encode(list)).apply()
-        EventLog.add(appContext, EventLogPolicy.accessChanges(before, named(list), System.currentTimeMillis()))
+        list.forEach { a -> before.firstOrNull { it.id == a.id && it != a }?.let { TemporaryEscalation.peopleChanged(appContext, it, a) } }
+        EventLog.add(appContext, EventLogPolicy.accessChanges(before, list, System.currentTimeMillis()))
         ShortcutWidget.refresh(appContext)
         CallMonitorService.getInstance()?.refreshNotification()
     }
@@ -58,11 +89,10 @@ class TemporaryAuthorizationStore(context: Context) {
     fun upsert(a: TemporaryAuthorization) = save(all().filterNot { it.id == a.id } + a)
 
     /** One list, shared by the app and the home screen widget. */
-    fun shortcuts(): List<AccessShortcut> = groups.let { g ->
-        TemporaryAuthorizationCodec.decodeShortcuts(prefs.getString(KEY_SHORTCUTS, "[]")).map { it.copy(groupName = PeopleGroups.nameOf(g, it.people)) }
-    }
+    fun shortcuts(): List<AccessShortcut> = TemporaryAuthorizationCodec.decodeShortcuts(prefs.getString(KEY_SHORTCUTS, "[]"), groups = groups)
 
-    fun saveShortcuts(list: List<AccessShortcut>) {
+    fun saveShortcuts(shortcuts: List<AccessShortcut>) {
+        val list = groups.let { g -> shortcuts.map { Groups.follow(it, g) } }
         prefs.edit().putString(KEY_SHORTCUTS, TemporaryAuthorizationCodec.encodeShortcuts(list)).apply()
         ShortcutWidget.refresh(appContext)
     }

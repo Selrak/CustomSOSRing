@@ -10,11 +10,21 @@ import android.util.Log
 import kotlin.math.roundToInt
 
 object ReminderPolicy {
+    private fun same(a: String?, b: String?) = TemporaryAuthorizationPolicy.normalizeName(a).let { it.isNotEmpty() && it == TemporaryAuthorizationPolicy.normalizeName(b) }
+
+    private fun sender(p: PendingEscalation, people: List<AccessPerson>, numbers: Set<String>): AccessPerson? =
+        people.firstOrNull { numbers.any(it::covers) } ?: people.firstOrNull { same(it.name, p.senderName) }
+
+    /** The access does not let the sender, or the group, through any more. */
+    fun isOut(p: PendingEscalation, before: TemporaryAuthorization, after: TemporaryAuthorization, numbers: Set<String>): Boolean {
+        fun isIn(a: TemporaryAuthorization) = a.everyone || (p.discussion != null && a.discussions.covers(p.discussion)) || sender(p, a.people, numbers) != null
+        return isIn(before) && !isIn(after)
+    }
+
     /** [numbers]: those known for the sender; the person of the access may have others, or another name. */
     fun isSender(pending: PendingEscalation, people: List<AccessPerson>, numbers: Set<String>, caller: AppCaller): Boolean {
         if (pending.discussion != null) return false
-        fun same(a: String?, b: String?) = TemporaryAuthorizationPolicy.normalizeName(a).let { it.isNotEmpty() && it == TemporaryAuthorizationPolicy.normalizeName(b) }
-        val person = people.firstOrNull { p -> numbers.any(p::covers) } ?: people.firstOrNull { same(it.name, pending.senderName) }
+        val person = sender(pending, people, numbers)
         return (numbers + person?.numbers.orEmpty()).any { n -> caller.numbers.any { PhoneUtils.matches(it, n) } } ||
             same(caller.name, pending.senderName) || same(caller.name, person?.name)
     }
@@ -61,6 +71,12 @@ object TemporaryEscalation {
         val people = store.all().firstOrNull { it.id == pending.authorizationId }?.people.orEmpty()
         val numbers = senderNumbers(context, pending)
         if (ReminderPolicy.isSender(pending, people, numbers, who)) cancel(context, "call answered", EventReason.ANSWERED)
+    }
+
+    /** Its access is no longer for the same people. */
+    fun peopleChanged(context: Context, before: TemporaryAuthorization, after: TemporaryAuthorization) {
+        val pending = TemporaryAuthorizationStore(context).pendingEscalation?.takeIf { it.authorizationId == after.id } ?: return
+        if (ReminderPolicy.isOut(pending, before, after, senderNumbers(context, pending))) cancel(context, "sender removed", EventReason.NO_ACCESS)
     }
 
     /** A reminder in progress ends with its access. */

@@ -74,12 +74,13 @@ object MonitoringNotification {
             MonitoringNoticePolicy.maxLines(context.resources.configuration.fontScale))
         running.take(shown).forEach { a ->
             val names = AccessLabels.names(context, a)
+            val parts = AccessLabels.parts(context, a)
             val row = RemoteViews(pkg, R.layout.notif_access_row)
             val extension = AccessLabels.extension(context, TemporaryAccessRules.defaultExtension(a))
             val actions = a.id == actionsFor
             val width = if (actions) textWidth(context, listOfNotNull(extension.takeIf { a.endMillis != null }, context.getString(R.string.access_stop)))
                 else textWidth(context, emptyList()) - MORE_DP * context.resources.displayMetrics.density
-            row.setTextViewText(R.id.notifName, if (a.everyone || a.groupName != null) names else NoticeText.names(AccessLabels.each(a.people) + AccessLabels.groups(context, a.discussions),
+            row.setTextViewText(R.id.notifName, if (a.everyone || (a.groups.size == 1 && parts.size == 1)) names else NoticeText.names(parts,
                 context.getString(R.string.several_contacts)) { measure(context, it, NAME_SP, true) <= width })
             row.setTextViewText(R.id.notifDetail, AccessLabels.running(context, a, now).takeIf { measure(context, it, DETAIL_SP, false) <= width }
                 ?: AccessLabels.runningShort(context, a, now))
