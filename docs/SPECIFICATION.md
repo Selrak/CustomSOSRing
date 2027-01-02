@@ -158,13 +158,18 @@ Les appels des VIP alertent, de n'importe lequel de leurs numéros (un numéro a
 - **Balayée**, elle revient au bout de 5 minutes s'il y a un accès en cours, et tout de suite si un accès démarre. Avec des VIP seulement, elle reste absente jusqu'au prochain accès ou redémarrage de la surveillance. La surveillance continue dans tous les cas.
 - Si le téléphone masque le contenu sur l'écran verrouillé, seuls les nombres sont visibles, pas les noms.
 
-### 3.10 Nommer un groupe
+### 3.10 Groupes
 
-- À partir de **deux personnes**, le panneau d'un accès ou d'un raccourci propose un « Nom du groupe », facultatif.
-- **Le nom remplace ceux des personnes** partout : accueil, accès finis, notification, widget. Le panneau montre toujours qui est dedans.
-- **Il suit les personnes** : si exactement les mêmes sont réunies ailleurs, le nom s'y affiche aussi. Le renommer ou l'effacer vaut partout.
-- **Ajouter ou retirer quelqu'un** en modifiant un raccourci lui laisse son nom ; un accès déjà lancé garde ses personnes d'origine et le même nom. Taper un autre nom en même temps crée un autre groupe.
-- **Journal** : le nom du groupe pour l'accès, toujours celui de la personne pour un appel ou un message. Un évènement déjà noté garde le nom du moment.
+Un groupe est **un nom et des membres** : des personnes, des discussions WhatsApp ou Telegram (§ 3.11), ou les deux. « Famille » peut réunir Sam, Camille et la discussion « Famille ». Le choisir et le modifier directement dans « Groupe… » : à faire, [roadmap](ROADMAP.md), R52.
+
+- **Ce qui passe** : une personne du groupe, pour ses appels et messages directs ; une discussion, pour ce qui y est écrit, avec son rythme.
+- **Les laisser-passer et raccourcis qui l'utilisent suivent aussitôt ses changements**, même déjà lancés : une personne ajoutée passe, une personne retirée ne passe plus, et la relance de son message s'arrête.
+- Un laisser-passer peut réunir des groupes et des personnes choisies à part. Quelqu'un choisi à part et déjà dans le groupe n'est compté qu'une fois, avec le groupe.
+- **Supprimer un groupe** n'arrête rien : ses laisser-passer et raccourcis gardent ses membres, un par un.
+- **Le nom remplace ceux des membres** partout : accueil, accès finis, notification, widget.
+- **Créer un groupe de personnes** : à partir de **deux personnes**, le panneau propose un « Nom du groupe », facultatif. Les autres laisser-passer et raccourcis pour exactement les mêmes personnes y sont rattachés. Changer le nom renomme le groupe ; l'effacer le supprime ; ajouter ou retirer quelqu'un sans toucher au nom modifie le groupe ; donner un autre nom en même temps en crée un nouveau.
+- **Un groupe n'est jamais VIP** : les VIP restent des personnes, une par une.
+- **Journal** : le nom du groupe pour l'accès, toujours celui de la personne pour un appel ou un message. Un évènement déjà noté garde le nom du moment. Un groupe modifié note ses laisser-passer en cours comme modifiés.
 
 ### 3.11 Groupes de discussion
 

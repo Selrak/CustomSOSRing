@@ -66,11 +66,15 @@ data class TemporaryAuthorization(
     val untilNight: Boolean = false,
     /** The shortcut that started it, if any. */
     val shortcutId: String? = null,
-    /** The name given to these people together. Not saved here: the store finds it at each reading. */
-    val groupName: String? = null,
     /** The group conversations it lets through. */
-    val discussions: DiscussionScope = DiscussionScope()
+    val discussions: DiscussionScope = DiscussionScope(),
+    /** The groups some of [people] and [discussions] come from. */
+    val groups: List<Group> = emptyList()
 ) {
+    /** Chosen apart from the groups. */
+    val ownPeople: List<AccessPerson> get() = Groups.ownPeople(people, groups)
+    val ownDiscussions: List<Discussion> get() = Groups.ownDiscussions(discussions.chosen, groups)
+
     /** One person, possibly with several numbers. */
     constructor(
         id: String, name: String, numbers: List<String>, apps: Set<MessageApp>, startMillis: Long, endMillis: Long?,
@@ -239,22 +243,24 @@ object TemporaryAuthorizationCodec {
     fun encode(list: List<TemporaryAuthorization>): String = JSONArray().apply {
         list.forEach { a ->
             put(JSONObject().apply {
-                put("id", a.id); put("people", people(a.people)); put("everyone", a.everyone)
+                put("id", a.id); put("people", people(a.ownPeople)); groups(this, a.groups); put("everyone", a.everyone)
                 put("apps", apps(a.apps))
                 put("start", a.startMillis); a.endMillis?.let { put("end", it) }
                 put("message", a.messageAlert.name); put("calls", a.callMode.name); a.stoppedMillis?.let { put("stopped", it) }
                 a.escalation?.let { put("escalation", escalation(it)) }
                 put("activated", a.activatedMillis); put("untilDay", a.untilDay); put("exceptNight", a.exceptNight); put("untilNight", a.untilNight)
                 a.shortcutId?.let { put("shortcut", it) }
-                DiscussionCodec.put(this, a.discussions)
+                DiscussionCodec.put(this, a.discussions.copy(chosen = a.ownDiscussions))
             })
         }
     }.toString()
 
-    fun decode(json: String?): List<TemporaryAuthorization> = objects(json) { o, id ->
+    /** [groups]: the saved ones, whose members are added to the accesses that use them. */
+    fun decode(json: String?, groups: List<Group> = emptyList()): List<TemporaryAuthorization> = objects(json) { o, id ->
+        val members = members(o, groups)
         TemporaryAuthorization(
             id = id,
-            people = people(o),
+            people = members.people,
             apps = apps(o),
             startMillis = o.optLong("start"),
             endMillis = if (o.has("end")) o.optLong("end") else null,
@@ -269,17 +275,18 @@ object TemporaryAuthorizationCodec {
             exceptNight = o.optBoolean("exceptNight", false),
             untilNight = o.optBoolean("untilNight", false),
             shortcutId = o.optString("shortcut").ifBlank { null },
-            discussions = DiscussionCodec.read(o)
+            discussions = members.discussions,
+            groups = members.groups
         )
     }
 
     fun encodeShortcuts(list: List<AccessShortcut>): String = JSONArray().apply {
         list.forEach { s ->
             put(JSONObject().apply {
-                put("id", s.id); put("people", people(s.people)); put("everyone", s.everyone); put("apps", apps(s.apps))
+                put("id", s.id); put("people", people(s.ownPeople)); groups(this, s.groups); put("everyone", s.everyone); put("apps", apps(s.apps))
                 put("message", s.messageAlert.name); put("calls", s.callMode.name)
                 s.escalation?.let { put("escalation", escalation(it)) }
-                DiscussionCodec.put(this, s.discussions)
+                DiscussionCodec.put(this, s.discussions.copy(chosen = s.ownDiscussions))
                 when (val e = s.end) {
                     is ShortcutEnd.After -> put("minutes", e.minutes)
                     is ShortcutEnd.Days -> { put("days", e.days); put("at", e.minuteOfDay); put("exceptNight", e.exceptNight) }
@@ -292,11 +299,12 @@ object TemporaryAuthorizationCodec {
     }.toString()
 
     fun decodeShortcuts(
-        json: String?, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault()
+        json: String?, now: Long = System.currentTimeMillis(), zone: ZoneId = ZoneId.systemDefault(), groups: List<Group> = emptyList()
     ): List<AccessShortcut> = objects(json) { o, id ->
+        val members = members(o, groups)
         AccessShortcut(
             id = id,
-            people = people(o),
+            people = members.people,
             everyone = o.optBoolean("everyone", false),
             apps = apps(o),
             messageAlert = TemporaryMessageAlert.parse(o.optString("message")),
@@ -313,8 +321,16 @@ object TemporaryAuthorizationCodec {
                 o.optBoolean("tonight", false) -> ShortcutEnd.Tonight
                 else -> ShortcutEnd.Never
             },
-            discussions = DiscussionCodec.read(o)
+            discussions = members.discussions,
+            groups = members.groups
         )
+    }
+
+    private fun groups(o: JSONObject, groups: List<Group>) { if (groups.isNotEmpty()) o.put("groups", JSONArray(groups.map { it.id })) }
+
+    private fun members(o: JSONObject, groups: List<Group>): Groups.Members {
+        val ids = o.optJSONArray("groups")?.let { a -> (0 until a.length()).map(a::optString) }.orEmpty()
+        return Groups.expand(people(o), DiscussionCodec.read(o), ids.mapNotNull { id -> groups.firstOrNull { it.id == id } })
     }
 
     private fun <T : Any> objects(json: String?, read: (JSONObject, String) -> T): List<T> = try {

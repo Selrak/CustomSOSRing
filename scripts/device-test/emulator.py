@@ -5,7 +5,7 @@
     python3 -I scripts/device-test/emulator.py vip access         some groups only
     python3 -I scripts/device-test/emulator.py --keep vip         leave the emulator running afterwards
 
-Groups: vip, access, sms, whatsapp, senders, oneperson, discussions, panel, people, shortcuts, names, clock, boot. Exits non-zero when a check fails.
+Groups: vip, access, sms, whatsapp, senders, oneperson, discussions, panel, people, shortcuts, names, groups, clock, boot. Exits non-zero when a check fails.
 
 Needs the "custom" debug build (sh ./gradlew assembleCustomDebug) and an Android 17 system image. The
 emulator is created on the first run. Only that emulator is ever touched: every command names it, and
@@ -624,6 +624,27 @@ def group_names():
     widget_tap("s80")
     check("journal : le groupe pour un laisser-passer", [e.get("access") for e in log("ACCESS_ADDED")][-1:], [["Foot"]])
     check("journal : la personne pour un appel", [(e.get("access"), e.get("who")) for e in log("CALL")][-1:], [(["Foot"], "Ami81")])
+    saved = lambda: json.loads(html.unescape(re.search(r'name="shortcuts">(.*?)<', shell(f"run-as {PKG} cat shared_prefs/temporary_authorizations.xml"))[1]))
+    check("le raccourci n'enregistre que le groupe", [(s["id"], s["people"], len(s["groups"])) for s in saved()[:1]], [("s80", [], 1)])
+
+
+def group_groups():
+    """A group made of people and a conversation; the names of before 02/01/2027 become groups."""
+    duo = access(83)["people"] + access(84)["people"]
+    shortcut = {"id": "s83", "people": duo, "apps": ["whatsapp"], "message": "VIBRATE_ONLY", "calls": "VIBRATE_ONLY", "minutes": 60}
+    app([], [{**access(83), "people": duo}, access(85)], shortcuts=[shortcut], groups=[{"name": "Duo", "sets": [duo]}])
+    open_app()
+    check("ancien nom repris, au raccourci et au laisser-passer", until(lambda: screen().count('text="Duo"') == 2, 10), True)
+    check("ses personnes passent, les autres laisser-passer aussi", [call(84), call(85)], [VIBRATES, VIBRATES])
+    family = {"id": "g", "name": "Famille", "people": access(86)["people"], "discussions": [{"name": "Chorale", "app": "whatsapp"}]}
+    app([], [{**access(87), "groups": ["g"]}], groups=[family])
+    chat = lambda who, at: message_alert(lambda: fake("message", id="c1", who=who, group="Chorale", at=str(at)))
+    check("groupe : sa personne, son autre personne à part", [call(86), call(87)], [VIBRATES, VIBRATES])
+    check("groupe : sa discussion", chat("Zoé", clock()), VIBRATES)
+    open_app()
+    check("le nom du groupe, puis la personne à part", until(lambda: 'text="Famille, Ami87"' in screen(), 10), True)
+    app([], [{**access(87), "groups": ["g"]}], groups=[{**family, "people": [], "discussions": []}])
+    check("retirés du groupe, ils ne passent plus", [call(86), chat("Zoé", clock() + 5000), call(87)], [SILENT, SILENT, VIBRATES])
 
 
 def group_shortcuts():

@@ -173,6 +173,9 @@ object DiscussionCodec {
             o.optInt("minutes", 5).takeIf { it > 0 }, o.optInt("messages", 10).takeIf { it > 0 })
     }
 
+    fun encodeList(list: List<Discussion>) = JSONArray(list.map(::encode))
+    fun decodeList(array: JSONArray?): List<Discussion> = objects(array).map(::decode)
+
     fun encodeSeen(list: List<SeenDiscussion>): String = JSONArray(list.map { encode(it.discussion).put("at", it.seenAt) }).toString()
 
     fun decodeSeen(json: String?): List<SeenDiscussion> = runCatching {

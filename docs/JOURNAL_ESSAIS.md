@@ -42,6 +42,10 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 02/01/2027 — Moteur des groupes (R52), sur l'émulateur
+
+Groupe d'essais `groups` (nouveau) : un ancien nom est repris au raccourci et au laisser-passer ; un groupe mêlant une personne et une discussion laisse passer les deux ; retirés du groupe, ils ne passent plus. Compté sur le S25, sans rien y changer : trois groupes de deux personnes, chacun utilisé une fois, donc repris sans ambiguïté. Suite complète : 157 contrôles réussis ; le Mac a dormi 4 min pendant `oneperson`, refait seul ensuite, 16 sur 16.
+
 ## 02/01/2027 — Journal : un seul nom, l'origine toujours écrite (R58), sur l'émulateur
 
 Une personne nommée autrement dans ses contacts et dans son laisser-passer : message WhatsApp, appel WhatsApp puis appel ordinaire portent tous le nom du laisser-passer, et chacun son origine. Trouvé au passage : les relances ne disaient pas de quelle application venait le message. Suite complète : 150 sur 150 ; texte des relances lu à l’écran.

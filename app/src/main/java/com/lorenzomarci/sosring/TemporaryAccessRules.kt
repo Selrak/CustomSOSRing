@@ -46,10 +46,13 @@ data class AccessShortcut(
     val callMode: TemporaryCallMode,
     val escalation: EscalationSettings? = null,
     val end: ShortcutEnd,
+    val discussions: DiscussionScope = DiscussionScope(),
     /** As in [TemporaryAuthorization]. */
-    val groupName: String? = null,
-    val discussions: DiscussionScope = DiscussionScope()
-)
+    val groups: List<Group> = emptyList()
+) {
+    val ownPeople: List<AccessPerson> get() = Groups.ownPeople(people, groups)
+    val ownDiscussions: List<Discussion> get() = Groups.ownDiscussions(discussions.chosen, groups)
+}
 
 enum class AccessState { RUNNING, PLANNED, ENDED, STOPPED }
 
@@ -164,8 +167,8 @@ object TemporaryAccessRules {
             exceptNight = (end is ShortcutEnd.Days && end.exceptNight) || (end is ShortcutEnd.Weekday && end.exceptNight),
             untilNight = end == ShortcutEnd.Tonight,
             shortcutId = shortcut.id,
-            groupName = shortcut.groupName,
-            discussions = shortcut.discussions
+            discussions = shortcut.discussions,
+            groups = shortcut.groups
         )
         // The ended access of this shortcut would only repeat it in the list.
         return list.filterNot { it.shortcutId == shortcut.id && !isCurrent(it, now) } + access

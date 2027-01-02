@@ -21,12 +21,11 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.11). Reste :
 - **À vérifier sur le S25** : Telegram, jamais observé ; l'appel de groupe WhatsApp, imité d'après une supposition ; ce que fait un groupe en sourdine (T60 à T63 du [journal](JOURNAL_ESSAIS.md)).
 - L'accueil garde le nom saisi à la main tant que l'accès n'est pas modifié.
 
-### R52. Un seul concept de groupe, présent partout — idée de Selrak, 01/01/2027
-« Groupe » désigne deux choses : des personnes réunies et nommées dans l'application ([spécification](SPECIFICATION.md), § 3.10), et une discussion WhatsApp ou Telegram (§ 3.11). Soit les séparer nettement dans les documents et le code, soit en faire un même concept, et alors **toujours les montrer ensemble**.
-- **Constat** : « En cours » > « Ajouter » > « Groupe… » ne montre que les discussions. Un groupe de personnes n'est aujourd'hui qu'un nom posé sur une liste de personnes, affiché quand exactement les mêmes sont réunies ; on ne peut pas le choisir.
-- **Piste, préférée par Selrak si elle tient** : un groupe existe par lui-même, se choisit, se modifie et se retrouve partout dans l'application.
-- **Différence à garder** : un groupe de personnes vaut pour leurs appels et messages directs ; une discussion, pour ce qui y est écrit, avec son rythme.
-- À préciser : où créer, modifier et supprimer un groupe ; effet d'une modification sur un accès déjà lancé ; groupe contenant une discussion ; sort des noms déjà donnés.
+### R52. Groupes : l'écran — demande de Selrak, 01/01/2027, réponses validées le 02/01/2027
+Le moteur est fait ([spécification](SPECIFICATION.md), § 3.10). Reste, dans le panneau :
+- **« Groupe… »** : une seule liste, les groupes de Selrak d'abord, puis les discussions vues. « Nouveau groupe » s'y ajoute ; appui long : modifier ou supprimer. Pas de nouvel écran ni de section sur l'accueil. Une discussion seule reste possible sans créer de groupe.
+- **Un groupe choisi est une seule pastille.** « Détacher » le remplace par ses membres, à retirer un par un, sans changer le groupe (« Famille sauf Camille, juste cette fois »).
+- Nommer deux personnes réunies dans le panneau crée toujours un groupe.
 
 ### R45. VIP vers le compte WhatsApp inactif, téléphone non silencieux — défaut, 31/12/2026
 Quand le téléphone n'est pas en silencieux, l'application laisse sonner le système. Mais pour le compte inactif, WhatsApp ne semble jouer qu'un son de notification, bref : un VIP pourrait ne pas réveiller. À confirmer par un essai, puis décider si l'application sonne elle-même dans ce cas.
