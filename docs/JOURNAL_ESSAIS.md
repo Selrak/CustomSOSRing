@@ -17,6 +17,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T61 | Mention dans un groupe WhatsApp, puis Telegram | Rien ne dit encore à quoi elle se reconnaît ; « mentions seulement » en dépend |
 | T62 | Appel de groupe WhatsApp, avec un laisser-passer pour ce groupe | Le nom du groupe est-il bien le titre de la notification ? Supposé seulement |
 | T63 | Message dans un groupe mis en sourdine, WhatsApp et Telegram | Publie-t-il une notification ? |
+| T69 | Message direct vers le compte WhatsApp inactif, avec un laisser-passer pour l'expéditeur | Jamais observé : seuls les appels l'ont été |
 | T20 | Deux accès au même nom, une réponse WhatsApp | Campagne finale. Attendu : le dernier activé s'applique |
 | T11b | A puis B sur la même ligne | Campagne finale. Demande un 2ᵉ téléphone |
 | T31 | Changer la sonnerie, redémarrer, appel VIP avant déverrouillage (ancienne sonnerie) ; déverrouiller, redémarrer, rappeler (nouvelle) | Campagne finale, une seule fois |
@@ -39,6 +40,12 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 02/01/2027 — Revue « une personne, un appel, un message »
+
+Lecture du code et comptage sur le S25, sans essai. Conforme : appels ordinaires et WhatsApp comptés ensemble, cartes SIM indifférentes, messages de toutes les applications autorisés dans tous les accès et raccourcis du S25. Écarts : R51 (élargi), R57, R58 ; déjà connus : R37, R45, R55. Sur le S25, 4 VIP d'un seul numéro chacun ; 8 fiches sur 278 ont plusieurs numéros, aucune parmi les VIP ni les accès.
+
+Selrak confirme sur le S25 la correction de T67.
 
 ## 01/01/2027 — « Contact… », « Groupe… », « Numéro… » à part (T68)
 

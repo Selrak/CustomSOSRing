@@ -14,8 +14,13 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste 
 - **R18.4 Heures de nuit reprises d'Android** : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
 - **R18.6 « Tout le monde », appels des autres applications** : à étudier application par application, en dernier. Voir R37. Groupes : voir R19.
 
-### R51. VIP à plusieurs numéros : une seule personne — constat, 01/01/2027
-Un appel de son premier numéro puis un appel du second ne font pas deux appels, car le compte se fait par numéro. Contraire au principe « une personne ». Touche au compteur des VIP : mêmes précautions que R39.
+### R51. Une personne, tous ses numéros — constat, 01/01/2027, élargi par la revue du 02/01/2027
+Écarts au principe « une personne », lus dans le code ; personne n'est concerné aujourd'hui parmi les VIP et accès du S25.
+- **VIP à deux numéros** : ce sont deux VIP distincts. Un appel du premier puis un du second ne font pas deux appels. Un appel WhatsApp est compté sur le premier des deux dans la liste : suivi d'un appel ordinaire de l'autre numéro, il ne fait pas deux appels non plus.
+- **Numéro de la fiche absent de la liste**, par exemple ajouté depuis : son appel WhatsApp et son message passent, grâce au nom ; son appel ordinaire, non.
+- **Partage d'un contact** vers l'application : un seul de ses numéros est repris.
+- Proposition : reconnaître la personne par sa fiche de contact, avec tous ses numéros, et la compter une seule fois ; les numéros enregistrés restent le secours si la fiche n'est pas lisible. Une ligne par VIP, sans choix de numéros. Avant déverrouillage, les numéros viennent de la copie des réglages.
+- À décider : un numéro décoché exprès passerait désormais. Touche au compteur des VIP : mêmes précautions que R39.
 
 ### R19. Groupes de discussion, suite — demande de Selrak, 01/01/2027
 L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.11). Reste :
@@ -23,9 +28,6 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.11). Reste :
 - **Partager « Exporter la discussion »** depuis WhatsApp pour un groupe : donne sans doute le nom exact, à vérifier.
 - **À vérifier sur le S25** : Telegram, jamais observé ; l'appel de groupe WhatsApp, imité d'après une supposition ; ce que fait un groupe en sourdine (T60 à T63 du [journal](JOURNAL_ESSAIS.md)).
 - L'accueil garde le nom saisi à la main tant que l'accès n'est pas modifié.
-
-### R56. Revue complète : une personne, un appel, un message — demande de Selrak, 01/01/2027
-Passer toute l'application en revue au regard du principe de la [spécification](SPECIFICATION.md) (§ 1) : VIP, accès, journal, notifications, widget, panneau, avant déverrouillage. Chaque écart trouvé est corrigé ou devient une entrée ici. Écarts déjà connus : R51 (VIP à plusieurs numéros), R45 (compte WhatsApp inactif), R37 (autres applications), R55 (personnes proposées).
 
 ### R52. Un seul concept de groupe, présent partout — idée de Selrak, 01/01/2027
 « Groupe » désigne deux choses : des personnes réunies et nommées dans l'application ([spécification](SPECIFICATION.md), § 3.10), et une discussion WhatsApp ou Telegram (§ 3.11). Soit les séparer nettement dans les documents et le code, soit en faire un même concept, et alors **toujours les montrer ensemble**.
@@ -53,6 +55,12 @@ L'icône actuelle montre trois personnes : la garder à partir de trois, en ajou
 Le choix actuel est validé, les trois dernières personnes au téléphone sont ajoutées ([spécification](SPECIFICATION.md), § 3.2). Reste, contraire au principe « une personne » :
 - Un appel passé **depuis WhatsApp** n'est connu de l'application par aucun moyen trouvé à ce jour.
 - Les appels WhatsApp ne comptent pas dans les « plus appelées », les messages nulle part. À décider.
+
+### R57. Relance : parler à la personne devrait suffire — constat, 02/01/2027
+Une relance ne s'arrête qu'à la lecture du message. Décrocher un appel de la même personne ne l'arrête pas. Proposition : l'arrêter au décroché, appel ordinaire ou WhatsApp. À décider.
+
+### R58. Journal : un seul nom par personne — constat, 02/01/2027
+Un appel ordinaire porte le nom donné dans l'application ; un appel ou un message WhatsApp, celui que WhatsApp affiche. Si les deux diffèrent, la même personne a deux noms. Proposition : toujours celui de l'application, sinon celui du répertoire.
 
 ### R46. Essais sur l'émulateur, suite — idée, 31/12/2026
 Les scénarios courants sont automatisés ([architecture](ARCHITECTURE.md), « Essais »). Reste, si l'usage le montre utile : écran d'accueil et widget, notification permanente et bouton « ⋯ », téléphone non silencieux (R45), appels en double pendant une communication, messages WhatsApp de groupe, répertoire et journal d'appels aussi remplis que ceux du S25 (T67).
