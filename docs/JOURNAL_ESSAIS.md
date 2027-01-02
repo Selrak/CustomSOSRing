@@ -40,6 +40,10 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 01/01/2027 — « Contact… », « Groupe… », « Numéro… » à part (T68)
+
+Sur l'émulateur, à l'écran : trois boutons avec une icône sous les pastilles, au lieu de trois pastilles de plus. Regardé aussi en français et en caractères agrandis de 30 %.
+
 ## 01/01/2027 — Pastilles de contacts lentes (T67)
 
 Signalé par Selrak sur le S25. Introduit par T66 : tout le répertoire était relu pour chacun des 300 derniers appels. Invisible sur l'émulateur, qui n'avait qu'un contact. Avec 278 contacts et 300 appels : **2,5 à 3,1 s avant ; affichage immédiat après**, relecture en 0,05 à 0,13 s. Leçon : essayer les listes avec autant de données que le S25.

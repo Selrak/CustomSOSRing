@@ -20,6 +20,34 @@
             android:layout_height="wrap_content"
             app:chipSpacingVertical="8dp" />
 
+        <!-- Looking for someone else: always the same three, apart from the people to tick. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/accessAddContact"
+                style="@style/PanelAddButton"
+                android:text="@string/add_contact"
+                app:icon="@drawable/ic_user" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/accessAddGroup"
+                style="@style/PanelAddButton"
+                android:text="@string/add_group"
+                app:icon="@drawable/ic_group" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/accessAddNumber"
+                style="@style/PanelAddButton"
+                android:text="@string/add_number"
+                app:icon="@drawable/ic_phone" />
+
+        </LinearLayout>
+
         <TextView
             android:id="@+id/accessGroupNote"
             android:layout_width="match_parent"

@@ -514,7 +514,7 @@ def group_people():
     open_app()
     check("ouvrir le panneau", touch('text="vibrates until'), True)
     check("les deux sont proposés", until(lambda: all(f'text="{t}"' in screen() for t in ("Camille Longnom", number(95))), 10), True)
-    check("« Autre contact… »", touch('text="Someone else…"'), True)
+    check("« Contact… »", touch('text="Contact…"'), True)
     check("ouvre directement le répertoire", until(lambda: f'package="{PKG}"' not in screen(), 10), True)
     shell("input keyevent KEYCODE_BACK")
     check("« Numéro… »", touch('text="Number…"') and touch('resource-id="[^"]*etDialogNumber"'), True)

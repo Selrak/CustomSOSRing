@@ -166,6 +166,20 @@
     </style>
 
     <!-- 36 dp and 8 dp between the rows: the usual 48 dp per chip wastes the height of the panel. -->
+    <!-- Actions, unlike the chips, which are choices: no outline nor fill, an icon, a third of the width each. -->
+    <style name="PanelAddButton" parent="Widget.Material3.Button.TextButton.Icon">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="iconSize">20dp</item>
+        <item name="iconPadding">6dp</item>
+        <item name="iconGravity">textStart</item>
+    </style>
+
     <style name="PanelChip" parent="Widget.Material3.Chip.Filter">
         <item name="chipMinHeight">36dp</item>
         <item name="ensureMinTouchTargetSize">false</item>

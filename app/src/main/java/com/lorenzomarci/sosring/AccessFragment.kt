@@ -171,6 +171,9 @@ class AccessFragment : Fragment() {
     private fun appName(app: MessageApp) = getString(if (app == MessageApp.TELEGRAM) R.string.message_app_telegram else R.string.message_app_whatsapp)
 
     private fun setUp() = with(binding) {
+        accessAddContact.setOnClickListener { pickFromContacts() }
+        accessAddGroup.setOnClickListener { chooseGroup() }
+        accessAddNumber.setOnClickListener { typePerson() }
         accessAllGroups.setOnClickListener { changeGroups { it.copy(all = accessAllGroups.isChecked, chosen = emptyList()) } }
         accessInGroups.setOnClickListener { changeGroups { it.copy(people = accessInGroups.isChecked) } }
         accessPaceMinutes.setText(draft.discussions.everyMinutes?.toString())
@@ -447,9 +450,6 @@ class AccessFragment : Fragment() {
                 iconStartPadding = 6 * resources.displayMetrics.density
             }
         }
-        chip(getString(R.string.choose_group), false) { renderPeople(); chooseGroup() }
-        chip(getString(R.string.other_contact), false) { renderPeople(); pickFromContacts() }
-        chip(getString(R.string.type_number), false) { renderPeople(); typePerson() }
     }
 
     private fun pickFromContacts() {
