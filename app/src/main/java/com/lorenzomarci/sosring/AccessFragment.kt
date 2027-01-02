@@ -117,17 +117,13 @@ class AccessFragment : Fragment() {
     private fun loadSuggestions() {
         if (model.suggestionsLoaded) return
         model.suggestionsLoaded = true
-        val context = requireContext().applicationContext
-        val used = store.shortcuts().flatMap { it.people } + store.all().flatMap { it.people }
         val target = model
-        EventLog.read(context) { log ->
-            Thread {
-                val found = ContactSuggestions.load(context, used, log)
-                Handler(Looper.getMainLooper()).post {
-                    target.offered = (target.offered + found).distinctBy(::key)
-                    if (_binding != null) renderPeople()
-                }
-            }.start()
+        fun offer(found: List<AccessPerson>) { target.offered = (target.offered + found).distinctBy(::key) }
+        offer(ContactSuggestions.latest)
+        ContactSuggestions.refresh(requireContext(), store.usedPeople()) { found ->
+            val before = target.offered
+            offer(found)
+            if (_binding != null && target.offered != before) renderPeople()
         }
     }
 

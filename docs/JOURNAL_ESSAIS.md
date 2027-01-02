@@ -40,6 +40,12 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 01/01/2027 — Pastilles de contacts lentes (T67)
+
+Signalé par Selrak sur le S25. Introduit par T66 : tout le répertoire était relu pour chacun des 300 derniers appels. Invisible sur l'émulateur, qui n'avait qu'un contact. Avec 278 contacts et 300 appels : **2,5 à 3,1 s avant ; affichage immédiat après**, relecture en 0,05 à 0,13 s. Leçon : essayer les listes avec autant de données que le S25.
+
+Le même jour, un premier groupe WhatsApp a été reconnu sur le S25, hors émulateur.
+
 ## 01/01/2027 — Trois dernières personnes au téléphone (T66)
 
 Sur le S25, lecture seule : le journal d'appels d'Android contient 4 appels WhatsApp, tous manqués, et aucun de ceux reçus le 31/12, que notre journal d'évènements a notés. D'où le croisement des deux.

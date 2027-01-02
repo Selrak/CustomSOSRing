@@ -55,7 +55,7 @@ Le choix actuel est validé, les trois dernières personnes au téléphone sont 
 - Les appels WhatsApp ne comptent pas dans les « plus appelées », les messages nulle part. À décider.
 
 ### R46. Essais sur l'émulateur, suite — idée, 31/12/2026
-Les scénarios courants sont automatisés ([architecture](ARCHITECTURE.md), « Essais »). Reste, si l'usage le montre utile : écran d'accueil et widget, notification permanente et bouton « ⋯ », téléphone non silencieux (R45), appels en double pendant une communication, messages WhatsApp de groupe.
+Les scénarios courants sont automatisés ([architecture](ARCHITECTURE.md), « Essais »). Reste, si l'usage le montre utile : écran d'accueil et widget, notification permanente et bouton « ⋯ », téléphone non silencieux (R45), appels en double pendant une communication, messages WhatsApp de groupe, répertoire et journal d'appels aussi remplis que ceux du S25 (T67).
 
 ### R44. Animer le bouton « ⋯ » de la notification — idée, 31/12/2026
 L'ouverture et la fermeture sont un peu sèches. À l'ouverture, les boutons semblent se déployer depuis les trois points, vers la gauche, en s'étirant. À la fermeture, ils s'écrasent et se fondent dans les trois points. S'inspirer d'une animation standard d'Android. À vérifier d'abord : ce qu'Android permet d'animer dans une notification, où l'application ne dessine pas elle-même.
