@@ -273,7 +273,6 @@
     <string name="log_app_call">%1$s call %2$s</string>
     <string name="log_hidden_call">Hidden call</string>
     <string name="log_other_app_call">Call from another app or a group</string>
-    <string name="log_message">%1$s %2$s</string>
     <string name="log_reminder">Reminder at %1$d%%, message %2$s</string>
     <string name="log_reminder_stopped">Reminder over, message %1$s</string>
     <string name="log_access_for">access for %1$s</string>

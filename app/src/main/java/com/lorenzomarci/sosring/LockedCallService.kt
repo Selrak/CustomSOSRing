@@ -46,7 +46,7 @@ class LockedCallService : Service() {
     /** Written once the phone is unlocked. */
     private fun logCall(event: LogEvent) {
         callEvent = event
-        EventLog.add(this, event, callNumber)
+        EventLog.add(this, event, listOfNotNull(callNumber))
     }
 
     private fun logRinging(number: String?, isVip: Boolean, rang: Boolean) {

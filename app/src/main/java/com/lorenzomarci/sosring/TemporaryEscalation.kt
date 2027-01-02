@@ -44,7 +44,7 @@ object TemporaryEscalation {
 
     fun cancel(context: Context, reason: String, why: EventReason) {
         val store = TemporaryAuthorizationStore(context)
-        store.pendingEscalation?.let { EventLog.add(context, event(it, EventKind.REMINDER_STOPPED).copy(why = why)) }
+        store.pendingEscalation?.let { EventLog.add(context, event(it, EventKind.REMINDER_STOPPED).copy(why = why), listOfNotNull(it.senderNumber)) }
         store.pendingEscalation = null
         alarmManager(context).cancel(intent(context))
         Log.i(TAG, "Escalating reminder stopped: $reason")
@@ -96,14 +96,14 @@ object TemporaryEscalation {
         if (EscalationPlan.isOverruled(pending, if (pending.discussion == null) store.all() else store.resolved(), now, night,
                 nameNumbers = senderNumbers(context, pending))) {
             Log.i(TAG, "Escalating reminder: minute $elapsed silent, another access applies")
-            EventLog.add(context, event(pending, EventKind.REMINDER).copy(why = EventReason.OVERRULED, volume = volume))
+            EventLog.add(context, event(pending, EventKind.REMINDER).copy(why = EventReason.OVERRULED, volume = volume), listOfNotNull(pending.senderNumber))
         } else {
             Log.i(TAG, "Escalating reminder: minute $elapsed at $volume%")
             // The reminder always sounds; without vibration only if the access is set so.
             val outcome = CallMonitorService.playTemporaryMessageAlert(context, volume,
                 if (auth.messageAlert.vibrates) TemporaryMessageAlert.SOUND_AND_VIBRATE else TemporaryMessageAlert.SOUND_ONLY,
                 reminder = true)
-            EventLog.add(context, event(pending, EventKind.REMINDER).with(outcome.copy(access = auth)).copy(volume = volume))
+            EventLog.add(context, event(pending, EventKind.REMINDER).with(outcome.copy(access = auth)).copy(volume = volume), listOfNotNull(pending.senderNumber))
         }
         scheduleNext(context, pending, settings, elapsed)
     }

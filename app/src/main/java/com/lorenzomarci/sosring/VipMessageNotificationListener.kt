@@ -283,10 +283,9 @@ class VipMessageNotificationListener : NotificationListenerService() {
             list, now, app, senderName, senderNumber, tempStore.boundAuthorization(conversationHash),
             tempStore.nightHours, latestMessageTime, nameNumbers = nameNumbers
         )
-        // A number is never written: the name the access gives to that person is.
-        val shownNumber = VipMessageNotificationPolicy.phoneNumberIn(senderName) != null
-        fun log(isVip: Boolean, outcome: AlertOutcome, known: String? = null) = EventLog.addMessage(this,
-            LogEvent(now, EventKind.MESSAGE, who = known?.takeIf { shownNumber && it.isNotBlank() } ?: senderName, vip = isVip, app = app).with(outcome), conversationHash, eventFingerprint)
+        fun log(isVip: Boolean, outcome: AlertOutcome, known: AccessPerson? = null) = EventLog.addMessage(this,
+            LogEvent(now, EventKind.MESSAGE, who = senderName, vip = isVip, app = app).with(outcome), conversationHash, eventFingerprint,
+            listOfNotNull(senderNumber) + known?.numbers.orEmpty())
         fun isVip(numbers: Collection<String>, name: String) =
             if (numbers.isNotEmpty()) contacts.any { c -> numbers.any(c::has) }
             else name.isNotEmpty() && contacts.any { TemporaryAuthorizationPolicy.normalizeName(it.name) == name }
@@ -312,7 +311,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
         val outcome = CallMonitorService.playTemporaryMessageAlert(
             this, EscalationPlan.FIRST_VOLUME_PERCENT, auth.messageAlert
         )
-        log(contactIsVip, outcome.copy(access = auth), match.person?.name)
+        log(contactIsVip, outcome.copy(access = auth), match.person)
         auth.escalation?.let { settings ->
             TemporaryEscalation.start(this, PendingEscalation(sbn.key, auth.id, now, contactIsVip, app, senderName, senderNumber), settings)
         }
@@ -340,17 +339,16 @@ class VipMessageNotificationListener : NotificationListenerService() {
             store.nightHours, latestMessageTime) ?: return
         val access = match.access
         val pace = match.paceKey(group)
-        // No number is ever written, and a group shows that of the people who are not in the contacts.
-        val who = match.person?.name?.ifBlank { null } ?: sender
-        val event = LogEvent(now, EventKind.MESSAGE, who = who, app = app, group = name)
+        val numbers = match.person?.numbers.orEmpty()
+        val event = LogEvent(now, EventKind.MESSAGE, who = sender, app = app, group = name)
         if (!store.groupAlerts(pace, access.discussions, now)) {
-            EventLog.add(this, event.with(AlertOutcome(why = EventReason.GROUP_PACE, access = access)))
+            EventLog.add(this, event.with(AlertOutcome(why = EventReason.GROUP_PACE, access = access)), numbers)
             return
         }
         val outcome = CallMonitorService.playTemporaryMessageAlert(this, EscalationPlan.FIRST_VOLUME_PERCENT, access.messageAlert)
         // Kept silent by a pause or a call: the next message must not wait for its turn.
         if (outcome.rang || outcome.vibrated) store.groupAlerted(pace, now)
-        EventLog.add(this, event.with(outcome.copy(access = access)))
+        EventLog.add(this, event.with(outcome.copy(access = access)), numbers)
         access.escalation?.let {
             TemporaryEscalation.start(this, PendingEscalation(sbn.key, access.id, now, false, app, sender, null, group), it)
         }

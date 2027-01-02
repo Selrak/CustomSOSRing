@@ -76,6 +76,20 @@ object EventLogPolicy {
         return text.takeIf { t -> t.any { !it.isDigit() && !it.isWhitespace() && it !in "+-().…/#*" } }
     }
 
+    /** The events that are about what someone did; the others already carry the app's own names. */
+    val FROM_SOMEONE = setOf(EventKind.CALL, EventKind.MESSAGE, EventKind.REMINDER, EventKind.REMINDER_STOPPED)
+
+    /**
+     * One name per person, whatever the app they use: the one given in this app, a VIP's first, else
+     * the contact card's, else the one shown by the messaging app. [numbers]: the surest ones first.
+     */
+    fun personName(vips: List<AccessPerson>, people: List<AccessPerson>, numbers: List<String>, card: String?, shown: String?): String? {
+        val wanted = TemporaryAuthorizationPolicy.normalizeName(shown)
+        fun given(list: List<AccessPerson>) = numbers.firstNotNullOfOrNull { n -> list.firstOrNull { it.covers(n) } }
+            ?: list.firstOrNull { wanted.isNotEmpty() && TemporaryAuthorizationPolicy.normalizeName(it.name) == wanted }
+        return listOf(given(vips)?.name, given(people)?.name, card, shown).firstNotNullOfOrNull(::safeName)
+    }
+
     fun people(a: TemporaryAuthorization): List<String> =
         (if (a.everyone) listOf(EVERYONE) else safeName(a.groupName)?.let(::listOf) ?: a.people.map { safeName(it.name) ?: UNNAMED }) +
             (if (a.discussions.all) listOf(ALL_GROUPS) else a.discussions.chosen.map { safeName(it.name) ?: UNNAMED })

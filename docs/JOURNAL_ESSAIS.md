@@ -42,6 +42,10 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
 
+## 02/01/2027 — Journal : un seul nom, l'origine toujours écrite (R58), sur l'émulateur
+
+Une personne nommée autrement dans ses contacts et dans son laisser-passer : message WhatsApp, appel WhatsApp puis appel ordinaire portent tous le nom du laisser-passer, et chacun son origine. Trouvé au passage : les relances ne disaient pas de quelle application venait le message. Suite complète : 150 sur 150 ; texte des relances lu à l’écran.
+
 ## 02/01/2027 — Une personne, tous ses numéros (R51, R57), sur l'émulateur
 
 Groupes `oneperson` (nouveau) et `boot` : un appel de chaque numéro d'un VIP fait deux appels, aussi par WhatsApp et avant déverrouillage ; l'autre numéro d'une fiche passe par appel et SMS ; un fixe familial ne mélange pas deux personnes ; un appel décroché de la personne arrête la relance, pas celui d'un autre. Trouvé à la relecture et corrigé avant l'essai : un appel masqué ne passait plus avec « Tout le monde ». Suite complète : 147 sur 147 ; 303 tests unitaires.

@@ -119,4 +119,19 @@ class EventLogPolicyTest {
             EventLogPolicy.vipChanges(listOf(a), listOf(b), now).map { it.kind to it.who })
         assertEquals(0, EventLogPolicy.vipChanges(listOf(a), listOf(a.copy(number = "+33600000001")), now).size)
     }
+
+    @Test fun onePersonHasOneNameWhateverTheApp() {
+        val n = "+33600000001"
+        val vip = listOf(AccessPerson("Maman", listOf(n)))
+        val access = listOf(AccessPerson("Sam", listOf(n)))
+        fun name(vips: List<AccessPerson>, people: List<AccessPerson>, numbers: List<String>, card: String?, shown: String?) =
+            EventLogPolicy.personName(vips, people, numbers, card, shown)
+        assertEquals("Maman", name(vip, access, listOf("0600000001"), "Sam Longnom", "Sammy"))
+        assertEquals("Sam", name(emptyList(), access, listOf(n), "Sam Longnom", "Sammy"))
+        assertEquals("Sam", name(emptyList(), access, emptyList(), null, "SAM"))
+        assertEquals("Sam Longnom", name(emptyList(), emptyList(), listOf(n), "Sam Longnom", "Sammy"))
+        assertEquals("Sammy", name(vip, emptyList(), listOf("+33600000002"), null, "Sammy"))
+        assertEquals("Sam Longnom", name(listOf(AccessPerson(n, listOf(n))), emptyList(), listOf(n), "Sam Longnom", null))
+        assertNull(name(emptyList(), emptyList(), listOf(n), null, n))
+    }
 }
