@@ -269,7 +269,6 @@
     <string name="log_app_call">Appel %1$s %2$s</string>
     <string name="log_hidden_call">Appel masqué</string>
     <string name="log_other_app_call">Appel d’une autre application ou de groupe</string>
-    <string name="log_message">%1$s %2$s</string>
     <string name="log_reminder">Relance à %1$d %%, message %2$s</string>
     <string name="log_reminder_stopped">Fin de la relance, message %1$s</string>
     <string name="log_access_for">laisser-passer pour %1$s</string>

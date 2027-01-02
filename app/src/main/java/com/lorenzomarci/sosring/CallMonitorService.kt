@@ -220,6 +220,8 @@ class CallMonitorService : Service() {
     // The event log. A call is written when it rings, then again, under the same id, when more is known.
     private var callEvent: LogEvent? = null
     private var callNumber: String? = null
+    /** Those of the caller, for the name in the log: the line is written again when the call ends. */
+    private var callNumbers: Collection<String> = emptyList()
     private var inCall = false
     /** Rang during another call: Android does not tell what became of it. */
     private var callWaiting = false
@@ -234,12 +236,13 @@ class CallMonitorService : Service() {
         val why = if (vip == null || outcome.why != EventReason.NO_ACCESS) outcome.why else EventReason.IN_CALL.takeIf { count == null }
         if (before == null) callWaiting = inCall
         callNumber = number
-        logCall(EventLogPolicy.sameCall(before, event.with(outcome.copy(why = why))), number ?: caller?.numbers?.firstOrNull())
+        logCall(EventLogPolicy.sameCall(before, event.with(outcome.copy(why = why))), caller?.numbers ?: listOfNotNull(number))
     }
 
-    private fun logCall(event: LogEvent, number: String? = callNumber) {
+    private fun logCall(event: LogEvent, numbers: Collection<String> = callNumbers) {
         callEvent = event
-        EventLog.add(this, event, number)
+        callNumbers = numbers
+        EventLog.add(this, event, numbers)
     }
 
     private fun logCallEnding(ending: CallEnding) {
@@ -286,7 +289,7 @@ class CallMonitorService : Service() {
         val before = callEvent?.takeIf { it.ending == null }
         if (before == null) callWaiting = inCall
         callNumber = null
-        logCall(LogEvent(before?.at ?: now, EventKind.CALL, before?.id ?: "call:$now", app = MessageApp.WHATSAPP, group = group.name).with(outcome))
+        logCall(LogEvent(before?.at ?: now, EventKind.CALL, before?.id ?: "call:$now", app = MessageApp.WHATSAPP, group = group.name).with(outcome), emptyList())
     }
 
     fun onOtherAppCall() {
@@ -358,7 +361,7 @@ class CallMonitorService : Service() {
             val now = System.currentTimeMillis()
             val vip = AppCallPolicy.vip(caller, prefs.getContacts())
             EventLog.add(this, LogEvent(now, EventKind.CALL, "call:$now", who = vip?.name ?: caller.name, vip = vip != null,
-                app = MessageApp.WHATSAPP, why = EventReason.IN_CALL), caller.numbers.firstOrNull())
+                app = MessageApp.WHATSAPP, why = EventReason.IN_CALL), caller.numbers)
             return
         }
         Log.i(TAG, "WhatsApp call to the inactive account: number known=${caller.numbers.isNotEmpty()}, name known=${caller.name != null}")

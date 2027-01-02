@@ -48,9 +48,6 @@ Le choix actuel est validé, les trois dernières personnes au téléphone sont 
 - Un appel passé **depuis WhatsApp** n'est connu de l'application par aucun moyen trouvé à ce jour.
 - Les appels WhatsApp ne comptent pas dans les « plus appelées », les messages nulle part. À décider.
 
-### R58. Journal : un seul nom par personne — constat, 02/01/2027
-Un appel ordinaire porte le nom donné dans l'application ; un appel ou un message WhatsApp, celui que WhatsApp affiche. Si les deux diffèrent, la même personne a deux noms. Proposition : toujours celui de l'application, sinon celui du répertoire.
-
 ### R46. Essais sur l'émulateur, suite — idée, 31/12/2026
 Les scénarios courants sont automatisés ([architecture](ARCHITECTURE.md), « Essais »). Reste, si l'usage le montre utile : écran d'accueil et widget, notification permanente et bouton « ⋯ », téléphone non silencieux (R45), appels en double pendant une communication, messages WhatsApp de groupe, répertoire et journal d'appels aussi remplis que ceux du S25 (T67).
 

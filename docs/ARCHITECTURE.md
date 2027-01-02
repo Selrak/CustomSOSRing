@@ -127,6 +127,7 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - **Ne peut ni retarder ni casser une alerte** : écriture sur un fil séparé, aucune erreur n'en sort. La recherche du nom dans le répertoire s'y fait aussi.
 - **Un appel est écrit dès qu'il sonne**, puis réécrit sous le même identifiant quand on sait qui appelle, puis s'il a été décroché ; la dernière version compte. Attendre la fin perdrait l'appel si l'application était tuée entre-temps, le cas qu'on voudra justement comprendre.
 - **Les décisions rendent leur résultat** (`AlertOutcome`) au lieu d'être devinées après coup : le journal dit ce qui a été joué, pas ce qui était prévu.
+- **Nom choisi à l'écriture** (`EventLogPolicy.personName`) : les numéros, qui permettent de reconnaître la personne, ne sont jamais enregistrés ; il serait donc trop tard à l'affichage.
 - **Des valeurs, pas des phrases** : les mots sont choisis à l'affichage (`EventLogLabels`), dans la langue du téléphone.
 - **Laisser-passer** : déduits de la comparaison des listes à chaque enregistrement, au seul endroit par où passent tous les écrans, le widget et la notification. Les expirations sont relevées par l'actualisation de la notification permanente, avec un identifiant fixe pour ne compter qu'une fois.
 - **Avant le premier déverrouillage**, les évènements restent en mémoire et sont écrits ensuite : perdus si le téléphone s'éteint sans avoir été déverrouillé, mais aucun nom ne va dans le stockage non chiffré.

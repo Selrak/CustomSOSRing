@@ -41,7 +41,7 @@ object ContactSuggestions {
         for (c in calls.sortedByDescending { it.at }) {
             val number = c.number?.takeIf { n -> n.any(Char::isDigit) }
             val known = if (number != null) byNumber[key(number)] else c.name?.let { byName[TemporaryAuthorizationPolicy.normalizeName(it)] }
-            val person = known?.let { AccessPerson(it.name, it.numbers) } ?: number?.let { AccessPerson("", listOf(it)) } ?: continue
+            val person = known?.let { AccessPerson(it.name, it.numbers) } ?: number?.let { AccessPerson(c.name.orEmpty(), listOf(it)) } ?: continue
             if (recent.none { samePerson(it, person) }) recent += person
             if (recent.size == RECENT) break
         }
@@ -87,8 +87,13 @@ object ContactSuggestions {
             }
         }
         val called = mutableListOf<String>()
+        val given = PrefsManager(context).getContacts().map(ContactPhotos::of) + used
         val recent = log.filter { it.kind == EventKind.CALL && it.app != null && it.group == null && it.who != null }
-            .mapTo(mutableListOf()) { RecentCall(it.at, null, it.who) }
+            .mapTo(mutableListOf()) { e ->
+                // The log has the names given in this app, which may not be those of the phone book.
+                val person = given.firstOrNull { p -> p.numbers.isNotEmpty() && same(p.name, e.who.orEmpty()) }
+                RecentCall(e.at, person?.numbers?.first(), e.who)
+            }
         context.contentResolver.query(CallLog.Calls.CONTENT_URI, arrayOf(CallLog.Calls.NUMBER, CallLog.Calls.DATE, CallLog.Calls.TYPE), null, null,
             CallLog.Calls.DATE + " DESC")?.use { c ->
             while (called.size < CALLS_READ && c.moveToNext()) c.getString(0)?.takeIf { it.isNotBlank() }?.let {

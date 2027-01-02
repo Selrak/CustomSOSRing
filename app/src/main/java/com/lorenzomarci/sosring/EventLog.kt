@@ -25,7 +25,7 @@ object EventLog {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
     /** Before the first unlock the file cannot be opened: kept in memory until then. */
-    private val waiting = mutableListOf<Pair<LogEvent, String?>>()
+    private val waiting = mutableListOf<Pair<LogEvent, Collection<String>>>()
     private var tidiedAt = 0L
     private val passed = mutableSetOf<String>()
 
@@ -33,10 +33,10 @@ object EventLog {
     private fun exported(context: Context) = File(File(context.cacheDir, "export"), "journal.txt")
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
-    /** [number] only serves to find the name; it is not written. */
-    fun add(context: Context, event: LogEvent, number: String? = null) = run(context) { app ->
-        if (!app.getSystemService(UserManager::class.java).isUserUnlocked) waiting += event to number
-        else write(app, listOf(event to number))
+    /** [numbers] only serve to find the name; they are not written. */
+    fun add(context: Context, event: LogEvent, numbers: Collection<String> = emptyList()) = run(context) { app ->
+        if (!app.getSystemService(UserManager::class.java).isUserUnlocked) waiting += event to numbers
+        else write(app, listOf(event to numbers))
     }
 
     fun add(context: Context, events: List<LogEvent>) = events.forEach { add(context, it) }
@@ -58,16 +58,16 @@ object EventLog {
         if (p.getBoolean(KEY_LISTENER_LOST, false) != connected) return@run
         p.edit().putBoolean(KEY_LISTENER_LOST, !connected).apply()
         write(app, listOf(LogEvent(System.currentTimeMillis(),
-            if (connected) EventKind.NOTIFICATIONS_BACK else EventKind.NOTIFICATIONS_LOST) to null))
+            if (connected) EventKind.NOTIFICATIONS_BACK else EventKind.NOTIFICATIONS_LOST) to emptyList()))
     }
 
     /** Messaging apps post the same message several times: [event] is written once per [fingerprint]. */
-    fun addMessage(context: Context, event: LogEvent, conversation: String, fingerprint: String) = run(context) { app ->
+    fun addMessage(context: Context, event: LogEvent, conversation: String, fingerprint: String, numbers: Collection<String>) = run(context) { app ->
         val seen = app.getSharedPreferences(SEEN, Context.MODE_PRIVATE)
         val value = fingerprint.take(16)
         if (seen.getString(conversation.take(16), null)?.substringBefore(':') == value) return@run
         seen.edit().putString(conversation.take(16), "$value:${event.at}").apply()
-        write(app, listOf(event to null))
+        write(app, listOf(event to numbers))
     }
 
     /** Oldest first, handed over on the main thread. */
@@ -108,12 +108,12 @@ object EventLog {
     private fun load(app: Context): List<LogEvent> =
         file(app).takeIf { it.exists() }?.useLines { lines -> lines.filter { it.isNotBlank() }.mapNotNull(EventLogCodec::decode).toList() }.orEmpty()
 
-    private fun write(app: Context, events: List<Pair<LogEvent, String?>>) {
+    private fun write(app: Context, events: List<Pair<LogEvent, Collection<String>>>) {
         // An access that ended before the log was erased must not come back.
         val clearedAt = prefs(app).getLong(KEY_CLEARED_AT, 0L)
-        val text = events.filter { it.first.at > clearedAt }.joinToString("") { (event, number) ->
+        val text = events.filter { it.first.at > clearedAt }.joinToString("") { (event, numbers) ->
             // The line break comes first: a line cut short by a crash does not spoil the next one.
-            "\n" + EventLogCodec.encode(event.copy(who = EventLogPolicy.safeName(event.who ?: number?.let { nameOf(app, it) }), group = EventLogPolicy.safeName(event.group)))
+            "\n" + EventLogCodec.encode(event.copy(who = if (event.kind in EventLogPolicy.FROM_SOMEONE) nameOf(app, event, numbers) else EventLogPolicy.safeName(event.who), group = EventLogPolicy.safeName(event.group)))
         }
         if (text.isNotEmpty()) file(app).appendText(text)
         tidy(app)
@@ -136,16 +136,21 @@ object EventLog {
         if (old.isNotEmpty()) seen.edit().apply { old.keys.forEach { remove(it) } }.apply()
     }
 
-    private fun nameOf(app: Context, number: String): String? {
-        if (number.isBlank()) return null
-        PrefsManager(app).findVipContact(number)?.name?.takeIf { it.isNotBlank() }?.let { return it }
-        TemporaryAuthorizationStore(app).all().flatMap { it.people }.firstOrNull { it.covers(number) }
-            ?.name?.takeIf { it.isNotBlank() }?.let { return it }
-        return try {
-            app.contentResolver.query(Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number)),
-                arrayOf(PhoneLookup.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
-        } catch (_: SecurityException) {
-            null
-        }
+    private fun nameOf(app: Context, event: LogEvent, known: Collection<String>): String? {
+        val store = TemporaryAuthorizationStore(app)
+        // A chat app gives a name only; the phone book, its numbers.
+        val numbers = (known + SmsVipResolver.numbersForSender(app, event.app, event.who)).filter { it.isNotBlank() }
+        return EventLogPolicy.personName(
+            PrefsManager(app).getContacts().map(ContactPhotos::of),
+            TemporaryAuthorizationPolicy.byPriority(store.all()).flatMap { it.people } + store.shortcuts().flatMap { it.people },
+            (numbers + numbers.flatMap { PersonNumbers.of(app, it) }).distinct(),
+            numbers.firstNotNullOfOrNull { cardName(app, it) }, event.who)
+    }
+
+    private fun cardName(app: Context, number: String): String? = try {
+        app.contentResolver.query(Uri.withAppendedPath(PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number)),
+            arrayOf(PhoneLookup.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
+    } catch (_: SecurityException) {
+        null
     }
 }

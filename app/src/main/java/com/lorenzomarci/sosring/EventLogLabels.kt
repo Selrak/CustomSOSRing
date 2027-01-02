@@ -41,6 +41,9 @@ object EventLogLabels {
     fun title(context: Context, e: LogEvent): String {
         fun people() = people(context, e.access)
         fun text(id: Int, vararg args: Any) = context.getString(id, *args)
+        // Where it came from is always said: the name alone is the same for every app.
+        fun message() = listOfNotNull(e.app?.let { appName(context, it) }, from(context, e, R.string.log_unknown_sender)).joinToString(" ")
+            .let { if (e.group == null) it else text(R.string.log_in_group, it, e.group) }
         return when (e.kind) {
             EventKind.CALL -> when {
                 e.group != null -> text(R.string.log_group_call, e.app?.let { appName(context, it) }.orEmpty(), e.group)
@@ -50,10 +53,9 @@ object EventLogLabels {
                 else -> text(R.string.log_call, from(context, e, R.string.log_unknown_number))
             }
             EventKind.OTHER_APP_CALL -> text(R.string.log_other_app_call)
-            EventKind.MESSAGE -> text(R.string.log_message, e.app?.let { appName(context, it) }.orEmpty(), from(context, e, R.string.log_unknown_sender))
-                .let { if (e.group == null) it else text(R.string.log_in_group, it, e.group) }
-            EventKind.REMINDER -> text(R.string.log_reminder, e.volume ?: 0, from(context, e, R.string.log_unknown_sender))
-            EventKind.REMINDER_STOPPED -> text(R.string.log_reminder_stopped, from(context, e, R.string.log_unknown_sender))
+            EventKind.MESSAGE -> message()
+            EventKind.REMINDER -> text(R.string.log_reminder, e.volume ?: 0, message())
+            EventKind.REMINDER_STOPPED -> text(R.string.log_reminder_stopped, message())
             EventKind.ACCESS_ADDED -> text(R.string.log_access_added, people())
             EventKind.ACCESS_CHANGED -> text(R.string.log_access_changed, people())
             EventKind.ACCESS_EXTENDED -> text(R.string.log_access_extended, people())

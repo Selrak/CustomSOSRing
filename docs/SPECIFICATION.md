@@ -212,6 +212,9 @@ Dans les préférences, « Journal ». Du plus récent au plus ancien, jour par 
 - **Ce qui est noté** : tous les appels entrants, même masqués, inconnus ou reçus avant le premier déverrouillage ; tous les messages WhatsApp, SMS/RCS et Telegram, avec la raison du silence ; les relances ; les laisser-passer créés, modifiés, prolongés, arrêtés ou expirés ; les VIP ajoutés ou retirés ; la pause ; la surveillance démarrée, arrêtée ou refusée ; l'accès aux notifications perdu ou revenu ; une autorisation manquante, au moment d'un appel. Pas les changements de préférences, ni les groupes, sauf § 3.11.
 - **« Essentiel »**, affiché d'abord, laisse de côté les messages sans effet de personnes qui ne sont ni VIP ni en laisser-passer. **« Tout »** les ajoute.
 - **Exporter** partage un fichier texte, toujours avec tout le journal. **Effacer** demande confirmation.
+- **Un seul nom par personne**, quelle que soit l'application : celui donné dans Appels urgents (VIP d'abord, puis laisser-passer et raccourcis), sinon celui des contacts du téléphone, sinon celui que montre la messagerie.
+- **L'origine est toujours écrite** : « Appel WhatsApp de Sam », « Appel de Sam » pour un appel ordinaire, « WhatsApp de Sam », « SMS / RCS de Sam », et de même pour une relance : « Relance à 70 %, message WhatsApp de Sam ».
+- Les lignes écrites avant cette règle gardent leur ancien nom.
 - Les noms sont gardés, **jamais les numéros ni le texte des messages** : une personne absente du répertoire est « un numéro inconnu », et un numéro contenu dans un nom est masqué. Le journal ne fait pas partie de la sauvegarde.
 
 ## 6. Hérité de SOS Ring, encore présent
