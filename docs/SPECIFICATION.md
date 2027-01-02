@@ -16,11 +16,11 @@ Deux mécanismes distincts :
 
 ### Principe : une personne, un appel, un message
 
-- **Une personne** reste la même, qu'on la reconnaisse à son numéro, à sa fiche de contact ou à son nom dans WhatsApp ou Telegram.
+- **Une personne** reste la même, qu'on la reconnaisse à son numéro, à sa fiche de contact ou à son nom dans WhatsApp ou Telegram. Tous les numéros de sa fiche sont les siens, même ajoutés plus tard. Exception : un numéro présent sur les fiches de plusieurs personnes, comme un fixe familial, ne rattache pas l'une à l'autre.
 - **Un appel** est un appel : ordinaire, WhatsApp, Telegram ou autre, sur l'une ou l'autre carte SIM. Les gens s'en servent indifféremment.
 - **Un message** est un message : SMS, RCS, WhatsApp, Telegram ou autre, sur l'une ou l'autre carte SIM.
 
-Aucun réglage ne distingue donc les applications. Là où l'application n'y arrive pas encore, c'est dit plus bas, et à faire dans la [roadmap](ROADMAP.md) (R37, R51).
+Aucun réglage ne distingue donc les applications. Là où l'application n'y arrive pas encore, c'est dit plus bas, et à faire dans la [roadmap](ROADMAP.md) (R37).
 
 ### Vocabulaire
 
@@ -31,10 +31,10 @@ Aucun réglage ne distingue donc les applications. Là où l'application n'y arr
 
 ### 2.1 Quand un appel alerte
 
-- **Dès le 1ᵉʳ appel**, ou **au 2ᵉ appel** du même numéro dans une fenêtre de 3, 5 ou 10 min (5 par défaut). Réglage général, modifiable VIP par VIP. À l'installation : dès le 1ᵉʳ appel.
+- **Dès le 1ᵉʳ appel**, ou **au 2ᵉ appel** de la même personne dans une fenêtre de 3, 5 ou 10 min (5 par défaut). Réglage général, modifiable VIP par VIP. À l'installation : dès le 1ᵉʳ appel.
 - La fenêtre part du premier appel et ne glisse pas. Un 2ᵉ appel à exactement 5 min compte encore.
-- Un appel refusé ou sans réponse compte. Un appel décroché remet ce numéro à zéro.
-- Seuls comptent les appels du même numéro : A puis B ne déclenche rien. Un double appel pendant une communication ne compte pas en plus.
+- Un appel refusé ou sans réponse compte. Un appel décroché remet cette personne à zéro.
+- Seuls comptent les appels de la même personne, **quel que soit son numéro** : A puis B ne déclenche rien. Un appel d'un fixe commun à plusieurs personnes vaut pour le VIP parmi elles, le premier de la liste s'il y en a plusieurs. Un double appel pendant une communication ne compte pas en plus.
 - Un appel que le réseau renvoie dans les 2 s suivant la fin du précédent est le même appel, pas un 2ᵉ.
 - Changer un réglage d'appel ou la liste des VIP remet les compteurs à zéro. Un redémarrage aussi. La pause, non.
 - **Un appel WhatsApp, vocal ou vidéo, compte comme un appel ordinaire** : un appel WhatsApp puis un appel ordinaire de la même personne font deux appels. De même pour les accès temporaires (§ 3.3). Exception : les appels de groupe (§ 3.11).
@@ -60,11 +60,11 @@ Ils n'alertent **jamais**. Pour laisser passer les messages d'un VIP, lui créer
 
 ### 2.4 Ajouter un VIP
 
-Sur l'accueil, toucher la ligne « VIP » la déplie. « Ajouter » → depuis les contacts, ou saisie manuelle. Toucher un VIP : le modifier, changer sa règle d'appel, le supprimer. Un seul numéro : il est pris. Plusieurs : on coche ceux à inclure.
+Sur l'accueil, toucher la ligne « VIP » la déplie. « Ajouter » → depuis les contacts, ou saisie manuelle. Toucher un VIP : le modifier, changer sa règle d'appel, le supprimer. Un VIP occupe une seule ligne et garde tous ses numéros, sans choix à faire ; la ligne en donne alors le nombre. Les numéros partagés avec d'autres personnes sont laissés de côté, sauf s'il n'en a pas d'autre. Deux VIP enregistrés séparément pour une même personne, avant cette règle, restent deux VIP : en supprimer un suffit.
 
 ### 2.5 Après un redémarrage, avant le premier déverrouillage
 
-Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si elle n'a pas pu être copiée), le volume réglé et sans montée progressive. La pause ne les concerne pas (§ 4). Les accès temporaires ne fonctionnent qu'après le déverrouillage.
+Les appels des VIP alertent, de n'importe lequel de leurs numéros (un numéro ajouté à une fiche est connu après le démarrage suivant de la surveillance), avec la sonnerie habituelle (carillon intégré si elle n'a pas pu être copiée), le volume réglé et sans montée progressive. La pause ne les concerne pas (§ 4). Les accès temporaires ne fonctionnent qu'après le déverrouillage.
 
 ## 3. Accès temporaires
 
@@ -97,7 +97,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 
 ### 3.3 Reconnaître l'expéditeur
 
-- **SMS et appels** : par le numéro, quel que soit son format (`06…`, `+33 6…`, `0033…`, `+33 (0)6…`), avec ou sans espaces, points ou tirets. De même pour les autres pays.
+- **SMS et appels** : par le numéro de l'accès ou un autre numéro de la même fiche (§ 1), quel que soit son format (`06…`, `+33 6…`, `0033…`, `+33 (0)6…`), avec ou sans espaces, points ou tirets. De même pour les autres pays.
 - **WhatsApp** : par le nom affiché, sans tenir compte des accents ni de la casse, dès le premier message. Si le numéro de la personne est dans l'accès, le nom que le répertoire donne à ce numéro convient aussi, de même que le numéro lui-même quand WhatsApp l'affiche.
 - Une personne non autorisée qui porte exactement le même nom affiché alerte aussi. À l'inverse, sans numéro, un nom différent de celui de WhatsApp n'alerte pas.
 - **Appels WhatsApp** : par le numéro si WhatsApp l'affiche ou si le nom affiché est dans le répertoire ; sinon par le nom affiché. Pour le compte inactif, le numéro ou le nom est lu dans la phrase de la notification, « Appel vocal de … ».
@@ -127,7 +127,7 @@ Les appels des VIP alertent, avec la sonnerie habituelle (carillon intégré si 
 - Première alerte à 40 %, puis de plus en plus fort jusqu'à 100 %, à la fréquence choisie.
 - Les relances sonnent même si le téléphone n'est pas en silencieux. Seul le premier message, que la messagerie fait déjà sonner, n'est pas doublé.
 - À 100 % : continuer ou s'arrêter. Par défaut, continuer si le contact est aussi VIP, s'arrêter sinon.
-- S'arrête quand le message est lu, quand l'accès finit ou est arrêté. Balayer la notification compte comme une lecture si le texte était visible.
+- S'arrête quand le message est lu, quand un appel de la même personne est décroché (appel ordinaire ou WhatsApp), quand l'accès finit ou est arrêté. Un appel décroché vers le compte WhatsApp inactif ne se voit pas et ne l'arrête donc pas. Balayer la notification compte comme une lecture si le texte était visible.
 - Une seule relance à la fois : un nouveau message autorisé avec relance remplace la précédente.
 
 ### 3.7 Photos

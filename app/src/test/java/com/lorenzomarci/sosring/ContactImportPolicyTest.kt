@@ -1,7 +1,7 @@
 package com.lorenzomarci.sosring
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ContactImportPolicyTest {
@@ -16,38 +16,25 @@ class ContactImportPolicyTest {
         assertEquals(listOf(ContactPhoneOption("+39 333 123 4567", "Mobile")), result)
     }
 
-    @Test fun multipleNumbersBecomeSeparateLabeledVipContacts() {
-        val result = ContactImportPolicy.createVipContacts(
-            contactName = "Fire alarm",
-            selected = listOf(
-                ContactPhoneOption("+393331234567", "Primary"),
-                ContactPhoneOption("+393339999999", "Backup")
-            ),
-            existing = emptyList(),
-            includeLabels = true
-        )
-        assertEquals("Fire alarm (Primary)", result[0].name)
-        assertEquals("Fire alarm (Backup)", result[1].name)
+    private val first = "+393331234567"
+    private val second = "+393339999999"
+
+    @Test fun onePersonIsOneVipWithAllTheirNumbers() {
+        assertEquals(listOf(VipContact("Sam", first, moreNumbers = listOf(second))), ContactImportPolicy.addVip("Sam", listOf(first, second), emptyList()))
     }
 
-    @Test fun alreadyConfiguredNumberIsSkipped() {
-        val result = ContactImportPolicy.createVipContacts(
-            contactName = "Fire alarm",
-            selected = listOf(ContactPhoneOption("333 123 4567", "Mobile")),
-            existing = listOf(VipContact("Existing", "+39 333 123 4567")),
-            includeLabels = true
-        )
-        assertTrue(result.isEmpty())
+    @Test fun aNumberAlreadyThereIsNotAddedTwice() {
+        val list = listOf(VipContact("Existing", "333 123 4567"))
+        assertNull(ContactImportPolicy.addVip("Other", listOf(first), list))
     }
 
-    @Test fun singleNumberKeepsPlainContactName() {
-        assertEquals(
-            "Clizia",
-            ContactImportPolicy.displayName(
-                "Clizia",
-                ContactPhoneOption("+393331234567", "Mobile"),
-                includeLabel = false
-            )
-        )
+    @Test fun aNewNumberJoinsTheVipOfTheSamePerson() {
+        val list = listOf(VipContact("Sam", first, callAlertMode = CallAlertMode.FIRST))
+        assertEquals(listOf(list[0].copy(moreNumbers = listOf(second))), ContactImportPolicy.addVip("Sam", listOf(first, second), list))
+    }
+
+    @Test fun someoneElseWithTheSameNumberStaysApart() {
+        val list = listOf(VipContact("Home", first))
+        assertEquals(list + VipContact("Sam", second), ContactImportPolicy.addVip("Sam", listOf(first, second), list))
     }
 }

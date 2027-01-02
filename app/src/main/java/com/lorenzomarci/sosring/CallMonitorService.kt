@@ -195,8 +195,17 @@ class CallMonitorService : Service() {
     private var otherAppCallAt = Long.MIN_VALUE / 2
     private val callerWait = android.os.Handler(android.os.Looper.getMainLooper())
 
+    /** Who is on the phone: kept until the next call, unlike [appCaller]. */
+    private var lastCaller: AppCaller? = null
+
+    /** No name: an ordinary call is recognised by its number, and two people may have the same name. */
+    private fun personAt(number: String) = AppCaller(null, PersonNumbers.of(this, number))
+
     private fun alertFor(number: String?, caller: AppCaller?) {
-        val vipContact = if (caller != null) AppCallPolicy.vip(caller, prefs.getContacts()) else number?.let(::findVipContact)
+        lastCaller = caller
+        // The number itself first; then the other numbers on the card of the person it belongs to.
+        val vipContact = if (caller != null) AppCallPolicy.vip(caller, prefs.getContacts())
+            else number?.let { findVipContact(it) ?: AppCallPolicy.vip(personAt(it), prefs.getContacts()) }
         val decision = repeatCalls.onRinging(vipContact)
         val outcome = if (decision?.shouldRing == true && vipContact != null) {
             overrideAudio(vipContact.number, decision)
@@ -424,6 +433,10 @@ class CallMonitorService : Service() {
                     }
                 }
                 TelephonyManager.EXTRA_STATE_OFFHOOK -> {
+                    // Talking to the person is as good as reading the message.
+                    callEvent?.takeIf { it.ending == null && !callWaiting && it.group == null }?.let {
+                        TemporaryEscalation.onAnswered(this@CallMonitorService) { lastCaller ?: callNumber?.takeIf(String::isNotBlank)?.let(::personAt) }
+                    }
                     logCallEnding(CallEnding.ANSWERED)
                     inCall = true
                     numberlessRing = false
@@ -601,7 +614,8 @@ class CallMonitorService : Service() {
         val now = System.currentTimeMillis()
         val list = store.all()
         val covers: (TemporaryAuthorization) -> Boolean =
-            if (caller != null) AppCallPolicy.covers(caller, list, now, store.nightHours) else { a -> a.covers(number) }
+            (caller ?: number?.takeIf { it.isNotBlank() }?.let(::personAt))?.let { AppCallPolicy.covers(it, list, now, store.nightHours) }
+                ?: { a -> a.covers(number) }
         val access = TemporaryAuthorizationPolicy.callAccess(list, now, store.nightHours, covers = covers)
             ?: return AlertOutcome(why = EventLogPolicy.whyNoCall(list, now, covers))
         return startTemporaryCallAlert(access, number ?: caller?.numbers?.firstOrNull().orEmpty())

@@ -276,8 +276,9 @@ class VipMessageNotificationListener : NotificationListenerService() {
             notification.extras.getCharSequence(Notification.EXTRA_TITLE)
         )
         val now = System.currentTimeMillis()
-        val senderNumber = smsNumbers.firstOrNull()
-        val nameNumbers = SmsVipResolver.numbersForSender(this, app, senderName)
+        // An SMS app may give all the numbers of the card: one of the person's own.
+        val senderNumber = PersonNumbers.own(this, smsNumbers).firstOrNull()
+        val nameNumbers = PersonNumbers.of(this, senderNumber) + SmsVipResolver.numbersForSender(this, app, senderName)
         fun find(list: List<TemporaryAuthorization>) = TemporaryAuthorizationPolicy.matchMessage(
             list, now, app, senderName, senderNumber, tempStore.boundAuthorization(conversationHash),
             tempStore.nightHours, latestMessageTime, nameNumbers = nameNumbers
@@ -287,7 +288,7 @@ class VipMessageNotificationListener : NotificationListenerService() {
         fun log(isVip: Boolean, outcome: AlertOutcome, known: String? = null) = EventLog.addMessage(this,
             LogEvent(now, EventKind.MESSAGE, who = known?.takeIf { shownNumber && it.isNotBlank() } ?: senderName, vip = isVip, app = app).with(outcome), conversationHash, eventFingerprint)
         fun isVip(numbers: Collection<String>, name: String) =
-            if (numbers.isNotEmpty()) contacts.any { c -> numbers.any { PhoneUtils.matches(it, c.number) } }
+            if (numbers.isNotEmpty()) contacts.any { c -> numbers.any(c::has) }
             else name.isNotEmpty() && contacts.any { TemporaryAuthorizationPolicy.normalizeName(it.name) == name }
         val match = find(authorizations)
         if (match !is TemporaryAuthorizationPolicy.Match.Found) {

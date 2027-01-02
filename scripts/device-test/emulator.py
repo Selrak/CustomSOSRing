@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Replays the call and message scenarios on an emulator of its own. No phone, no Twilio, no sound.
 
-    python3 -I scripts/device-test/emulator.py                    everything, about 5 minutes
+    python3 -I scripts/device-test/emulator.py                    everything, about 10 minutes
     python3 -I scripts/device-test/emulator.py vip access         some groups only
     python3 -I scripts/device-test/emulator.py --keep vip         leave the emulator running afterwards
 
-Groups: vip, access, sms, whatsapp, senders, discussions, panel, people, shortcuts, names, clock, boot. Exits non-zero when a check fails.
+Groups: vip, access, sms, whatsapp, senders, oneperson, discussions, panel, people, shortcuts, names, clock, boot. Exits non-zero when a check fails.
 
 Needs the "custom" debug build (sh ./gradlew assembleCustomDebug) and an Android 17 system image. The
 emulator is created on the first run. Only that emulator is ever touched: every command names it, and
@@ -411,12 +411,12 @@ def group_whatsapp():
     check("appelant inconnu : comme le dernier laisser-passer, après 2 s", whatsapp_call(wait=2), VIBRATES)
 
 
-def contact(name, n):
+def contact(name, *numbers):
     """Adds someone to the emulator's phone book."""
     uri = "content://com.android.contacts"
     shell(f"content insert --uri {uri}/raw_contacts --bind account_type:n: --bind account_name:n:")
     raw = max(int(i) for i in re.findall(r"_id=(\d+)", shell(f"content query --uri {uri}/raw_contacts --projection _id")))
-    for kind, value in (("name", name), ("phone_v2", number(n))):
+    for kind, value in (("name", name), *(("phone_v2", number(n)) for n in numbers)):
         shell(f"content insert --uri {uri}/data --bind raw_contact_id:i:{raw} --bind mimetype:s:vnd.android.cursor.item/{kind} --bind data1:s:{shlex.quote(value)}")
 
 
@@ -441,6 +441,40 @@ def group_senders():
     check("le même, republié après l'activation", message(id="m74", who="Ami74", at=str(sent)), SILENT)
     check("le suivant", message(id="m74", who="Ami74", at=str(sent + 1000), count="2"), VIBRATES)
     check("envoyé avant, arrivé après", message(id="m75", who="Ami74", at=str(sent - 600_000)), VIBRATES)
+
+
+def group_oneperson():
+    """All the numbers of a contact card are one person; a number on two people's cards is neither's."""
+    shell("content delete --uri content://com.android.contacts/raw_contacts")
+    contact("Sam", 80, 81)
+    contact("Alix", 82, 83, 90)
+    contact("Camille", 84, 90)
+    reminder = {"duration": 2, "frequency": 1, "after": "STOP"}
+    app([vip(80, name="Sam")], [access(82, escalation=reminder), access(85, calls="NONE", message="VIBRATE_ONLY", escalation=reminder)])
+    check("VIP : un appel de chacun de ses numéros", [call(80), call(81)], [SILENT, URGENT])
+    check("tout est remis", restored(), True)
+    app([vip(80, name="Sam")], [access(82, escalation=reminder), access(85, calls="NONE", escalation=reminder)])
+    check("VIP : WhatsApp, puis son autre numéro", [whatsapp_call("Sam"), call(81)], [SILENT, URGENT])
+    check("laisser-passer : l'autre numéro de la fiche", call(83), VIBRATES)
+    check("le fixe de la famille", call(90), VIBRATES)
+    check("l'autre personne de ce fixe", call(84), SILENT)
+    check("SMS de l'autre numéro", message_alert(sms(83)), VIBRATES)
+    check("quelqu'un d'autre appelle, décroché", call(86, answer=True), SILENT)
+    check("la relance continue", message_alert(lambda: forward(1), rings=True) in (RINGS, URGENT), True)
+    call(82, answer=True)
+    check("la personne appelle, décroché : plus de relance", message_alert(lambda: forward(1)), SILENT)
+    check("journal : raison de l'arrêt", [e.get("why") for e in log("REMINDER_STOPPED")], ["ANSWERED"])
+    app([vip(1)], [{**access(0), "people": [], "everyone": True}])
+    check("« Tout le monde » : appel masqué", call("#"), VIBRATES)
+    app([], [])
+    open_app()
+    check("VIP, « Ajouter », depuis les contacts", touch('text="VIP') and touch('text="VIP.*text="(?:Add|ADD)"')
+          and touch('text="Pick from contacts"'), True)
+    check("toucher sa fiche", touch('text="Alix"'), True)
+    shown = until(lambda: "2 numbers · " in screen(), 10)
+    check("une seule ligne, ses deux numéros à elle", shown, True)
+    time.sleep(1)
+    check("son deuxième numéro est celui du VIP", [call(83), call(82)], [SILENT, URGENT])
 
 
 def group_discussions():
@@ -628,6 +662,8 @@ def group_clock():
 
 
 def group_boot():
+    shell("content delete --uri content://com.android.contacts/raw_contacts")
+    contact("Vip42", 42, 44)
     app([vip(42), vip(43)])
     shell(f"locksettings set-pin {PIN}")
     adb("reboot")
@@ -635,7 +671,7 @@ def group_boot():
     try:
         ready = until(lambda: "LockedCallService" in shell(f"dumpsys activity services {PKG}"), 90, 1)
         check("redémarré, pas encore déverrouillé : service présent", ready, True)
-        check("appels d'un VIP avant déverrouillage", [call(42), call(42)], [SILENT, URGENT])
+        check("VIP avant déverrouillage, un appel de chaque numéro", [call(42), call(44)], [SILENT, URGENT])
         check("inconnu avant déverrouillage", [call(54), call(54)], [SILENT, SILENT])
         shell("input keyevent KEYCODE_WAKEUP"); shell("wm dismiss-keyguard"); time.sleep(1)
         shell(f"input text {PIN}"); shell("input keyevent KEYCODE_ENTER")

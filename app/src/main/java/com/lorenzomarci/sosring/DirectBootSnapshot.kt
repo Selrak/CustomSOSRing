@@ -14,7 +14,8 @@ data class LockedBootConfig(
     val vips: List<LockedBootVip>
 )
 
-data class LockedBootVip(val number: String, val mode: CallAlertMode)
+/** [number] identifies the VIP; [more] are the other numbers of the same person. */
+data class LockedBootVip(val number: String, val mode: CallAlertMode, val more: List<String> = emptyList())
 
 /**
  * Copy of the call settings in device-protected storage, readable before the first unlock after a
@@ -32,7 +33,7 @@ object DirectBootSnapshot {
         put("window", config.windowMinutes)
         put("volume", config.volumePercent)
         put("vips", JSONArray().apply {
-            config.vips.forEach { put(JSONObject().put("number", it.number).put("mode", it.mode.name)) }
+            config.vips.forEach { put(JSONObject().put("number", it.number).put("mode", it.mode.name).put("more", JSONArray(it.more))) }
         })
     }.toString()
 
@@ -49,7 +50,9 @@ object DirectBootSnapshot {
                 vips = (0 until arr.length()).mapNotNull { i ->
                     val v = arr.optJSONObject(i) ?: return@mapNotNull null
                     val number = v.optString("number").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                    LockedBootVip(number, CallAlertMode.parse(v.optString("mode"), CallAlertMode.INHERIT))
+                    val more = v.optJSONArray("more") ?: JSONArray()
+                    LockedBootVip(number, CallAlertMode.parse(v.optString("mode"), CallAlertMode.INHERIT),
+                        (0 until more.length()).map { more.optString(it) }.filter { it.isNotBlank() })
                 }
             )
         }
@@ -60,7 +63,8 @@ object DirectBootSnapshot {
     /** The VIP matching an incoming number, and the mode that applies to it. */
     fun match(config: LockedBootConfig, incoming: String?): Pair<LockedBootVip, CallAlertMode>? {
         if (incoming.isNullOrBlank() || PhoneUtils.normalize(incoming).isBlank()) return null
-        val vip = config.vips.firstOrNull { PhoneUtils.matches(incoming, it.number) } ?: return null
+        val vip = config.vips.firstOrNull { PhoneUtils.matches(incoming, it.number) }
+            ?: config.vips.firstOrNull { v -> v.more.any { PhoneUtils.matches(incoming, it) } } ?: return null
         return vip to (vip.mode.takeUnless { it == CallAlertMode.INHERIT } ?: config.mode)
     }
 
@@ -71,7 +75,11 @@ object DirectBootSnapshot {
                 mode = prefs.callAlertMode,
                 windowMinutes = prefs.repeatCallWindowMinutes,
                 volumePercent = prefs.volumePercent,
-                vips = prefs.getContacts().map { LockedBootVip(PhoneUtils.normalize(it.number), it.callAlertMode) }
+                vips = prefs.getContacts().map { v ->
+                    // The phone book cannot be read before the unlock: the numbers of the card are copied now.
+                    val all = (v.numbers + v.numbers.flatMap { PersonNumbers.of(context, it) }).map(PhoneUtils::normalize).distinct()
+                    LockedBootVip(all.first(), v.callAlertMode, all.drop(1))
+                }
             )
             storage(context).edit().putString(KEY, encode(config)).apply()
         } catch (e: Exception) {

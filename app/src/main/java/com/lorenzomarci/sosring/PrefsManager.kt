@@ -8,7 +8,19 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 data class VipContact(val name: String, val number: String,
-    val ringtoneEnabled: Boolean = true, val callAlertMode: CallAlertMode = CallAlertMode.INHERIT)
+    val ringtoneEnabled: Boolean = true, val callAlertMode: CallAlertMode = CallAlertMode.INHERIT,
+    /** The other numbers of the same person. [number] identifies the VIP, for the count of calls too. */
+    val moreNumbers: List<String> = emptyList()) {
+    val numbers: List<String> get() = listOf(number) + moreNumbers
+    fun has(other: String): Boolean = numbers.any { PhoneUtils.matches(other, it) }
+
+    fun putNumbers(o: JSONObject) { if (moreNumbers.isNotEmpty()) o.put("moreNumbers", JSONArray(moreNumbers)) }
+
+    companion object {
+        fun moreNumbers(o: JSONObject): List<String> =
+            o.optJSONArray("moreNumbers")?.let { a -> (0 until a.length()).map { a.optString(it) } }.orEmpty().filter { it.isNotBlank() }
+    }
+}
 
 enum class AppPalette {
     INDACO,
@@ -212,7 +224,8 @@ class PrefsManager(context: Context) {
                     name = obj.getString("name"),
                     number = obj.getString("number"),
                     ringtoneEnabled = obj.optBoolean("ringtoneEnabled", true),
-                    callAlertMode = CallAlertMode.parse(obj.optString("callAlertMode"), CallAlertMode.INHERIT)
+                    callAlertMode = CallAlertMode.parse(obj.optString("callAlertMode"), CallAlertMode.INHERIT),
+                    moreNumbers = VipContact.moreNumbers(obj)
                 )
             }
         } catch (e: Exception) {
@@ -228,6 +241,7 @@ class PrefsManager(context: Context) {
                 put("number", c.number)
                 put("ringtoneEnabled", c.ringtoneEnabled)
                 put("callAlertMode", c.callAlertMode.name)
+                c.putNumbers(this)
             })
         }
         EventLog.add(appContext, EventLogPolicy.vipChanges(getContacts(), contacts, System.currentTimeMillis()))
@@ -235,12 +249,12 @@ class PrefsManager(context: Context) {
     }
 
     fun getVipNumbers(): Set<String> {
-        return getContacts().map { normalizeNumber(it.number) }.toSet()
+        return getContacts().flatMap { it.numbers }.map(::normalizeNumber).toSet()
     }
 
     fun findVipContact(incoming: String): VipContact? {
         if (PhoneUtils.normalize(incoming).isBlank()) return null
-        return getContacts().find { contact -> PhoneUtils.matches(incoming, contact.number) }
+        return getContacts().find { it.has(incoming) }
     }
 
     fun normalizeNumber(number: String): String = PhoneUtils.normalize(number)

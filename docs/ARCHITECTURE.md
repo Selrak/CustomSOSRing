@@ -53,6 +53,10 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - **Processus mort pendant un appel** : issue inconnue, donc appel oublié plutôt que supposé manqué.
 
 ### Reconnaître un contact
+
+- **Une personne, tous ses numéros** (`PersonPolicy`, `PersonNumbers`) : la fiche est lue au moment de l'appel, donc rien à recopier quand elle change. Le numéro exact est cherché d'abord, puis les autres numéros de sa fiche. Un VIP garde un numéro principal (`number`), clé du compteur et de la sonnerie, et les autres dans `moreNumbers`, secours si le répertoire est illisible : le moteur d'appels n'a pas changé.
+- **Numéro sur plusieurs fiches** : écarté du rapprochement si chaque fiche a un numéro que l'autre n'a pas. Une fiche contenue dans une autre est un doublon de la même personne.
+- **Appel ordinaire reconnu sans le nom** : deux personnes peuvent porter le même.
 - **WhatsApp par le nom** : la notification ne donne qu'un identifiant anonyme (`…@lid`), pas de numéro. Après la première reconnaissance, on mémorise le lien entre l'empreinte de la conversation et l'accès. Ce lien ne sert qu'à reconnaître un contact dont le nom affiché change : il ne passe jamais devant un accès plus récent, et il est oublié quand l'accès est modifié.
 - **Du nom affiché au numéro par le répertoire** (`numbersForSender`) : seulement pour ajouter des personnes reconnues. Contrairement aux appels, un numéro trouvé ainsi n'écarte jamais un accès au même nom : un accès créé sans numéro garde sa priorité.
 - **Les messages restés silencieux sont mémorisés aussi** (empreinte hachée, 300 conversations au plus) : republiés après l'activation d'un accès, ils passeraient sinon pour nouveaux. Comparer l'heure d'envoi au début de l'accès aurait fait taire un message envoyé avant mais arrivé après, par exemple au retour du réseau.
@@ -102,13 +106,14 @@ Chaque décision est une fonction pure dans un objet `*Policy`, `*Form` ou `*Pla
 - **« Vibre » et « Sonne » cochés à part** : l'ancien « Sonne » faisait déjà les deux. Les valeurs enregistrées n'ont pas changé de sens, une troisième s'ajoute pour le son seul ; les anciens réglages s'affichent donc « Vibre » + « Sonne ».
 
 ### Relancer
+- **Décrocher arrête la relance** (`ReminderPolicy`) : la lecture du répertoire n'a lieu qu'avec une relance en cours, pour ne pas retarder l'arrêt de la sonnerie.
 - **Alarmes exactes** (`USE_EXACT_ALARM`) : seul moyen de tenir une fréquence en minutes quand le téléphone est en veille. Repli sur des alarmes approximatives si refusé.
 - **Lecture déduite du retrait de la notification** : aucune application de messagerie ne signale autrement qu'un message est lu. Seule compte la notification qui porte la relance, pas le résumé de groupe de WhatsApp.
 - **Vérification au retour de l'écoute** : si la notification a disparu pendant que l'application n'écoutait plus, la relance s'arrête au lieu de sonner sans fin.
 - **Une seule relance à la fois** : simplicité assumée, à revoir à l'usage.
 
 ### Fonctionner avant le premier déverrouillage
-- Avant le code, Android ne donne accès qu'au stockage « protégé par l'appareil ». Une **copie minimale** des réglages d'appel y est tenue à jour à chaque changement (`DirectBootSnapshot`), ainsi qu'une copie des sonneries (`RingtoneCache`, noms de fichiers hachés).
+- Avant le code, Android ne donne accès qu'au stockage « protégé par l'appareil ». Une **copie minimale** des réglages d'appel y est tenue à jour à chaque changement (`DirectBootSnapshot`), ainsi qu'une copie des sonneries (`RingtoneCache`, noms de fichiers hachés). La copie contient tous les numéros de la fiche des VIP, car le répertoire n'est pas lisible avant le code.
 - **Service séparé** (`LockedCallService`) plutôt que le service principal, qui a besoin du stockage chiffré. Il s'efface dès le déverrouillage. La pause ne le concerne pas.
 - Contrepartie : les numéros des VIP sont lisibles avant déverrouillage par l'application. Sans eux, impossible de reconnaître l'appelant.
 

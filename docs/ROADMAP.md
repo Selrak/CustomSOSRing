@@ -14,14 +14,6 @@ L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.4 et 3.7). Reste 
 - **R18.4 Heures de nuit reprises d'Android** : à notre connaissance le mode Coucher d'une autre application n'est pas lisible, mais le prochain réveil l'est. À vérifier sur le S25.
 - **R18.6 « Tout le monde », appels des autres applications** : à étudier application par application, en dernier. Voir R37. Groupes : voir R19.
 
-### R51. Une personne, tous ses numéros — constat, 01/01/2027, élargi par la revue du 02/01/2027
-Écarts au principe « une personne », lus dans le code ; personne n'est concerné aujourd'hui parmi les VIP et accès du S25.
-- **VIP à deux numéros** : ce sont deux VIP distincts. Un appel du premier puis un du second ne font pas deux appels. Un appel WhatsApp est compté sur le premier des deux dans la liste : suivi d'un appel ordinaire de l'autre numéro, il ne fait pas deux appels non plus.
-- **Numéro de la fiche absent de la liste**, par exemple ajouté depuis : son appel WhatsApp et son message passent, grâce au nom ; son appel ordinaire, non.
-- **Partage d'un contact** vers l'application : un seul de ses numéros est repris.
-- Proposition : reconnaître la personne par sa fiche de contact, avec tous ses numéros, et la compter une seule fois ; les numéros enregistrés restent le secours si la fiche n'est pas lisible. Une ligne par VIP, sans choix de numéros. Avant déverrouillage, les numéros viennent de la copie des réglages.
-- À décider : un numéro décoché exprès passerait désormais. Touche au compteur des VIP : mêmes précautions que R39.
-
 ### R19. Groupes de discussion, suite — demande de Selrak, 01/01/2027
 L'essentiel est fait ([spécification](SPECIFICATION.md), § 3.11). Reste :
 - **« Mentions seulement »**, au choix avec « tous les messages » : à observer sur une vraie notification avant de coder (T61).
@@ -44,7 +36,7 @@ Aujourd'hui : dès le 1ᵉʳ ou au 2ᵉ appel. **Condition de Selrak : ne pas ri
 - **Risque de code limité** : le seuil se décide en un seul endroit et le compteur va déjà jusqu'à 4. Une valeur illisible retombe sur « dès le 1ᵉʳ appel », donc du côté sûr. Mais plusieurs écrans supposent qu'il n'existe que deux choix, et l'alerte avant déverrouillage, qui utilise le même compteur, ne le garde qu'en mémoire.
 - **Risque d'usage plus sérieux** : à 3 appels, un VIP pressé doit rappeler deux fois dans la même fenêtre, qui part du 1ᵉʳ appel. Le compte repart de zéro si un réglage ou l'heure du téléphone change, si l'application est tuée pendant un appel, ou si un appel est décroché. Plus le seuil est haut, plus une alerte peut manquer.
 - Proposition : 1, 2 ou 3 appels, pas plus ; avertissement au choix de 3 ; les deux modes actuels et leurs tests inchangés ; essais réels T2 et T6 refaits, puis les mêmes à 3 appels, avant toute fusion.
-- À préciser : réglage général, VIP par VIP, ou les deux ; à faire avant ou après R51, qui touche au même compteur.
+- À préciser : réglage général, VIP par VIP, ou les deux.
 
 ## Priorité moyenne
 
@@ -55,9 +47,6 @@ L'icône actuelle montre trois personnes : la garder à partir de trois, en ajou
 Le choix actuel est validé, les trois dernières personnes au téléphone sont ajoutées ([spécification](SPECIFICATION.md), § 3.2). Reste, contraire au principe « une personne » :
 - Un appel passé **depuis WhatsApp** n'est connu de l'application par aucun moyen trouvé à ce jour.
 - Les appels WhatsApp ne comptent pas dans les « plus appelées », les messages nulle part. À décider.
-
-### R57. Relance : parler à la personne devrait suffire — constat, 02/01/2027
-Une relance ne s'arrête qu'à la lecture du message. Décrocher un appel de la même personne ne l'arrête pas. Proposition : l'arrêter au décroché, appel ordinaire ou WhatsApp. À décider.
 
 ### R58. Journal : un seul nom par personne — constat, 02/01/2027
 Un appel ordinaire porte le nom donné dans l'application ; un appel ou un message WhatsApp, celui que WhatsApp affiche. Si les deux diffèrent, la même personne a deux noms. Proposition : toujours celui de l'application, sinon celui du répertoire.

@@ -41,30 +41,6 @@ fun Fragment.pickDay(initial: LocalDate, onPicked: (LocalDate) -> Unit) {
 fun LocalDate.atMinute(minuteOfDay: Int, zone: ZoneId = ZoneId.systemDefault()): Long =
     atTime(minuteOfDay / 60, minuteOfDay % 60).atZone(zone).toInstant().toEpochMilli()
 
-/** One number is taken as is; several are all checked, to keep the wanted ones. */
-fun Fragment.chooseNumbers(name: String, options: List<ContactPhoneOption>, onChosen: (List<ContactPhoneOption>) -> Unit) {
-    if (options.size <= 1) return onChosen(options)
-    val checked = BooleanArray(options.size) { true }
-    val labels = options.map {
-        if (it.label.isBlank()) it.number else getString(R.string.contact_number_option, it.label, it.number)
-    }.toTypedArray()
-    val dialog = MaterialAlertDialogBuilder(requireContext())
-        .setTitle(getString(R.string.contact_numbers_title, name))
-        .setMultiChoiceItems(labels, checked) { _, which, selected -> checked[which] = selected }
-        .setPositiveButton(R.string.btn_add, null)
-        .setNegativeButton(R.string.btn_cancel, null)
-        .show()
-    dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
-        val selected = options.filterIndexed { i, _ -> checked[i] }
-        if (selected.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.contact_numbers_none_selected, Toast.LENGTH_SHORT).show()
-        } else {
-            dialog.dismiss()
-            onChosen(selected)
-        }
-    }
-}
-
 /** Name and number typed by hand. [onDone] returns false to keep the dialog open. */
 fun Fragment.askNameAndNumber(title: Int, name: String, number: String, button: Int, onDone: (String, String) -> Boolean) {
     val view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_add_number, null)

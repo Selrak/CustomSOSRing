@@ -132,6 +132,7 @@ object EventLogLabels {
         EventReason.ACCESS_OVER -> R.string.log_why_access_over
         EventReason.MAX_REACHED -> R.string.log_why_max
         EventReason.GROUP_PACE -> R.string.log_why_group_pace
+        EventReason.ANSWERED -> R.string.log_why_answered
     }?.let(context::getString)
 
     /** The whole log as text, oldest first, one event per line. */

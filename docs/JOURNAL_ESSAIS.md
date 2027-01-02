@@ -18,6 +18,7 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 | T62 | Appel de groupe WhatsApp, avec un laisser-passer pour ce groupe | Le nom du groupe est-il bien le titre de la notification ? Supposé seulement |
 | T63 | Message dans un groupe mis en sourdine, WhatsApp et Telegram | Publie-t-il une notification ? |
 | T69 | Message direct vers le compte WhatsApp inactif, avec un laisser-passer pour l'expéditeur | Jamais observé : seuls les appels l'ont été |
+| T70 | Une personne à deux numéros, en VIP puis en laisser-passer : un appel de chacun ; un appel décroché pendant une relance | Vu sur l'émulateur seulement |
 | T20 | Deux accès au même nom, une réponse WhatsApp | Campagne finale. Attendu : le dernier activé s'applique |
 | T11b | A puis B sur la même ligne | Campagne finale. Demande un 2ᵉ téléphone |
 | T31 | Changer la sonnerie, redémarrer, appel VIP avant déverrouillage (ancienne sonnerie) ; déverrouiller, redémarrer, rappeler (nouvelle) | Campagne finale, une seule fois |
@@ -40,6 +41,10 @@ Téléphone : Galaxy S25 SM-S931B, Android 17, One UI 9.0, une ligne française 
 **Campagne finale (V1.0)** : tous les essais de ce journal, puis plusieurs jours d'usage réel.
 
 **À chaque séance** : commencer par T16. Après chaque installation, vérifier qu'un appel VIP sonne et que l'état est restauré.
+
+## 02/01/2027 — Une personne, tous ses numéros (R51, R57), sur l'émulateur
+
+Groupes `oneperson` (nouveau) et `boot` : un appel de chaque numéro d'un VIP fait deux appels, aussi par WhatsApp et avant déverrouillage ; l'autre numéro d'une fiche passe par appel et SMS ; un fixe familial ne mélange pas deux personnes ; un appel décroché de la personne arrête la relance, pas celui d'un autre. Trouvé à la relecture et corrigé avant l'essai : un appel masqué ne passait plus avec « Tout le monde ». Suite complète : 147 sur 147 ; 303 tests unitaires.
 
 ## 02/01/2027 — Revue « une personne, un appel, un message »
 

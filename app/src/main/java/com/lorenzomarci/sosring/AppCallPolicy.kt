@@ -59,7 +59,7 @@ object AppCallPolicy {
 
     /** By number first; else by name, a VIP list may hold an old number of the same person. */
     fun vip(caller: AppCaller, vips: List<VipContact>): VipContact? =
-        vips.firstOrNull { vip -> caller.numbers.any { PhoneUtils.matches(it, vip.number) } }
+        vips.firstOrNull { vip -> caller.numbers.any(vip::has) }
             ?: vips.firstOrNull { sameName(caller.name, it.name) }
 
     /** How the call alerts under the temporary accesses; same order of priority as an ordinary call. */
